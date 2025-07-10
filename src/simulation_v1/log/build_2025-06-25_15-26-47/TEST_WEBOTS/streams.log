@@ -1,0 +1,44 @@
+[1.153s] Invoking command in '/home/simon-lamontagne/ros2_ws/src/simulation_v1': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com PYTHONPATH=/home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base build/simulation_v1 build --build-base /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build install --record /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/install.log --single-version-externally-managed install_data
+[1.533s] running egg_info
+[1.534s] creating build/simulation_v1/simulation_v1.egg-info
+[1.561s] writing build/simulation_v1/simulation_v1.egg-info/PKG-INFO
+[1.562s] writing dependency_links to build/simulation_v1/simulation_v1.egg-info/dependency_links.txt
+[1.562s] writing entry points to build/simulation_v1/simulation_v1.egg-info/entry_points.txt
+[1.562s] writing requirements to build/simulation_v1/simulation_v1.egg-info/requires.txt
+[1.562s] writing top-level names to build/simulation_v1/simulation_v1.egg-info/top_level.txt
+[1.563s] writing manifest file 'build/simulation_v1/simulation_v1.egg-info/SOURCES.txt'
+[1.627s] reading manifest file 'build/simulation_v1/simulation_v1.egg-info/SOURCES.txt'
+[1.627s] adding license file 'LICENSE'
+[1.628s] writing manifest file 'build/simulation_v1/simulation_v1.egg-info/SOURCES.txt'
+[1.628s] running build
+[1.628s] running build_py
+[1.628s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build
+[1.628s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib
+[1.628s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1
+[1.629s] copying simulation_v1/__init__.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1
+[1.629s] copying simulation_v1/my_robot_driver.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1
+[1.629s] running install
+[1.637s] running install_lib
+[1.665s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1
+[1.665s] copying /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1/__init__.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1
+[1.665s] copying /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1/my_robot_driver.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1
+[1.666s] byte-compiling /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1/__init__.py to __init__.cpython-312.pyc
+[1.666s] byte-compiling /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1/my_robot_driver.py to my_robot_driver.cpython-312.pyc
+[1.667s] running install_data
+[1.667s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/ament_index
+[1.667s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/ament_index/resource_index
+[1.668s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/ament_index/resource_index/packages
+[1.668s] copying resource/simulation_v1 -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/ament_index/resource_index/packages
+[1.668s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/launch
+[1.668s] copying launch/simulation_v1_launch.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/launch
+[1.668s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/worlds
+[1.668s] copying worlds/my_world.wbt -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/worlds
+[1.668s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/resource
+[1.668s] copying resource/my_robot.urdf -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/resource
+[1.668s] copying package.xml -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1
+[1.669s] running install_egg_info
+[1.707s] Copying build/simulation_v1/simulation_v1.egg-info to /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1-0.0.0-py3.12.egg-info
+[1.710s] running install_scripts
+[1.895s] Installing my_robot_driver script to /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/simulation_v1
+[1.895s] writing list of installed files to '/home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/install.log'
+[1.942s] Invoked command in '/home/simon-lamontagne/ros2_ws/src/simulation_v1' returned '0': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com PYTHONPATH=/home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base build/simulation_v1 build --build-base /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build install --record /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/install.log --single-version-externally-managed install_data

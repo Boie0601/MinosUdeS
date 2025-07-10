@@ -1,0 +1,25 @@
+{
+  "package_name": "webots_ros2_msgs",
+  "output_dir": "/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs/rosidl_generator_type_description/webots_ros2_msgs",
+  "idl_tuples": [
+    "/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs/rosidl_adapter/webots_ros2_msgs:msg/BoolStamped.idl",
+    "/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs/rosidl_adapter/webots_ros2_msgs:msg/FloatStamped.idl",
+    "/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs/rosidl_adapter/webots_ros2_msgs:msg/StringStamped.idl",
+    "/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs/rosidl_adapter/webots_ros2_msgs:msg/CameraRecognitionObject.idl",
+    "/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs/rosidl_adapter/webots_ros2_msgs:msg/CameraRecognitionObjects.idl",
+    "/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs/rosidl_adapter/webots_ros2_msgs:msg/UrdfRobot.idl",
+    "/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs/rosidl_adapter/webots_ros2_msgs:msg/PenInkProperties.idl",
+    "/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs/rosidl_adapter/webots_ros2_msgs:srv/EmitterSendString.idl",
+    "/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs/rosidl_adapter/webots_ros2_msgs:srv/GetBool.idl",
+    "/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs/rosidl_adapter/webots_ros2_msgs:srv/SetString.idl",
+    "/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs/rosidl_adapter/webots_ros2_msgs:srv/SpawnNodeFromString.idl",
+    "/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs/rosidl_adapter/webots_ros2_msgs:srv/SpawnUrdfRobot.idl"
+  ],
+  "include_paths": [
+    "builtin_interfaces:/opt/ros/jazzy/share/builtin_interfaces",
+    "std_msgs:/opt/ros/jazzy/share/std_msgs",
+    "geometry_msgs:/opt/ros/jazzy/share/geometry_msgs",
+    "vision_msgs:/opt/ros/jazzy/share/vision_msgs",
+    "service_msgs:/opt/ros/jazzy/share/service_msgs"
+  ]
+}

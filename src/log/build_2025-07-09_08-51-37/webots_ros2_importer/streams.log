@@ -1,0 +1,12 @@
+[1.295s] Invoking command in '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_importer': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com PYTHONPATH=/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_importer/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_importer/lib/python3.12/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/simon-lamontagne/ros2_ws/src/build/webots_ros2_importer/build --no-deps symlink_data
+[1.766s] running develop
+[2.098s] running egg_info
+[2.098s] creating webots_ros2_importer.egg-info
+[2.132s] writing webots_ros2_importer.egg-info/PKG-INFO
+[2.132s] writing dependency_links to webots_ros2_importer.egg-info/dependency_links.txt
+[2.132s] writing entry points to webots_ros2_importer.egg-info/entry_points.txt
+[2.133s] writing requirements to webots_ros2_importer.egg-info/requires.txt
+[2.133s] writing top-level names to webots_ros2_importer.egg-info/top_level.txt
+[2.133s] writing manifest file 'webots_ros2_importer.egg-info/SOURCES.txt'
+[2.175s] error: package directory 'webots_ros2_importer/urdf2webots/urdf2webots' does not exist
+[2.227s] Invoked command in '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_importer' returned '1': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com PYTHONPATH=/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_importer/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_importer/lib/python3.12/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/simon-lamontagne/ros2_ws/src/build/webots_ros2_importer/build --no-deps symlink_data

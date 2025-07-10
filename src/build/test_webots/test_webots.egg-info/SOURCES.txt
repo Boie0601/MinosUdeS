@@ -1,0 +1,17 @@
+package.xml
+setup.cfg
+setup.py
+launch/robot_launch.py
+resource/my_robot.urdf
+resource/test_webots
+test_webots/__init__.py
+test_webots/my_robot_driver.py
+test_webots/obstacle_avoider.py
+test_webots.egg-info/PKG-INFO
+test_webots.egg-info/SOURCES.txt
+test_webots.egg-info/dependency_links.txt
+test_webots.egg-info/entry_points.txt
+test_webots.egg-info/requires.txt
+test_webots.egg-info/top_level.txt
+test_webots.egg-info/zip-safe
+worlds/my_world.wbt

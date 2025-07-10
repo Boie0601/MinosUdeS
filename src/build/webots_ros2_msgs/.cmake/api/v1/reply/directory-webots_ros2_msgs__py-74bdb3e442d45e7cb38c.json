@@ -1,0 +1,14 @@
+{
+	"backtraceGraph" : 
+	{
+		"commands" : [],
+		"files" : [],
+		"nodes" : []
+	},
+	"installers" : [],
+	"paths" : 
+	{
+		"build" : "webots_ros2_msgs__py",
+		"source" : "/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs/webots_ros2_msgs__py"
+	}
+}

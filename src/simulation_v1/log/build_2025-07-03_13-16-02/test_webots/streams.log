@@ -1,0 +1,48 @@
+[1.203s] Invoking command in '/home/simon-lamontagne/ros2_ws/src/simulation_v1': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com PYTHONPATH=/home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base build/simulation_v1 build --build-base /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build install --record /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/install.log --single-version-externally-managed install_data
+[1.618s] running egg_info
+[1.618s] creating build/simulation_v1/simulation_v1.egg-info
+[1.648s] writing build/simulation_v1/simulation_v1.egg-info/PKG-INFO
+[1.649s] writing dependency_links to build/simulation_v1/simulation_v1.egg-info/dependency_links.txt
+[1.649s] writing entry points to build/simulation_v1/simulation_v1.egg-info/entry_points.txt
+[1.649s] writing requirements to build/simulation_v1/simulation_v1.egg-info/requires.txt
+[1.649s] writing top-level names to build/simulation_v1/simulation_v1.egg-info/top_level.txt
+[1.649s] writing manifest file 'build/simulation_v1/simulation_v1.egg-info/SOURCES.txt'
+[1.713s] reading manifest file 'build/simulation_v1/simulation_v1.egg-info/SOURCES.txt'
+[1.713s] adding license file 'LICENSE'
+[1.715s] writing manifest file 'build/simulation_v1/simulation_v1.egg-info/SOURCES.txt'
+[1.715s] running build
+[1.715s] running build_py
+[1.715s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build
+[1.715s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib
+[1.715s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1
+[1.716s] copying simulation_v1/__init__.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1
+[1.716s] copying simulation_v1/obstacle_avoider.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1
+[1.716s] copying simulation_v1/my_robot_driver.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1
+[1.716s] running install
+[1.726s] running install_lib
+[1.756s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1
+[1.756s] copying /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1/__init__.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1
+[1.756s] copying /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1/obstacle_avoider.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1
+[1.757s] copying /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1/my_robot_driver.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1
+[1.758s] byte-compiling /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1/__init__.py to __init__.cpython-312.pyc
+[1.758s] byte-compiling /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1/obstacle_avoider.py to obstacle_avoider.cpython-312.pyc
+[1.759s] byte-compiling /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1/my_robot_driver.py to my_robot_driver.cpython-312.pyc
+[1.760s] running install_data
+[1.760s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/ament_index
+[1.761s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/ament_index/resource_index
+[1.761s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/ament_index/resource_index/packages
+[1.761s] copying resource/simulation_v1 -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/ament_index/resource_index/packages
+[1.761s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/launch
+[1.761s] copying launch/simulation_v1_launch.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/launch
+[1.761s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/worlds
+[1.761s] copying worlds/my_world.wbt -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/worlds
+[1.762s] creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/resource
+[1.762s] copying resource/my_robot.urdf -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/resource
+[1.762s] copying package.xml -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1
+[1.762s] running install_egg_info
+[1.801s] Copying build/simulation_v1/simulation_v1.egg-info to /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1-0.0.0-py3.12.egg-info
+[1.802s] running install_scripts
+[2.011s] Installing my_robot_driver script to /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/simulation_v1
+[2.011s] Installing obstacle_avoider script to /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/simulation_v1
+[2.012s] writing list of installed files to '/home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/install.log'
+[2.053s] Invoked command in '/home/simon-lamontagne/ros2_ws/src/simulation_v1' returned '0': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com PYTHONPATH=/home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base build/simulation_v1 build --build-base /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build install --record /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/install.log --single-version-externally-managed install_data

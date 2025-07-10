@@ -1,0 +1,42 @@
+running egg_info
+creating build/simulation_v1/simulation_v1.egg-info
+writing build/simulation_v1/simulation_v1.egg-info/PKG-INFO
+writing dependency_links to build/simulation_v1/simulation_v1.egg-info/dependency_links.txt
+writing entry points to build/simulation_v1/simulation_v1.egg-info/entry_points.txt
+writing requirements to build/simulation_v1/simulation_v1.egg-info/requires.txt
+writing top-level names to build/simulation_v1/simulation_v1.egg-info/top_level.txt
+writing manifest file 'build/simulation_v1/simulation_v1.egg-info/SOURCES.txt'
+reading manifest file 'build/simulation_v1/simulation_v1.egg-info/SOURCES.txt'
+adding license file 'LICENSE'
+writing manifest file 'build/simulation_v1/simulation_v1.egg-info/SOURCES.txt'
+running build
+running build_py
+creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build
+creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib
+creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1
+copying simulation_v1/__init__.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1
+copying simulation_v1/my_robot_driver.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1
+running install
+running install_lib
+creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1
+copying /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1/__init__.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1
+copying /home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/build/lib/simulation_v1/my_robot_driver.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1
+byte-compiling /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1/__init__.py to __init__.cpython-312.pyc
+byte-compiling /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1/my_robot_driver.py to my_robot_driver.cpython-312.pyc
+running install_data
+creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/ament_index
+creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/ament_index/resource_index
+creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/ament_index/resource_index/packages
+copying resource/simulation_v1 -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/ament_index/resource_index/packages
+creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/launch
+copying launch/simulation_v1_launch.py -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/launch
+creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/worlds
+copying worlds/my_world.wbt -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/worlds
+creating /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/resource
+copying resource/my_robot.urdf -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1/resource
+copying package.xml -> /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/share/simulation_v1
+running install_egg_info
+Copying build/simulation_v1/simulation_v1.egg-info to /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/python3.12/site-packages/simulation_v1-0.0.0-py3.12.egg-info
+running install_scripts
+Installing my_robot_driver script to /home/simon-lamontagne/ros2_ws/src/simulation_v1/install/simulation_v1/lib/simulation_v1
+writing list of installed files to '/home/simon-lamontagne/ros2_ws/src/simulation_v1/build/simulation_v1/install.log'

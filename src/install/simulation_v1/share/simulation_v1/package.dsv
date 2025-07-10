@@ -1,0 +1,9 @@
+source;share/simulation_v1/hook/pythonpath.ps1
+source;share/simulation_v1/hook/pythonpath.dsv
+source;share/simulation_v1/hook/pythonpath.sh
+source;share/simulation_v1/hook/ament_prefix_path.ps1
+source;share/simulation_v1/hook/ament_prefix_path.dsv
+source;share/simulation_v1/hook/ament_prefix_path.sh
+source;../../build/simulation_v1/share/simulation_v1/hook/pythonpath_develop.ps1
+source;../../build/simulation_v1/share/simulation_v1/hook/pythonpath_develop.dsv
+source;../../build/simulation_v1/share/simulation_v1/hook/pythonpath_develop.sh

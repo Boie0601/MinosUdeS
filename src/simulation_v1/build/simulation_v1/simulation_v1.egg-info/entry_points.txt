@@ -1,0 +1,3 @@
+[console_scripts]
+key_controller = simulation_v1.key_controller:main
+my_robot_driver = simulation_v1.my_robot_driver:main

@@ -1,0 +1,14 @@
+Metadata-Version: 2.1
+Name: webots-ros2-importer
+Version: 2025.0.0
+Summary: This package allows to convert URDF and XACRO files into Webots PROTO files.
+Author: Cyberbotics
+Author-email: support@cyberbotics.com
+Maintainer: Cyberbotics
+Maintainer-email: support@cyberbotics.com
+License: Apache License, Version 2.0
+Keywords: ROS,Webots,Robot,Simulation,Examples
+Classifier: Intended Audience :: Developers
+Classifier: License :: OSI Approved :: Apache Software License
+Classifier: Programming Language :: Python
+Classifier: Topic :: Software Development

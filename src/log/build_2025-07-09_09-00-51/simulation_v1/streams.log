@@ -1,0 +1,38 @@
+[1.651s] Invoking command in '/home/simon-lamontagne/ros2_ws/src/build/simulation_v1': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com PYTHONPATH=/home/simon-lamontagne/ros2_ws/src/build/simulation_v1/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/simon-lamontagne/ros2_ws/src/install/simulation_v1/lib/python3.12/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/simon-lamontagne/ros2_ws/src/build/simulation_v1/build --no-deps symlink_data
+[2.137s] running develop
+[2.464s] running egg_info
+[2.464s] creating simulation_v1.egg-info
+[2.496s] writing simulation_v1.egg-info/PKG-INFO
+[2.496s] writing dependency_links to simulation_v1.egg-info/dependency_links.txt
+[2.496s] writing entry points to simulation_v1.egg-info/entry_points.txt
+[2.497s] writing requirements to simulation_v1.egg-info/requires.txt
+[2.497s] writing top-level names to simulation_v1.egg-info/top_level.txt
+[2.497s] writing manifest file 'simulation_v1.egg-info/SOURCES.txt'
+[2.575s] reading manifest file 'simulation_v1.egg-info/SOURCES.txt'
+[2.575s] writing manifest file 'simulation_v1.egg-info/SOURCES.txt'
+[2.612s] running build_ext
+[2.612s] Creating /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/lib/python3.12/site-packages/simulation-v1.egg-link (link to .)
+[2.613s] Installing key_controller script to /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/lib/simulation_v1
+[2.614s] Installing my_robot_driver script to /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/lib/simulation_v1
+[2.614s] 
+[2.614s] Installed /home/simon-lamontagne/ros2_ws/src/build/simulation_v1
+[2.614s] running symlink_data
+[2.615s] creating /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/ament_index
+[2.615s] creating /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/ament_index/resource_index
+[2.615s] creating /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/ament_index/resource_index/packages
+[2.615s] symbolically linking /home/simon-lamontagne/ros2_ws/src/build/simulation_v1/resource/simulation_v1 -> /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/ament_index/resource_index/packages
+[2.615s] creating /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/simulation_v1/launch
+[2.616s] symbolically linking /home/simon-lamontagne/ros2_ws/src/build/simulation_v1/launch/simulation_v1_launch.py -> /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/simulation_v1/launch
+[2.616s] creating /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/simulation_v1/worlds
+[2.616s] symbolically linking /home/simon-lamontagne/ros2_ws/src/build/simulation_v1/worlds/my_world.wbt -> /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/simulation_v1/worlds
+[2.616s] creating /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/simulation_v1/resource
+[2.616s] symbolically linking /home/simon-lamontagne/ros2_ws/src/build/simulation_v1/resource/my_robot.urdf -> /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/simulation_v1/resource
+[2.617s] symbolically linking /home/simon-lamontagne/ros2_ws/src/build/simulation_v1/package.xml -> /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/simulation_v1
+[2.617s] creating /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/simulation_v1/resource/assets
+[2.617s] symbolically linking /home/simon-lamontagne/ros2_ws/src/build/simulation_v1/resource/assets/part_1__2.stl -> /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/simulation_v1/resource/assets
+[2.617s] symbolically linking /home/simon-lamontagne/ros2_ws/src/build/simulation_v1/resource/assets/part_1.stl -> /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/simulation_v1/resource/assets
+[2.617s] symbolically linking /home/simon-lamontagne/ros2_ws/src/build/simulation_v1/resource/assets/part_1__3.stl -> /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/simulation_v1/resource/assets
+[2.618s] symbolically linking /home/simon-lamontagne/ros2_ws/src/build/simulation_v1/resource/assets/part_1.part -> /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/simulation_v1/resource/assets
+[2.618s] symbolically linking /home/simon-lamontagne/ros2_ws/src/build/simulation_v1/resource/assets/part_1__3.part -> /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/simulation_v1/resource/assets
+[2.618s] symbolically linking /home/simon-lamontagne/ros2_ws/src/build/simulation_v1/resource/assets/part_1__2.part -> /home/simon-lamontagne/ros2_ws/src/install/simulation_v1/share/simulation_v1/resource/assets
+[2.676s] Invoked command in '/home/simon-lamontagne/ros2_ws/src/build/simulation_v1' returned '0': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com PYTHONPATH=/home/simon-lamontagne/ros2_ws/src/build/simulation_v1/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/simon-lamontagne/ros2_ws/src/install/simulation_v1/lib/python3.12/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/simon-lamontagne/ros2_ws/src/build/simulation_v1/build --no-deps symlink_data

@@ -1,0 +1,609 @@
+[0.138s] DEBUG:colcon:Command line arguments: ['/usr/bin/colcon', 'build', '--symlink-install']
+[0.138s] DEBUG:colcon:Parsed command line arguments: Namespace(log_base=None, log_level=None, verb_name='build', build_base='build', install_base='install', merge_install=False, symlink_install=True, test_result_base=None, continue_on_error=False, executor='parallel', parallel_workers=4, event_handlers=None, ignore_user_meta=False, metas=['./colcon.meta'], base_paths=['.'], packages_ignore=None, packages_ignore_regex=None, paths=None, packages_up_to=None, packages_up_to_regex=None, packages_above=None, packages_above_and_dependencies=None, packages_above_depth=None, packages_select_by_dep=None, packages_skip_by_dep=None, packages_skip_up_to=None, packages_select_build_failed=False, packages_skip_build_finished=False, packages_select_test_failures=False, packages_skip_test_passed=False, packages_select=None, packages_skip=None, packages_select_regex=None, packages_skip_regex=None, packages_start=None, packages_end=None, allow_overriding=[], cmake_args=None, cmake_target=None, cmake_target_skip_unavailable=False, cmake_clean_cache=False, cmake_clean_first=False, cmake_force_configure=False, ament_cmake_args=None, catkin_cmake_args=None, catkin_skip_building_tests=False, mixin_files=None, mixin=None, verb_parser=<colcon_mixin.mixin.mixin_argument.MixinArgumentDecorator object at 0x73d1c90a8ad0>, verb_extension=<colcon_core.verb.build.BuildVerb object at 0x73d1c91c0410>, main=<bound method BuildVerb.main of <colcon_core.verb.build.BuildVerb object at 0x73d1c91c0410>>, mixin_verb=('build',))
+[0.187s] Level 1:colcon.colcon_core.package_discovery:discover_packages(colcon_meta) check parameters
+[0.187s] Level 1:colcon.colcon_core.package_discovery:discover_packages(recursive) check parameters
+[0.187s] Level 1:colcon.colcon_core.package_discovery:discover_packages(ignore) check parameters
+[0.187s] Level 1:colcon.colcon_core.package_discovery:discover_packages(path) check parameters
+[0.187s] Level 1:colcon.colcon_core.package_discovery:discover_packages(colcon_meta) discover
+[0.187s] Level 1:colcon.colcon_core.package_discovery:discover_packages(recursive) discover
+[0.187s] INFO:colcon.colcon_core.package_discovery:Crawling recursively for packages in '/home/simon-lamontagne/ros2_ws/src'
+[0.188s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extensions ['ignore', 'ignore_ament_install']
+[0.188s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'ignore'
+[0.188s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'ignore_ament_install'
+[0.188s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extensions ['colcon_pkg']
+[0.188s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'colcon_pkg'
+[0.188s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extensions ['colcon_meta']
+[0.188s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'colcon_meta'
+[0.188s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extensions ['ros']
+[0.188s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'ros'
+[0.218s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extensions ['cmake', 'python']
+[0.218s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'cmake'
+[0.218s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'python'
+[0.218s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extensions ['python_setup_py']
+[0.218s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'python_setup_py'
+[0.219s] Level 1:colcon.colcon_core.package_identification:_identify(build) by extensions ['ignore', 'ignore_ament_install']
+[0.219s] Level 1:colcon.colcon_core.package_identification:_identify(build) by extension 'ignore'
+[0.219s] Level 1:colcon.colcon_core.package_identification:_identify(build) ignored
+[0.219s] Level 1:colcon.colcon_core.package_identification:_identify(install) by extensions ['ignore', 'ignore_ament_install']
+[0.219s] Level 1:colcon.colcon_core.package_identification:_identify(install) by extension 'ignore'
+[0.219s] Level 1:colcon.colcon_core.package_identification:_identify(install) ignored
+[0.219s] Level 1:colcon.colcon_core.package_identification:_identify(log) by extensions ['ignore', 'ignore_ament_install']
+[0.219s] Level 1:colcon.colcon_core.package_identification:_identify(log) by extension 'ignore'
+[0.219s] Level 1:colcon.colcon_core.package_identification:_identify(log) ignored
+[0.219s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_v1) by extensions ['ignore', 'ignore_ament_install']
+[0.219s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_v1) by extension 'ignore'
+[0.220s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_v1) by extension 'ignore_ament_install'
+[0.220s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_v1) by extensions ['colcon_pkg']
+[0.220s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_v1) by extension 'colcon_pkg'
+[0.220s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_v1) by extensions ['colcon_meta']
+[0.220s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_v1) by extension 'colcon_meta'
+[0.220s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_v1) by extensions ['ros']
+[0.220s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_v1) by extension 'ros'
+[0.222s] DEBUG:colcon.colcon_core.package_identification:Package 'simulation_v1' with type 'ros.ament_python' and name 'simulation_v1'
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test) by extensions ['ignore', 'ignore_ament_install']
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test) by extension 'ignore'
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test) by extension 'ignore_ament_install'
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test) by extensions ['colcon_pkg']
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test) by extension 'colcon_pkg'
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test) by extensions ['colcon_meta']
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test) by extension 'colcon_meta'
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test) by extensions ['ros']
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test) by extension 'ros'
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test) by extensions ['cmake', 'python']
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test) by extension 'cmake'
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test) by extension 'python'
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test) by extensions ['python_setup_py']
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test) by extension 'python_setup_py'
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/controllers) by extensions ['ignore', 'ignore_ament_install']
+[0.223s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/controllers) by extension 'ignore'
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/controllers) by extension 'ignore_ament_install'
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/controllers) by extensions ['colcon_pkg']
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/controllers) by extension 'colcon_pkg'
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/controllers) by extensions ['colcon_meta']
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/controllers) by extension 'colcon_meta'
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/controllers) by extensions ['ros']
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/controllers) by extension 'ros'
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/controllers) by extensions ['cmake', 'python']
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/controllers) by extension 'cmake'
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/controllers) by extension 'python'
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/controllers) by extensions ['python_setup_py']
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/controllers) by extension 'python_setup_py'
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/libraries) by extensions ['ignore', 'ignore_ament_install']
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/libraries) by extension 'ignore'
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/libraries) by extension 'ignore_ament_install'
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/libraries) by extensions ['colcon_pkg']
+[0.224s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/libraries) by extension 'colcon_pkg'
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/libraries) by extensions ['colcon_meta']
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/libraries) by extension 'colcon_meta'
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/libraries) by extensions ['ros']
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/libraries) by extension 'ros'
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/libraries) by extensions ['cmake', 'python']
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/libraries) by extension 'cmake'
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/libraries) by extension 'python'
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/libraries) by extensions ['python_setup_py']
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/libraries) by extension 'python_setup_py'
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins) by extensions ['ignore', 'ignore_ament_install']
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins) by extension 'ignore'
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins) by extension 'ignore_ament_install'
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins) by extensions ['colcon_pkg']
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins) by extension 'colcon_pkg'
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins) by extensions ['colcon_meta']
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins) by extension 'colcon_meta'
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins) by extensions ['ros']
+[0.225s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins) by extension 'ros'
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins) by extensions ['cmake', 'python']
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins) by extension 'cmake'
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins) by extension 'python'
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins) by extensions ['python_setup_py']
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins) by extension 'python_setup_py'
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/physics) by extensions ['ignore', 'ignore_ament_install']
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/physics) by extension 'ignore'
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/physics) by extension 'ignore_ament_install'
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/physics) by extensions ['colcon_pkg']
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/physics) by extension 'colcon_pkg'
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/physics) by extensions ['colcon_meta']
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/physics) by extension 'colcon_meta'
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/physics) by extensions ['ros']
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/physics) by extension 'ros'
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/physics) by extensions ['cmake', 'python']
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/physics) by extension 'cmake'
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/physics) by extension 'python'
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/physics) by extensions ['python_setup_py']
+[0.226s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/physics) by extension 'python_setup_py'
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/remote_controls) by extensions ['ignore', 'ignore_ament_install']
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/remote_controls) by extension 'ignore'
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/remote_controls) by extension 'ignore_ament_install'
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/remote_controls) by extensions ['colcon_pkg']
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/remote_controls) by extension 'colcon_pkg'
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/remote_controls) by extensions ['colcon_meta']
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/remote_controls) by extension 'colcon_meta'
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/remote_controls) by extensions ['ros']
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/remote_controls) by extension 'ros'
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/remote_controls) by extensions ['cmake', 'python']
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/remote_controls) by extension 'cmake'
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/remote_controls) by extension 'python'
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/remote_controls) by extensions ['python_setup_py']
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/remote_controls) by extension 'python_setup_py'
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/robot_windows) by extensions ['ignore', 'ignore_ament_install']
+[0.227s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/robot_windows) by extension 'ignore'
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/robot_windows) by extension 'ignore_ament_install'
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/robot_windows) by extensions ['colcon_pkg']
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/robot_windows) by extension 'colcon_pkg'
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/robot_windows) by extensions ['colcon_meta']
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/robot_windows) by extension 'colcon_meta'
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/robot_windows) by extensions ['ros']
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/robot_windows) by extension 'ros'
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/robot_windows) by extensions ['cmake', 'python']
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/robot_windows) by extension 'cmake'
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/robot_windows) by extension 'python'
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/robot_windows) by extensions ['python_setup_py']
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/plugins/robot_windows) by extension 'python_setup_py'
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/protos) by extensions ['ignore', 'ignore_ament_install']
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/protos) by extension 'ignore'
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/protos) by extension 'ignore_ament_install'
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/protos) by extensions ['colcon_pkg']
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/protos) by extension 'colcon_pkg'
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/protos) by extensions ['colcon_meta']
+[0.228s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/protos) by extension 'colcon_meta'
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/protos) by extensions ['ros']
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/protos) by extension 'ros'
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/protos) by extensions ['cmake', 'python']
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/protos) by extension 'cmake'
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/protos) by extension 'python'
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/protos) by extensions ['python_setup_py']
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/protos) by extension 'python_setup_py'
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/worlds) by extensions ['ignore', 'ignore_ament_install']
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/worlds) by extension 'ignore'
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/worlds) by extension 'ignore_ament_install'
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/worlds) by extensions ['colcon_pkg']
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/worlds) by extension 'colcon_pkg'
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/worlds) by extensions ['colcon_meta']
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/worlds) by extension 'colcon_meta'
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/worlds) by extensions ['ros']
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/worlds) by extension 'ros'
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/worlds) by extensions ['cmake', 'python']
+[0.229s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/worlds) by extension 'cmake'
+[0.230s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/worlds) by extension 'python'
+[0.230s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/worlds) by extensions ['python_setup_py']
+[0.230s] Level 1:colcon.colcon_core.package_identification:_identify(simulation_world_webots_test/worlds) by extension 'python_setup_py'
+[0.230s] Level 1:colcon.colcon_core.package_identification:_identify(test_webots) by extensions ['ignore', 'ignore_ament_install']
+[0.230s] Level 1:colcon.colcon_core.package_identification:_identify(test_webots) by extension 'ignore'
+[0.230s] Level 1:colcon.colcon_core.package_identification:_identify(test_webots) by extension 'ignore_ament_install'
+[0.230s] Level 1:colcon.colcon_core.package_identification:_identify(test_webots) by extensions ['colcon_pkg']
+[0.230s] Level 1:colcon.colcon_core.package_identification:_identify(test_webots) by extension 'colcon_pkg'
+[0.230s] Level 1:colcon.colcon_core.package_identification:_identify(test_webots) by extensions ['colcon_meta']
+[0.230s] Level 1:colcon.colcon_core.package_identification:_identify(test_webots) by extension 'colcon_meta'
+[0.230s] Level 1:colcon.colcon_core.package_identification:_identify(test_webots) by extensions ['ros']
+[0.230s] Level 1:colcon.colcon_core.package_identification:_identify(test_webots) by extension 'ros'
+[0.231s] DEBUG:colcon.colcon_core.package_identification:Package 'test_webots' with type 'ros.ament_python' and name 'test_webots'
+[0.231s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2) by extensions ['ignore', 'ignore_ament_install']
+[0.231s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2) by extension 'ignore'
+[0.231s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2) by extension 'ignore_ament_install'
+[0.231s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2) by extensions ['colcon_pkg']
+[0.231s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2) by extension 'colcon_pkg'
+[0.231s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2) by extensions ['colcon_meta']
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2) by extension 'colcon_meta'
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2) by extensions ['ros']
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2) by extension 'ros'
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2) by extensions ['cmake', 'python']
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2) by extension 'cmake'
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2) by extension 'python'
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2) by extensions ['python_setup_py']
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2) by extension 'python_setup_py'
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/docker) by extensions ['ignore', 'ignore_ament_install']
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/docker) by extension 'ignore'
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/docker) by extension 'ignore_ament_install'
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/docker) by extensions ['colcon_pkg']
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/docker) by extension 'colcon_pkg'
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/docker) by extensions ['colcon_meta']
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/docker) by extension 'colcon_meta'
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/docker) by extensions ['ros']
+[0.232s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/docker) by extension 'ros'
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/docker) by extensions ['cmake', 'python']
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/docker) by extension 'cmake'
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/docker) by extension 'python'
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/docker) by extensions ['python_setup_py']
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/docker) by extension 'python_setup_py'
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/images) by extensions ['ignore', 'ignore_ament_install']
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/images) by extension 'ignore'
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/images) by extension 'ignore_ament_install'
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/images) by extensions ['colcon_pkg']
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/images) by extension 'colcon_pkg'
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/images) by extensions ['colcon_meta']
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/images) by extension 'colcon_meta'
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/images) by extensions ['ros']
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/images) by extension 'ros'
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/images) by extensions ['cmake', 'python']
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/images) by extension 'cmake'
+[0.233s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/images) by extension 'python'
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/images) by extensions ['python_setup_py']
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/images) by extension 'python_setup_py'
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/scripts) by extensions ['ignore', 'ignore_ament_install']
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/scripts) by extension 'ignore'
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/scripts) by extension 'ignore_ament_install'
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/scripts) by extensions ['colcon_pkg']
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/scripts) by extension 'colcon_pkg'
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/scripts) by extensions ['colcon_meta']
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/scripts) by extension 'colcon_meta'
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/scripts) by extensions ['ros']
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/scripts) by extension 'ros'
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/scripts) by extensions ['cmake', 'python']
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/scripts) by extension 'cmake'
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/scripts) by extension 'python'
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/scripts) by extensions ['python_setup_py']
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/scripts) by extension 'python_setup_py'
+[0.234s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests) by extensions ['ignore', 'ignore_ament_install']
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests) by extension 'ignore'
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests) by extension 'ignore_ament_install'
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests) by extensions ['colcon_pkg']
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests) by extension 'colcon_pkg'
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests) by extensions ['colcon_meta']
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests) by extension 'colcon_meta'
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests) by extensions ['ros']
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests) by extension 'ros'
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests) by extensions ['cmake', 'python']
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests) by extension 'cmake'
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests) by extension 'python'
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests) by extensions ['python_setup_py']
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests) by extension 'python_setup_py'
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests/sources) by extensions ['ignore', 'ignore_ament_install']
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests/sources) by extension 'ignore'
+[0.235s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests/sources) by extension 'ignore_ament_install'
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests/sources) by extensions ['colcon_pkg']
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests/sources) by extension 'colcon_pkg'
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests/sources) by extensions ['colcon_meta']
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests/sources) by extension 'colcon_meta'
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests/sources) by extensions ['ros']
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests/sources) by extension 'ros'
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests/sources) by extensions ['cmake', 'python']
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests/sources) by extension 'cmake'
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests/sources) by extension 'python'
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests/sources) by extensions ['python_setup_py']
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/tests/sources) by extension 'python_setup_py'
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2) by extensions ['ignore', 'ignore_ament_install']
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2) by extension 'ignore'
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2) by extension 'ignore_ament_install'
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2) by extensions ['colcon_pkg']
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2) by extension 'colcon_pkg'
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2) by extensions ['colcon_meta']
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2) by extension 'colcon_meta'
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2) by extensions ['ros']
+[0.236s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2) by extension 'ros'
+[0.237s] DEBUG:colcon.colcon_core.package_identification:Package 'webots_ros2/webots_ros2' with type 'ros.ament_python' and name 'webots_ros2'
+[0.237s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_control) by extensions ['ignore', 'ignore_ament_install']
+[0.237s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_control) by extension 'ignore'
+[0.238s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_control) by extension 'ignore_ament_install'
+[0.238s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_control) by extensions ['colcon_pkg']
+[0.238s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_control) by extension 'colcon_pkg'
+[0.238s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_control) by extensions ['colcon_meta']
+[0.238s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_control) by extension 'colcon_meta'
+[0.238s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_control) by extensions ['ros']
+[0.238s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_control) by extension 'ros'
+[0.239s] DEBUG:colcon.colcon_core.package_identification:Package 'webots_ros2/webots_ros2_control' with type 'ros.ament_cmake' and name 'webots_ros2_control'
+[0.239s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_crazyflie) by extensions ['ignore', 'ignore_ament_install']
+[0.239s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_crazyflie) by extension 'ignore'
+[0.239s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_crazyflie) by extension 'ignore_ament_install'
+[0.239s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_crazyflie) by extensions ['colcon_pkg']
+[0.239s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_crazyflie) by extension 'colcon_pkg'
+[0.239s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_crazyflie) by extensions ['colcon_meta']
+[0.239s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_crazyflie) by extension 'colcon_meta'
+[0.239s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_crazyflie) by extensions ['ros']
+[0.239s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_crazyflie) by extension 'ros'
+[0.240s] DEBUG:colcon.colcon_core.package_identification:Package 'webots_ros2/webots_ros2_crazyflie' with type 'ros.ament_python' and name 'webots_ros2_crazyflie'
+[0.240s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_driver) by extensions ['ignore', 'ignore_ament_install']
+[0.240s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_driver) by extension 'ignore'
+[0.240s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_driver) by extension 'ignore_ament_install'
+[0.240s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_driver) by extensions ['colcon_pkg']
+[0.240s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_driver) by extension 'colcon_pkg'
+[0.240s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_driver) by extensions ['colcon_meta']
+[0.240s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_driver) by extension 'colcon_meta'
+[0.240s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_driver) by extensions ['ros']
+[0.240s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_driver) by extension 'ros'
+[0.242s] DEBUG:colcon.colcon_core.package_identification:Package 'webots_ros2/webots_ros2_driver' with type 'ros.ament_cmake' and name 'webots_ros2_driver'
+[0.242s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_epuck) by extensions ['ignore', 'ignore_ament_install']
+[0.242s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_epuck) by extension 'ignore'
+[0.242s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_epuck) by extension 'ignore_ament_install'
+[0.242s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_epuck) by extensions ['colcon_pkg']
+[0.242s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_epuck) by extension 'colcon_pkg'
+[0.242s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_epuck) by extensions ['colcon_meta']
+[0.242s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_epuck) by extension 'colcon_meta'
+[0.242s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_epuck) by extensions ['ros']
+[0.242s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_epuck) by extension 'ros'
+[0.243s] DEBUG:colcon.colcon_core.package_identification:Package 'webots_ros2/webots_ros2_epuck' with type 'ros.ament_python' and name 'webots_ros2_epuck'
+[0.243s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_husarion) by extensions ['ignore', 'ignore_ament_install']
+[0.243s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_husarion) by extension 'ignore'
+[0.243s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_husarion) by extension 'ignore_ament_install'
+[0.244s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_husarion) by extensions ['colcon_pkg']
+[0.244s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_husarion) by extension 'colcon_pkg'
+[0.244s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_husarion) by extensions ['colcon_meta']
+[0.244s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_husarion) by extension 'colcon_meta'
+[0.244s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_husarion) by extensions ['ros']
+[0.244s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_husarion) by extension 'ros'
+[0.244s] DEBUG:colcon.colcon_core.package_identification:Package 'webots_ros2/webots_ros2_husarion' with type 'ros.ament_python' and name 'webots_ros2_husarion'
+[0.244s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_importer) by extensions ['ignore', 'ignore_ament_install']
+[0.245s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_importer) by extension 'ignore'
+[0.245s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_importer) by extension 'ignore_ament_install'
+[0.245s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_importer) by extensions ['colcon_pkg']
+[0.245s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_importer) by extension 'colcon_pkg'
+[0.245s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_importer) by extensions ['colcon_meta']
+[0.245s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_importer) by extension 'colcon_meta'
+[0.245s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_importer) by extensions ['ros']
+[0.245s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_importer) by extension 'ros'
+[0.246s] DEBUG:colcon.colcon_core.package_identification:Package 'webots_ros2/webots_ros2_importer' with type 'ros.ament_python' and name 'webots_ros2_importer'
+[0.246s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_mavic) by extensions ['ignore', 'ignore_ament_install']
+[0.246s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_mavic) by extension 'ignore'
+[0.246s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_mavic) by extension 'ignore_ament_install'
+[0.246s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_mavic) by extensions ['colcon_pkg']
+[0.246s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_mavic) by extension 'colcon_pkg'
+[0.246s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_mavic) by extensions ['colcon_meta']
+[0.246s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_mavic) by extension 'colcon_meta'
+[0.246s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_mavic) by extensions ['ros']
+[0.246s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_mavic) by extension 'ros'
+[0.247s] DEBUG:colcon.colcon_core.package_identification:Package 'webots_ros2/webots_ros2_mavic' with type 'ros.ament_python' and name 'webots_ros2_mavic'
+[0.247s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_msgs) by extensions ['ignore', 'ignore_ament_install']
+[0.247s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_msgs) by extension 'ignore'
+[0.247s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_msgs) by extension 'ignore_ament_install'
+[0.247s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_msgs) by extensions ['colcon_pkg']
+[0.247s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_msgs) by extension 'colcon_pkg'
+[0.247s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_msgs) by extensions ['colcon_meta']
+[0.247s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_msgs) by extension 'colcon_meta'
+[0.248s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_msgs) by extensions ['ros']
+[0.248s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_msgs) by extension 'ros'
+[0.249s] DEBUG:colcon.colcon_core.package_identification:Package 'webots_ros2/webots_ros2_msgs' with type 'ros.ament_cmake' and name 'webots_ros2_msgs'
+[0.249s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tesla) by extensions ['ignore', 'ignore_ament_install']
+[0.250s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tesla) by extension 'ignore'
+[0.250s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tesla) by extension 'ignore_ament_install'
+[0.250s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tesla) by extensions ['colcon_pkg']
+[0.250s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tesla) by extension 'colcon_pkg'
+[0.250s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tesla) by extensions ['colcon_meta']
+[0.250s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tesla) by extension 'colcon_meta'
+[0.250s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tesla) by extensions ['ros']
+[0.250s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tesla) by extension 'ros'
+[0.251s] DEBUG:colcon.colcon_core.package_identification:Package 'webots_ros2/webots_ros2_tesla' with type 'ros.ament_python' and name 'webots_ros2_tesla'
+[0.251s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tests) by extensions ['ignore', 'ignore_ament_install']
+[0.251s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tests) by extension 'ignore'
+[0.251s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tests) by extension 'ignore_ament_install'
+[0.251s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tests) by extensions ['colcon_pkg']
+[0.251s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tests) by extension 'colcon_pkg'
+[0.251s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tests) by extensions ['colcon_meta']
+[0.251s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tests) by extension 'colcon_meta'
+[0.251s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tests) by extensions ['ros']
+[0.251s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tests) by extension 'ros'
+[0.252s] DEBUG:colcon.colcon_core.package_identification:Package 'webots_ros2/webots_ros2_tests' with type 'ros.ament_python' and name 'webots_ros2_tests'
+[0.252s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tiago) by extensions ['ignore', 'ignore_ament_install']
+[0.252s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tiago) by extension 'ignore'
+[0.252s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tiago) by extension 'ignore_ament_install'
+[0.252s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tiago) by extensions ['colcon_pkg']
+[0.252s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tiago) by extension 'colcon_pkg'
+[0.252s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tiago) by extensions ['colcon_meta']
+[0.252s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tiago) by extension 'colcon_meta'
+[0.252s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tiago) by extensions ['ros']
+[0.253s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_tiago) by extension 'ros'
+[0.253s] DEBUG:colcon.colcon_core.package_identification:Package 'webots_ros2/webots_ros2_tiago' with type 'ros.ament_python' and name 'webots_ros2_tiago'
+[0.253s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_turtlebot) by extensions ['ignore', 'ignore_ament_install']
+[0.253s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_turtlebot) by extension 'ignore'
+[0.253s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_turtlebot) by extension 'ignore_ament_install'
+[0.253s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_turtlebot) by extensions ['colcon_pkg']
+[0.254s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_turtlebot) by extension 'colcon_pkg'
+[0.254s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_turtlebot) by extensions ['colcon_meta']
+[0.254s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_turtlebot) by extension 'colcon_meta'
+[0.254s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_turtlebot) by extensions ['ros']
+[0.254s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_turtlebot) by extension 'ros'
+[0.254s] DEBUG:colcon.colcon_core.package_identification:Package 'webots_ros2/webots_ros2_turtlebot' with type 'ros.ament_python' and name 'webots_ros2_turtlebot'
+[0.254s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_universal_robot) by extensions ['ignore', 'ignore_ament_install']
+[0.254s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_universal_robot) by extension 'ignore'
+[0.255s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_universal_robot) by extension 'ignore_ament_install'
+[0.255s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_universal_robot) by extensions ['colcon_pkg']
+[0.255s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_universal_robot) by extension 'colcon_pkg'
+[0.255s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_universal_robot) by extensions ['colcon_meta']
+[0.255s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_universal_robot) by extension 'colcon_meta'
+[0.255s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_universal_robot) by extensions ['ros']
+[0.255s] Level 1:colcon.colcon_core.package_identification:_identify(webots_ros2/webots_ros2_universal_robot) by extension 'ros'
+[0.256s] DEBUG:colcon.colcon_core.package_identification:Package 'webots_ros2/webots_ros2_universal_robot' with type 'ros.ament_python' and name 'webots_ros2_universal_robot'
+[0.256s] Level 1:colcon.colcon_core.package_discovery:discover_packages(recursive) using defaults
+[0.256s] Level 1:colcon.colcon_core.package_discovery:discover_packages(ignore) discover
+[0.256s] Level 1:colcon.colcon_core.package_discovery:discover_packages(ignore) using defaults
+[0.256s] Level 1:colcon.colcon_core.package_discovery:discover_packages(path) discover
+[0.256s] Level 1:colcon.colcon_core.package_discovery:discover_packages(path) using defaults
+[0.286s] Level 1:colcon.colcon_core.package_discovery:discover_packages(prefix_path) check parameters
+[0.286s] Level 1:colcon.colcon_core.package_discovery:discover_packages(prefix_path) discover
+[0.290s] DEBUG:colcon.colcon_installed_package_information.package_discovery:Found 413 installed packages in /opt/ros/jazzy
+[0.291s] Level 1:colcon.colcon_core.package_discovery:discover_packages(prefix_path) using defaults
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_importer' build argument 'cmake_args' from command line to 'None'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_importer' build argument 'cmake_target' from command line to 'None'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_importer' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_importer' build argument 'cmake_clean_cache' from command line to 'False'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_importer' build argument 'cmake_clean_first' from command line to 'False'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_importer' build argument 'cmake_force_configure' from command line to 'False'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_importer' build argument 'ament_cmake_args' from command line to 'None'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_importer' build argument 'catkin_cmake_args' from command line to 'None'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_importer' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.369s] DEBUG:colcon.colcon_core.verb:Building package 'webots_ros2_importer' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_importer', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_importer', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_importer', 'symlink_install': True, 'test_result_base': None}
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_msgs' build argument 'cmake_args' from command line to 'None'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_msgs' build argument 'cmake_target' from command line to 'None'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_msgs' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_msgs' build argument 'cmake_clean_cache' from command line to 'False'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_msgs' build argument 'cmake_clean_first' from command line to 'False'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_msgs' build argument 'cmake_force_configure' from command line to 'False'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_msgs' build argument 'ament_cmake_args' from command line to 'None'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_msgs' build argument 'catkin_cmake_args' from command line to 'None'
+[0.369s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_msgs' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.369s] DEBUG:colcon.colcon_core.verb:Building package 'webots_ros2_msgs' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_msgs', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_msgs', 'symlink_install': True, 'test_result_base': None}
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_driver' build argument 'cmake_args' from command line to 'None'
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_driver' build argument 'cmake_target' from command line to 'None'
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_driver' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_driver' build argument 'cmake_clean_cache' from command line to 'False'
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_driver' build argument 'cmake_clean_first' from command line to 'False'
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_driver' build argument 'cmake_force_configure' from command line to 'False'
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_driver' build argument 'ament_cmake_args' from command line to 'None'
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_driver' build argument 'catkin_cmake_args' from command line to 'None'
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_driver' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.370s] DEBUG:colcon.colcon_core.verb:Building package 'webots_ros2_driver' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_driver', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_driver', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_driver', 'symlink_install': True, 'test_result_base': None}
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'simulation_v1' build argument 'cmake_args' from command line to 'None'
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'simulation_v1' build argument 'cmake_target' from command line to 'None'
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'simulation_v1' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'simulation_v1' build argument 'cmake_clean_cache' from command line to 'False'
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'simulation_v1' build argument 'cmake_clean_first' from command line to 'False'
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'simulation_v1' build argument 'cmake_force_configure' from command line to 'False'
+[0.370s] Level 5:colcon.colcon_core.verb:set package 'simulation_v1' build argument 'ament_cmake_args' from command line to 'None'
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'simulation_v1' build argument 'catkin_cmake_args' from command line to 'None'
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'simulation_v1' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.371s] DEBUG:colcon.colcon_core.verb:Building package 'simulation_v1' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/simulation_v1', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/simulation_v1', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/simulation_v1', 'symlink_install': True, 'test_result_base': None}
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'test_webots' build argument 'cmake_args' from command line to 'None'
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'test_webots' build argument 'cmake_target' from command line to 'None'
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'test_webots' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'test_webots' build argument 'cmake_clean_cache' from command line to 'False'
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'test_webots' build argument 'cmake_clean_first' from command line to 'False'
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'test_webots' build argument 'cmake_force_configure' from command line to 'False'
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'test_webots' build argument 'ament_cmake_args' from command line to 'None'
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'test_webots' build argument 'catkin_cmake_args' from command line to 'None'
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'test_webots' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.371s] DEBUG:colcon.colcon_core.verb:Building package 'test_webots' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/test_webots', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/test_webots', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/test_webots', 'symlink_install': True, 'test_result_base': None}
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_control' build argument 'cmake_args' from command line to 'None'
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_control' build argument 'cmake_target' from command line to 'None'
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_control' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_control' build argument 'cmake_clean_cache' from command line to 'False'
+[0.371s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_control' build argument 'cmake_clean_first' from command line to 'False'
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_control' build argument 'cmake_force_configure' from command line to 'False'
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_control' build argument 'ament_cmake_args' from command line to 'None'
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_control' build argument 'catkin_cmake_args' from command line to 'None'
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_control' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.372s] DEBUG:colcon.colcon_core.verb:Building package 'webots_ros2_control' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_control', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_control', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_control', 'symlink_install': True, 'test_result_base': None}
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_crazyflie' build argument 'cmake_args' from command line to 'None'
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_crazyflie' build argument 'cmake_target' from command line to 'None'
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_crazyflie' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_crazyflie' build argument 'cmake_clean_cache' from command line to 'False'
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_crazyflie' build argument 'cmake_clean_first' from command line to 'False'
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_crazyflie' build argument 'cmake_force_configure' from command line to 'False'
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_crazyflie' build argument 'ament_cmake_args' from command line to 'None'
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_crazyflie' build argument 'catkin_cmake_args' from command line to 'None'
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_crazyflie' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.372s] DEBUG:colcon.colcon_core.verb:Building package 'webots_ros2_crazyflie' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_crazyflie', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_crazyflie', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_crazyflie', 'symlink_install': True, 'test_result_base': None}
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_mavic' build argument 'cmake_args' from command line to 'None'
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_mavic' build argument 'cmake_target' from command line to 'None'
+[0.372s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_mavic' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_mavic' build argument 'cmake_clean_cache' from command line to 'False'
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_mavic' build argument 'cmake_clean_first' from command line to 'False'
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_mavic' build argument 'cmake_force_configure' from command line to 'False'
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_mavic' build argument 'ament_cmake_args' from command line to 'None'
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_mavic' build argument 'catkin_cmake_args' from command line to 'None'
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_mavic' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.373s] DEBUG:colcon.colcon_core.verb:Building package 'webots_ros2_mavic' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_mavic', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_mavic', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_mavic', 'symlink_install': True, 'test_result_base': None}
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tesla' build argument 'cmake_args' from command line to 'None'
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tesla' build argument 'cmake_target' from command line to 'None'
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tesla' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tesla' build argument 'cmake_clean_cache' from command line to 'False'
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tesla' build argument 'cmake_clean_first' from command line to 'False'
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tesla' build argument 'cmake_force_configure' from command line to 'False'
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tesla' build argument 'ament_cmake_args' from command line to 'None'
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tesla' build argument 'catkin_cmake_args' from command line to 'None'
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tesla' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.373s] DEBUG:colcon.colcon_core.verb:Building package 'webots_ros2_tesla' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_tesla', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_tesla', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_tesla', 'symlink_install': True, 'test_result_base': None}
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_epuck' build argument 'cmake_args' from command line to 'None'
+[0.373s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_epuck' build argument 'cmake_target' from command line to 'None'
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_epuck' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_epuck' build argument 'cmake_clean_cache' from command line to 'False'
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_epuck' build argument 'cmake_clean_first' from command line to 'False'
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_epuck' build argument 'cmake_force_configure' from command line to 'False'
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_epuck' build argument 'ament_cmake_args' from command line to 'None'
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_epuck' build argument 'catkin_cmake_args' from command line to 'None'
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_epuck' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.374s] DEBUG:colcon.colcon_core.verb:Building package 'webots_ros2_epuck' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_epuck', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_epuck', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_epuck', 'symlink_install': True, 'test_result_base': None}
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_husarion' build argument 'cmake_args' from command line to 'None'
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_husarion' build argument 'cmake_target' from command line to 'None'
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_husarion' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_husarion' build argument 'cmake_clean_cache' from command line to 'False'
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_husarion' build argument 'cmake_clean_first' from command line to 'False'
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_husarion' build argument 'cmake_force_configure' from command line to 'False'
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_husarion' build argument 'ament_cmake_args' from command line to 'None'
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_husarion' build argument 'catkin_cmake_args' from command line to 'None'
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_husarion' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.374s] DEBUG:colcon.colcon_core.verb:Building package 'webots_ros2_husarion' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_husarion', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_husarion', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_husarion', 'symlink_install': True, 'test_result_base': None}
+[0.374s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tiago' build argument 'cmake_args' from command line to 'None'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tiago' build argument 'cmake_target' from command line to 'None'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tiago' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tiago' build argument 'cmake_clean_cache' from command line to 'False'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tiago' build argument 'cmake_clean_first' from command line to 'False'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tiago' build argument 'cmake_force_configure' from command line to 'False'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tiago' build argument 'ament_cmake_args' from command line to 'None'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tiago' build argument 'catkin_cmake_args' from command line to 'None'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tiago' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.375s] DEBUG:colcon.colcon_core.verb:Building package 'webots_ros2_tiago' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_tiago', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_tiago', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_tiago', 'symlink_install': True, 'test_result_base': None}
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_turtlebot' build argument 'cmake_args' from command line to 'None'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_turtlebot' build argument 'cmake_target' from command line to 'None'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_turtlebot' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_turtlebot' build argument 'cmake_clean_cache' from command line to 'False'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_turtlebot' build argument 'cmake_clean_first' from command line to 'False'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_turtlebot' build argument 'cmake_force_configure' from command line to 'False'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_turtlebot' build argument 'ament_cmake_args' from command line to 'None'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_turtlebot' build argument 'catkin_cmake_args' from command line to 'None'
+[0.375s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_turtlebot' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.375s] DEBUG:colcon.colcon_core.verb:Building package 'webots_ros2_turtlebot' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_turtlebot', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_turtlebot', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_turtlebot', 'symlink_install': True, 'test_result_base': None}
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_universal_robot' build argument 'cmake_args' from command line to 'None'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_universal_robot' build argument 'cmake_target' from command line to 'None'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_universal_robot' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_universal_robot' build argument 'cmake_clean_cache' from command line to 'False'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_universal_robot' build argument 'cmake_clean_first' from command line to 'False'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_universal_robot' build argument 'cmake_force_configure' from command line to 'False'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_universal_robot' build argument 'ament_cmake_args' from command line to 'None'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_universal_robot' build argument 'catkin_cmake_args' from command line to 'None'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_universal_robot' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.376s] DEBUG:colcon.colcon_core.verb:Building package 'webots_ros2_universal_robot' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_universal_robot', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_universal_robot', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_universal_robot', 'symlink_install': True, 'test_result_base': None}
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tests' build argument 'cmake_args' from command line to 'None'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tests' build argument 'cmake_target' from command line to 'None'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tests' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tests' build argument 'cmake_clean_cache' from command line to 'False'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tests' build argument 'cmake_clean_first' from command line to 'False'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tests' build argument 'cmake_force_configure' from command line to 'False'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tests' build argument 'ament_cmake_args' from command line to 'None'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tests' build argument 'catkin_cmake_args' from command line to 'None'
+[0.376s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2_tests' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.376s] DEBUG:colcon.colcon_core.verb:Building package 'webots_ros2_tests' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_tests', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_tests', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_tests', 'symlink_install': True, 'test_result_base': None}
+[0.377s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2' build argument 'cmake_args' from command line to 'None'
+[0.377s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2' build argument 'cmake_target' from command line to 'None'
+[0.377s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.377s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2' build argument 'cmake_clean_cache' from command line to 'False'
+[0.377s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2' build argument 'cmake_clean_first' from command line to 'False'
+[0.377s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2' build argument 'cmake_force_configure' from command line to 'False'
+[0.377s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2' build argument 'ament_cmake_args' from command line to 'None'
+[0.377s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2' build argument 'catkin_cmake_args' from command line to 'None'
+[0.377s] Level 5:colcon.colcon_core.verb:set package 'webots_ros2' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.377s] DEBUG:colcon.colcon_core.verb:Building package 'webots_ros2' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2', 'merge_install': False, 'path': '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2', 'symlink_install': True, 'test_result_base': None}
+[0.377s] INFO:colcon.colcon_core.executor:Executing jobs using 'parallel' executor
+[0.378s] DEBUG:colcon.colcon_parallel_executor.executor.parallel:run_until_complete
+[0.378s] INFO:colcon.colcon_ros.task.ament_python.build:Building ROS package in '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_importer' with build type 'ament_python'
+[0.379s] Level 1:colcon.colcon_core.shell:create_environment_hook('webots_ros2_importer', 'ament_prefix_path')
+[0.382s] INFO:colcon.colcon_core.plugin_system:Skipping extension 'colcon_core.shell.bat': Not used on non-Windows systems
+[0.382s] INFO:colcon.colcon_core.shell:Creating environment hook '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_importer/share/webots_ros2_importer/hook/ament_prefix_path.ps1'
+[0.383s] INFO:colcon.colcon_core.shell:Creating environment descriptor '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_importer/share/webots_ros2_importer/hook/ament_prefix_path.dsv'
+[0.384s] INFO:colcon.colcon_core.shell:Creating environment hook '/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_importer/share/webots_ros2_importer/hook/ament_prefix_path.sh'
+[0.384s] INFO:colcon.colcon_core.shell:Skip shell extension 'powershell' for command environment: Not usable outside of PowerShell
+[0.384s] DEBUG:colcon.colcon_core.shell:Skip shell extension 'dsv' for command environment
+[0.388s] INFO:colcon.colcon_ros.task.ament_cmake.build:Building ROS package in '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_msgs' with build type 'ament_cmake'
+[0.388s] INFO:colcon.colcon_cmake.task.cmake.build:Building CMake package in '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_msgs'
+[0.389s] INFO:colcon.colcon_core.shell:Skip shell extension 'powershell' for command environment: Not usable outside of PowerShell
+[0.389s] DEBUG:colcon.colcon_core.shell:Skip shell extension 'dsv' for command environment
+[0.683s] INFO:colcon.colcon_core.task.python.build:Building Python package in '/home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_importer'
+[0.684s] INFO:colcon.colcon_core.shell:Skip shell extension 'powershell' for command environment: Not usable outside of PowerShell
+[0.684s] DEBUG:colcon.colcon_core.shell:Skip shell extension 'dsv' for command environment
+[0.691s] DEBUG:colcon.colcon_core.event_handler.log_command:Invoking command in '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake /home/simon-lamontagne/ros2_ws/src/webots_ros2/webots_ros2_msgs -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_msgs
+[1.675s] DEBUG:colcon.colcon_core.event_handler.log_command:Invoking command in '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_importer': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com PYTHONPATH=/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_importer/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_importer/lib/python3.12/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/simon-lamontagne/ros2_ws/src/build/webots_ros2_importer/build --no-deps symlink_data
+[2.607s] DEBUG:colcon.colcon_core.event_handler.log_command:Invoked command in '/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_importer' returned '1': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com PYTHONPATH=/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_importer/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/simon-lamontagne/ros2_ws/src/install/webots_ros2_importer/lib/python3.12/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/simon-lamontagne/ros2_ws/src/build/webots_ros2_importer/build --no-deps symlink_data
+[5.404s] DEBUG:colcon.colcon_parallel_executor.executor.parallel:closing loop
+[5.404s] DEBUG:colcon.colcon_parallel_executor.executor.parallel:loop closed
+[5.404s] DEBUG:colcon.colcon_parallel_executor.executor.parallel:run_until_complete finished with '1'
+[5.404s] DEBUG:colcon.colcon_core.event_reactor:joining thread
+[5.420s] INFO:colcon.colcon_core.plugin_system:Skipping extension 'colcon_notification.desktop_notification.terminal_notifier': Not used on non-Darwin systems
+[5.420s] INFO:colcon.colcon_core.plugin_system:Skipping extension 'colcon_notification.desktop_notification.win32': Not used on non-Windows systems
+[5.420s] INFO:colcon.colcon_notification.desktop_notification:Sending desktop notification using 'notify2'
+[5.443s] DEBUG:colcon.colcon_core.event_reactor:joined thread
+[5.443s] INFO:colcon.colcon_core.shell:Creating prefix script '/home/simon-lamontagne/ros2_ws/src/install/local_setup.ps1'
+[5.444s] INFO:colcon.colcon_core.shell:Creating prefix util module '/home/simon-lamontagne/ros2_ws/src/install/_local_setup_util_ps1.py'
+[5.446s] INFO:colcon.colcon_core.shell:Creating prefix chain script '/home/simon-lamontagne/ros2_ws/src/install/setup.ps1'
+[5.448s] INFO:colcon.colcon_core.shell:Creating prefix script '/home/simon-lamontagne/ros2_ws/src/install/local_setup.sh'
+[5.449s] INFO:colcon.colcon_core.shell:Creating prefix util module '/home/simon-lamontagne/ros2_ws/src/install/_local_setup_util_sh.py'
+[5.449s] INFO:colcon.colcon_core.shell:Creating prefix chain script '/home/simon-lamontagne/ros2_ws/src/install/setup.sh'
+[5.450s] INFO:colcon.colcon_core.shell:Creating prefix script '/home/simon-lamontagne/ros2_ws/src/install/local_setup.bash'
+[5.451s] INFO:colcon.colcon_core.shell:Creating prefix chain script '/home/simon-lamontagne/ros2_ws/src/install/setup.bash'
+[5.452s] INFO:colcon.colcon_core.shell:Creating prefix script '/home/simon-lamontagne/ros2_ws/src/install/local_setup.zsh'
+[5.453s] INFO:colcon.colcon_core.shell:Creating prefix chain script '/home/simon-lamontagne/ros2_ws/src/install/setup.zsh'

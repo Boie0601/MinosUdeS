@@ -1,0 +1,3 @@
+[console_scripts]
+my_robot_driver = test_webots.my_robot_driver:main
+obstacle_avoider = test_webots.obstacle_avoider:main
