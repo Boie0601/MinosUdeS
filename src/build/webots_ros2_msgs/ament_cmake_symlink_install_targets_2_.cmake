@@ -1,1 +1,0 @@
-ament_cmake_symlink_install_targets("TARGET_FILES" "/home/simon-lamontagne/ros2_ws/src/build/webots_ros2_msgs/rosidl_generator_py/webots_ros2_msgs/webots_ros2_msgs_s__rosidl_typesupport_c.so" "TARGETS" "webots_ros2_msgs_s__rosidl_typesupport_c" "DESTINATION" "lib/python3.12/site-packages/webots_ros2_msgs")

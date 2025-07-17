@@ -16,8 +16,8 @@ class KeyController(Node):
 
         self.__publisher = self.create_publisher(Twist, 'cmd_vel', 1)
 
-        self.linear_speed = 0.1  # meters/second
-        self.angular_speed = 0.5 # radians/second
+        self.linear_speed = 0.2  # meters/second
+        self.angular_speed = 0.3 # radians/second
 
         self.command_message = Twist() 
         self.create_timer(0.1, self.publish_command)
