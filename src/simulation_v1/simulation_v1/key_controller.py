@@ -28,7 +28,7 @@ class KeyController(Node):
 
         self.get_logger().info('Keyboard Controller Node started.')
         self.get_logger().info('Use WASD to move. Space to stop. Ctrl+C to quit.')
-        self.get_logger().info('W: Forward, S: Backward, A: Turn Left, D: Turn Right')
+        self.get_logger().info('W: Forward, S: Backward, A: Turn Left, D: Turn Right, SPACE: Stop')
 
     def clip_speed(self, cmd:Twist) -> Twist:
         """
@@ -73,6 +73,7 @@ class KeyController(Node):
 
             command_message = self.clip_speed(command_message)
             self.__publisher.publish(command_message)
+            self.get_logger().info(f'Touche : {last_key_pressed}')
             # self.get_logger().info(f'Publishing: linear_x={command_message.linear.x}, angular_z={command_message.angular.z}')
 
     def destroy_node(self):
