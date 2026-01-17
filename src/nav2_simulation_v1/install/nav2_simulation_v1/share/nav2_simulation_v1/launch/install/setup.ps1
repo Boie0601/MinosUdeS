@@ -1,0 +1,1 @@
+/home/themountain/Minos/src/nav2_simulation_v1/launch/install/setup.ps1
