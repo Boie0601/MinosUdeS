@@ -1,0 +1,1 @@
+/home/themountain/Minos/src/nav2_simulation_v1/launch/install/_local_setup_util_ps1.py

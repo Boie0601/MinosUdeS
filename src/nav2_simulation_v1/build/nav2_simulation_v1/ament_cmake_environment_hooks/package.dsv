@@ -1,0 +1,4 @@
+source;share/nav2_simulation_v1/local_setup.bash
+source;share/nav2_simulation_v1/local_setup.dsv
+source;share/nav2_simulation_v1/local_setup.sh
+source;share/nav2_simulation_v1/local_setup.zsh

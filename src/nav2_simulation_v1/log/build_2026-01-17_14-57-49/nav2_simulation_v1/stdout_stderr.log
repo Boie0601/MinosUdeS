@@ -1,0 +1,55 @@
+-- Install configuration: ""
+-- Execute custom install script
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/src/description/robot_test_description.sdf
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/src/description/robot_test_description.urdf
+[33mCMake Warning (dev) at ament_cmake_symlink_install/ament_cmake_symlink_install.cmake:62 (file):
+  Policy CMP0009 is not set: FILE GLOB_RECURSE calls should not follow
+  symlinks by default.  Run "cmake --help-policy CMP0009" for policy details.
+  Use the cmake_policy command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  ament_cmake_symlink_install/ament_cmake_symlink_install.cmake:314 (ament_cmake_symlink_install_directory)
+  cmake_install.cmake:46 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+[0m
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/build/.built_by
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/build/COLCON_IGNORE
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/display.launch.py
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/install/.colcon_install_layout
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/install/COLCON_IGNORE
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/install/_local_setup_util_ps1.py
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/install/_local_setup_util_sh.py
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/install/local_setup.bash
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/install/local_setup.ps1
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/install/local_setup.sh
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/install/local_setup.zsh
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/install/setup.bash
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/install/setup.ps1
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/install/setup.sh
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/install/setup.zsh
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/log/COLCON_IGNORE
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/log/build_2026-01-14_13-41-58/events.log
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/log/build_2026-01-14_13-41-58/logger_all.log
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/log/latest/events.log
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/log/latest/logger_all.log
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/log/latest_build/events.log
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/launch/log/latest_build/logger_all.log
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/rviz/config.rviz
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/config/bridge_config.yaml
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/config/ekf.yaml
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/config/nav2_params.yaml
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/world/my_world.sdf
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/ament_index/resource_index/package_run_dependencies/nav2_simulation_v1
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/ament_index/resource_index/parent_prefix_path/nav2_simulation_v1
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/environment/ament_prefix_path.sh
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/environment/ament_prefix_path.dsv
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/environment/path.sh
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/environment/path.dsv
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/local_setup.bash
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/local_setup.sh
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/local_setup.zsh
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/local_setup.dsv
+-- Symlinking: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/package.dsv
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/ament_index/resource_index/packages/nav2_simulation_v1
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/cmake/nav2_simulation_v1Config.cmake
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/cmake/nav2_simulation_v1Config-version.cmake
+-- Up-to-date symlink: /home/themountain/Minos/src/nav2_simulation_v1/install/nav2_simulation_v1/share/nav2_simulation_v1/package.xml
