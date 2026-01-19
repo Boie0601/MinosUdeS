@@ -1,4 +1,4 @@
-#!/home/simon-lamontagne/onshape_to_webots/.venv/bin/python3
+#!/home/themountain/Minos/onshape_to_webots/.venv/bin/python3
 # -*- coding: utf-8 -*-
 import re
 import sys

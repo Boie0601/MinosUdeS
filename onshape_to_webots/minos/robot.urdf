@@ -7,7 +7,7 @@
     <inertial>
       <origin xyz="0.000638694 0.00102329 0.153266" rpy="0 0 0"/>
       <mass value="12.6478"/>
-      <inertia ixx="0.449194" ixy="0" ixz="-7.93803e-19" iyy="0.208706" iyz="0" izz="0.560593"/>
+      <inertia ixx="0.449194" ixy="0" ixz="-9.9027e-19" iyy="0.208706" iyz="0" izz="0.560593"/>
     </inertial>
     <!-- Part roue_folles -->
     <collision>
@@ -17,9 +17,9 @@
       </geometry>
     </collision>
     <collision>
-      <origin xyz="0.000638694 0.251023 0.0418068" rpy="0 -2.81847e-24 0"/>
+      <origin xyz="0.000638694 0.251023 0.0353068" rpy="0 -2.81847e-24 0"/>
       <geometry>
-        <cylinder length="0.035" radius="0.0225481"/>
+        <cylinder length="0.048" radius="0.0225481"/>
       </geometry>
     </collision>
     <visual>
@@ -85,9 +85,9 @@
       </geometry>
     </collision>
     <collision>
-      <origin xyz="0.000638694 -0.248977 0.0418068" rpy="0 -2.81847e-24 0"/>
+      <origin xyz="0.000638694 -0.248977 0.0353068" rpy="0 -2.81847e-24 0"/>
       <geometry>
-        <cylinder length="0.035" radius="0.0225481"/>
+        <cylinder length="0.048" radius="0.0225481"/>
       </geometry>
     </collision>
     <visual>

@@ -33,7 +33,7 @@ end
 # Unset irrelevant variables.
 deactivate nondestructive
 
-set -gx VIRTUAL_ENV /home/simon-lamontagne/onshape_to_webots/.venv
+set -gx VIRTUAL_ENV /home/themountain/Minos/onshape_to_webots/.venv
 
 set -gx _OLD_VIRTUAL_PATH $PATH
 set -gx PATH "$VIRTUAL_ENV/"bin $PATH

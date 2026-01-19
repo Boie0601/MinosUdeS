@@ -1,0 +1,8 @@
+source /opt/ros/jazzy/setup.bash -> Makes the core ros2 command available
+				 -> Makes all the built‑in ROS 2 packages available (e.g., rclcpp, tf2, nav2, etc.)
+
+source ~/ros2_jazzy/install/setup.bash -> Adds your packages (the ones you built with colcon build) to the ROS environment
+
+source install/setup.bash -> Source the ROS environment for your workspace
+
+rm -rf build/ install/ log/ -> To “clean” the workspace, simply delete these directories
