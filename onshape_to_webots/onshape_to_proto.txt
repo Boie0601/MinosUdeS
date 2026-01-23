@@ -1,6 +1,6 @@
 1- source .venv/bin/activate
-2- source keys 
-3- onshape-to-robot minos
+2- source keys
+3- onshape-to-robot minos_urdf/minos_sdf
 	POUR UTILISER LES "PureShapes XXmm":
 	jsp pk mais faut deplacer config.json dans assets(???)
 
@@ -11,7 +11,7 @@
 	a. refaire un onshape-to-robot minos
 	b. onshape-to-robot-bullet minos/
 	c. cliquer sur "w"
-	
+
 	POUR ROUE FOLLE:
 	% scale(1000) import("roue_folles.stl");
 	sphere(12);
@@ -25,8 +25,10 @@
 	}
 	}
 
+POUR LE TRANSFÉRER VERS WEBOTS:
+
 4-cd minos/
 5-python -m urdf2webots.importer --input=robot.urdf
 6-Ensuite modifier le .proto:
 
-mettre controlleur a "<extern>" et motor axis 'a 1 (il yu a toujours une roue a -1 du au cad) 
+mettre controlleur a "<extern>" et motor axis 'a 1 (il yu a toujours une roue a -1 du au cad)
