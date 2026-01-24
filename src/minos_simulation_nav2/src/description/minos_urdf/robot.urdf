@@ -125,7 +125,7 @@
     </visual>
   </link>
   <!-- Joint from corps to roue -->
-  <joint name="roue_1" type="revolute">
+  <joint name="roue_1_joint" type="revolute">
     <origin xyz="0.2 1.04083e-17 -0.1" rpy="1.5708 0 -1.5708" />
     <parent link="base_link" />
     <child link="roue" />
@@ -174,7 +174,8 @@
     </visual>
   </link>
   <!-- Joint from corps to roue_2 -->
-  <joint name="roue_2" type="revolute">
+  <!--<joint name="roue_2" type="revolute">-->
+  <joint name="roue_2_joint" type="revolute">
     <origin xyz="-0.2 0.0 -0.1" rpy="1.5708 0.0 -1.5708" />
     <parent link="base_link" />
     <child link="roue_2" />

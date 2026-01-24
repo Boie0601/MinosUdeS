@@ -64,6 +64,12 @@ def generate_launch_description():
             "z": "0.65",
         }.items(),
     )
+    
+    joint_state_publisher_node = Node(
+    package="joint_state_publisher",
+    executable="joint_state_publisher",
+    name="joint_state_publisher",
+    )
 
     return LaunchDescription(
         [
@@ -88,5 +94,6 @@ def generate_launch_description():
             gz_server,
             ros_gz_bridge,
             spawn_entity,
+            joint_state_publisher_node,
         ]
     )
