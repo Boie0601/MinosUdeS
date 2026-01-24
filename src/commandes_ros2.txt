@@ -6,3 +6,5 @@ source ~/ros2_jazzy/install/setup.bash -> Adds your packages (the ones you built
 source install/setup.bash -> Source the ROS environment for your workspace
 
 rm -rf build/ install/ log/ -> To “clean” the workspace, simply delete these directories
+
+colcon build --symlink-install

@@ -22,7 +22,7 @@ Comment transferer notre robot en URDF:
     -Ajouter Lidar
     -Ajouter Camera
     
-    POUR SDF
+    POUR Gazebo
     -Ajouter IMU
     
     -Ajouter encodeurs de roues
