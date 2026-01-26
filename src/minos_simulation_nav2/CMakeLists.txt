@@ -9,7 +9,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 
 install(
-  DIRECTORY src launch rviz
+  DIRECTORY src launch rviz world src/description/minos_urdf/assets
   DESTINATION share/${PROJECT_NAME}
 )
 
