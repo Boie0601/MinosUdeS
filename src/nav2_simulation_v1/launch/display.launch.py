@@ -14,7 +14,7 @@ def generate_launch_description():
     default_model_path = os.path.join(pkg_share, 'src', 'description', 'nav2_simulation_v1.sdf')
     default_rviz_config_path = os.path.join(pkg_share, 'rviz', 'config.rviz')
     bridge_config_path = os.path.join(pkg_share, 'config', 'bridge_config.yaml')
-    world_path = os.path.join(pkg_share, 'world', 'my_world.sdf')
+    world_path = os.path.join(pkg_share, 'world', 'office.sdf')
 
     ros_gz_sim_share = get_package_share_directory('ros_gz_sim')
     gz_spawn_model_launch_source = os.path.join(ros_gz_sim_share, "launch", "gz_spawn_model.launch.py")
@@ -66,7 +66,7 @@ def generate_launch_description():
     spawn_entity = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(gz_spawn_model_launch_source),
         launch_arguments={
-            'world': 'my_world',
+            'world': 'office',
             'topic': '/robot_description',
             'entity_name': 'sam_bot',
             'z': '0.65',
