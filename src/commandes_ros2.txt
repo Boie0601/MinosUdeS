@@ -8,3 +8,5 @@ source install/setup.bash -> Source the ROS environment for your workspace
 rm -rf build/ install/ log/ -> To “clean” the workspace, simply delete these directories
 
 colcon build --symlink-install
+
+ ros2 launch minos_simulation_nav2 display.launch.py --> launch sim nav2
