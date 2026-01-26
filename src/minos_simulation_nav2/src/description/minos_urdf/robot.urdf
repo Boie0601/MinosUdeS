@@ -164,7 +164,7 @@
       </geometry>
     </collision>
     <visual>
-      <origin xyz="6.16298e-33 0 -0.04" rpy="-1.5708 2.55307e-34 0" />
+      <origin xyz="6.16298e-33 0 0" rpy="-1.5708 2.55307e-34 0" />
       <geometry>
         <mesh
                     filename="package://minos_simulation_nav2/src/description/minos_urdf/assets/roue.stl"
