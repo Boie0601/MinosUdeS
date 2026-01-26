@@ -10,7 +10,7 @@
 
 <xacro:property name="wheel_radius" value="0.05" />
 <xacro:property name="wheel_width" value="0.1" />
-<xacro:property name="wheels_inner_distance" value="0.4" />
+<xacro:property name="wheel_separation" value="0.4" />
 
 <xacro:property name="roue_folle_xoff" value="0.0" />
 <xacro:property name="roue_folle_yoff" value="0.27254809" />
@@ -86,8 +86,8 @@
   <link name="base_footprint" />
 
   <joint name="base_joint" type="fixed">
-    <parent link="base_link" />
-    <child link="base_footprint" />
+    <parent link="base_footprint" />
+    <child link="base_link" />
     <origin xyz="0.0 0.0 ${-(base_height/2 + wheel_radius)}" rpy="0 0 0" />
     <!-- <origin xyz="0.0 0.0 -0.15" rpy="0 0 0" /> -->
 
@@ -127,7 +127,7 @@
     </visual>
   </link>
   <!-- Joint from corps to roue -->
-  <joint name="roue_1_joint" type="revolute">
+  <joint name="roue_1_joint" type="continuous">
     <origin xyz="0.2 1.04083e-17 -0.1" rpy="1.5708 0 -1.5708" />
     <parent link="base_link" />
     <child link="roue" />
@@ -176,7 +176,7 @@
     </visual>
   </link>
   <!-- Joint from corps to roue_2 -->
-  <joint name="roue_2_joint" type="revolute">
+  <joint name="roue_2_joint" type="continuous">
     <origin xyz="-0.2 0.0 -0.1" rpy="1.5708 0.0 -1.5708" />
     <parent link="base_link" />
     <child link="roue_2" />
@@ -418,6 +418,36 @@
       </linear_acceleration>
     </imu>
   </sensor>
+</gazebo>
+
+
+<gazebo>
+  <plugin
+            filename="gz-sim-diff-drive-system"
+            name="gz::sim::systems::DiffDrive"
+        >
+
+    <!-- Wheel joint names from your URDF -->
+    <left_joint>roue_1_joint</left_joint>
+    <right_joint>roue_2_joint</right_joint>
+
+    <!-- Geometry -->
+    <wheel_radius>${wheel_radius}</wheel_radius>
+    <wheel_separation>${wheel_separation}</wheel_separation>
+
+    <!-- Command topic inside Gazebo (must match bridged gz topic) -->
+    <topic>/demo/cmd_vel</topic>
+
+    <!-- Optional but useful outputs -->
+    <odom_topic>/demo/odom</odom_topic>
+    <tf_topic>/tf</tf_topic>
+    <frame_id>odom</frame_id>
+    <child_frame_id>base_footprint</child_frame_id>
+
+    <!-- Limits -->
+    <max_linear_velocity>1.0</max_linear_velocity>
+    <max_angular_velocity>2.0</max_angular_velocity>
+  </plugin>
 </gazebo>
 
 
