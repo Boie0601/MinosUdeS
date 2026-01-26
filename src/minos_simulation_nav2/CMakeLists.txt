@@ -8,15 +8,17 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 
+
 install(
-  DIRECTORY src launch rviz world src/description/minos_urdf/assets
+  DIRECTORY launch rviz world config
   DESTINATION share/${PROJECT_NAME}
 )
 
-install( 
-  DIRECTORY world/ 
-  DESTINATION share/${PROJECT_NAME}/world 
-) 
+install(
+  DIRECTORY src/description
+  DESTINATION share/${PROJECT_NAME}/src
+)
+
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)

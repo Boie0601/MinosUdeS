@@ -6,6 +6,7 @@ from launch.actions import (
     DeclareLaunchArgument,
     ExecuteProcess,
     IncludeLaunchDescription,
+    SetEnvironmentVariable,
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration
@@ -16,10 +17,18 @@ from ros_gz_sim.actions import GzServer
 
 def generate_launch_description():
     pkg_share = get_package_share_directory("minos_simulation_nav2")
+
+    # This is the key: Gazebo resolves model://<name>/... by searching folders
+    # that contain <name> as a subfolder.
+    # pkg_share = .../install/.../share/minos_simulation_nav2
+    # share_parent = .../install/.../share
+    share_parent = os.path.dirname(pkg_share)
+
     ros_gz_sim_share = get_package_share_directory("ros_gz_sim")
     gz_spawn_model_launch_source = os.path.join(
         ros_gz_sim_share, "launch", "gz_spawn_model.launch.py"
     )
+
     default_model_path = os.path.join(
         pkg_share, "src", "description", "minos_urdf", "robot.urdf"
     )
@@ -27,14 +36,31 @@ def generate_launch_description():
     world_path = os.path.join(pkg_share, "world", "world.sdf")
     bridge_config_path = os.path.join(pkg_share, "config", "bridge_config.yaml")
 
+    # IMPORTANT: Actually set the env var Gazebo uses for model:// resolution
+    set_gz_resource_path = SetEnvironmentVariable(
+        name="GZ_SIM_RESOURCE_PATH",
+        value=os.pathsep.join(
+            [
+                os.environ.get("GZ_SIM_RESOURCE_PATH", ""),
+                share_parent,
+            ]
+        ),
+    )
+
     robot_state_publisher_node = Node(
         package="robot_state_publisher",
         executable="robot_state_publisher",
         parameters=[
-            {"robot_description": Command(["xacro ", LaunchConfiguration("model")])},
+            # Use xacro to expand ${...} and xacro:property
+            {
+                "robot_description": Command(
+                    ["xacro", " ", LaunchConfiguration("model")]
+                )
+            },
             {"use_sim_time": LaunchConfiguration("use_sim_time")},
         ],
     )
+
     rviz_node = Node(
         package="rviz2",
         executable="rviz2",
@@ -42,12 +68,14 @@ def generate_launch_description():
         output="screen",
         arguments=["-d", LaunchConfiguration("rvizconfig")],
     )
+
     gz_server = GzServer(
         world_sdf_file=world_path,
         container_name="ros_gz_container",
         create_own_container="True",
         use_composition="True",
     )
+
     ros_gz_bridge = RosGzBridge(
         bridge_name="ros_gz_bridge",
         config_file=bridge_config_path,
@@ -55,6 +83,7 @@ def generate_launch_description():
         create_own_container="False",
         use_composition="True",
     )
+
     spawn_entity = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(gz_spawn_model_launch_source),
         launch_arguments={
@@ -64,15 +93,16 @@ def generate_launch_description():
             "z": "0.65",
         }.items(),
     )
-    
+
     joint_state_publisher_node = Node(
-    package="joint_state_publisher",
-    executable="joint_state_publisher",
-    name="joint_state_publisher",
+        package="joint_state_publisher",
+        executable="joint_state_publisher",
+        name="joint_state_publisher",
     )
 
     return LaunchDescription(
         [
+            set_gz_resource_path,  # <-- MUST be included to take effect
             DeclareLaunchArgument(
                 name="use_sim_time",
                 default_value="True",
@@ -88,6 +118,7 @@ def generate_launch_description():
                 default_value=default_rviz_config_path,
                 description="Absolute path to rviz config file",
             ),
+            # Optional: GUI client (see note below)
             ExecuteProcess(cmd=["gz", "sim", "-g"], output="screen"),
             robot_state_publisher_node,
             rviz_node,
