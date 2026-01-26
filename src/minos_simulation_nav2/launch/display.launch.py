@@ -33,7 +33,7 @@ def generate_launch_description():
         pkg_share, "src", "description", "minos_urdf", "robot.urdf"
     )
     default_rviz_config_path = os.path.join(pkg_share, "rviz", "config.rviz")
-    world_path = os.path.join(pkg_share, "world", "world.sdf")
+    world_path = os.path.join(pkg_share, "world", "office.sdf")
     bridge_config_path = os.path.join(pkg_share, "config", "bridge_config.yaml")
 
     # IMPORTANT: Actually set the env var Gazebo uses for model:// resolution
@@ -87,7 +87,7 @@ def generate_launch_description():
     spawn_entity = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(gz_spawn_model_launch_source),
         launch_arguments={
-            "world": "my_world",
+            "world": "office",
             "topic": "/robot_description",
             "entity_name": "sam_bot",
             "z": "0.65",
