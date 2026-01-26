@@ -11,6 +11,7 @@ from launch.actions import (
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from ros_gz_bridge.actions import RosGzBridge
 from ros_gz_sim.actions import GzServer
 
@@ -36,6 +37,33 @@ def generate_launch_description():
     world_path = os.path.join(pkg_share, "world", "world.sdf")
     bridge_config_path = os.path.join(pkg_share, "config", "bridge_config.yaml")
 
+    robot_description = ParameterValue(
+        Command(["xacro", " ", LaunchConfiguration("model")]), value_type=str
+    )
+
+    robot_state_publisher_node = Node(
+        package="robot_state_publisher",
+        executable="robot_state_publisher",
+        parameters=[
+            {"robot_description": robot_description},
+            {"use_sim_time": LaunchConfiguration("use_sim_time")},
+        ],
+    )
+
+    # robot_state_publisher_node = Node(
+    #     package="robot_state_publisher",
+    #     executable="robot_state_publisher",
+    #     parameters=[
+    #         # Use xacro to expand ${...} and xacro:property
+    #         {
+    #             "robot_description": Command(
+    #                 ["xacro", " ", LaunchConfiguration("model")]
+    #             )
+    #         },
+    #         {"use_sim_time": LaunchConfiguration("use_sim_time")},
+    #     ],
+    # )
+
     # IMPORTANT: Actually set the env var Gazebo uses for model:// resolution
     set_gz_resource_path = SetEnvironmentVariable(
         name="GZ_SIM_RESOURCE_PATH",
@@ -45,20 +73,6 @@ def generate_launch_description():
                 share_parent,
             ]
         ),
-    )
-
-    robot_state_publisher_node = Node(
-        package="robot_state_publisher",
-        executable="robot_state_publisher",
-        parameters=[
-            # Use xacro to expand ${...} and xacro:property
-            {
-                "robot_description": Command(
-                    ["xacro", " ", LaunchConfiguration("model")]
-                )
-            },
-            {"use_sim_time": LaunchConfiguration("use_sim_time")},
-        ],
     )
 
     rviz_node = Node(
