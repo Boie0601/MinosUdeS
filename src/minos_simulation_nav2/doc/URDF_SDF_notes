@@ -24,6 +24,8 @@ Comment transferer notre robot en URDF:
     
     POUR Gazebo
     -Ajouter IMU
+    Ajouter les plugin et modifier le launch si nécessaire.
+    Les capteurs étaient deja dans le worls.sdf de la simulation
     
     -Ajouter encodeurs de roues
     

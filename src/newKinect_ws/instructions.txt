@@ -1,0 +1,3 @@
+-Ignorer les warning lors du colcon build pour le package newKinect_ws pas important
+-Rouler le launch file d'exemple: ros2 launch rtabmap_exemples kinect_xbox_360.launch.py
+
