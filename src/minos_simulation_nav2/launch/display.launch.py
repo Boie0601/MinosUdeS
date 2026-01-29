@@ -31,7 +31,7 @@ def generate_launch_description():
     )
 
     default_model_path = os.path.join(
-        pkg_share, "src", "description", "minos_urdf", "robot.urdf"
+        pkg_share, "description", "minos_urdf", "robot.urdf"
     )
     default_rviz_config_path = os.path.join(pkg_share, "rviz", "config.rviz")
     world_path = os.path.join(pkg_share, "world", "world.sdf")
