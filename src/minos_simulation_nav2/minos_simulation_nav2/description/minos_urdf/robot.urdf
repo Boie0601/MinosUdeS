@@ -1,0 +1,529 @@
+<?xml version="1.0" ?>
+<!-- Generated using onshape-to-robot -->
+<!-- Onshape https://cad.onshape.com/documents/e482318dc44a9acd639dd354/w/51b5e8ede7da5bf8d7f206f4/e/f4d6b7bdc38461ceec89ab3f -->
+<robot name="minos_urdf" xmlns:xacro="http://ros.org/wiki/xacro">
+
+<!-- Define robot constants -->
+<xacro:property name="base_width" value="0.4" />
+<xacro:property name="base_length" value="0.6" />
+<xacro:property name="base_height" value="0.2" />
+
+<xacro:property name="wheel_radius" value="0.05" />
+<xacro:property name="wheel_width" value="0.1" />
+<xacro:property name="wheel_separation" value="0.4" />
+
+<xacro:property name="roue_folle_xoff" value="0.0" />
+<xacro:property name="roue_folle_yoff" value="0.27254809" />
+<xacro:property name="roue_folle_zoff" value="0.1" />
+
+  <!-- Link corps -->
+  <link name="base_link">
+    <inertial>
+      <origin xyz="1.07169e-17 -1.09725e-18 -0.0060403" rpy="0 0 0" />
+      <mass value="12.6478" />
+      <inertia
+                ixx="0.449194"
+                ixy="0"
+                ixz="-9.27264e-19"
+                iyy="0.208706"
+                iyz="-1.73472e-18"
+                izz="0.560593"
+            />
+    </inertial>
+
+    <!-- Part corps -->
+    <collision>
+      <origin xyz="2.42861e-17 0.2985 0" rpy="1.5708 -0 3.14159" />
+      <geometry>
+        <box size="0.4 0.2 0.003" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="2.42861e-17 -0.2985 0" rpy="1.5708 -0 0" />
+      <geometry>
+        <box size="0.4 0.2 0.003" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="2.42861e-17 -1.73472e-17 -0.0985" rpy="3.14159 -0 0" />
+      <geometry>
+        <box size="0.4 0.6 0.003" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="2.42861e-17 -1.73472e-17 0.0985" rpy="0 -0 0" />
+      <geometry>
+        <box size="0.4 0.6 0.003" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.1985 -1.73472e-17 0" rpy="1.5708 -0 1.5708" />
+      <geometry>
+        <box size="0.6 0.2 0.003" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.1985 -1.73472e-17 0" rpy="1.5708 -0 -1.5708" />
+      <geometry>
+        <box size="0.6 0.2 0.003" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="2.42861e-17 -1.73472e-17 -0.1" rpy="0 -0 0" />
+      <geometry>
+        <mesh
+                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/corps.stl"
+                />
+      </geometry>
+      <material name="corps_material">
+        <color rgba="0.615686 0.811765 0.929412 1" />
+      </material>
+    </visual>
+
+  </link>
+
+  <!-- Robot Footprint -->
+  <link name="base_footprint" />
+
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint" />
+    <child link="base_link" />
+    <origin xyz="0.0 0.0 ${-(base_height/2 + wheel_radius)}" rpy="0 0 0" />
+    <!-- <origin xyz="0.0 0.0 -0.15" rpy="0 0 0" /> -->
+
+  </joint>
+
+  <!-- Link roue -->
+  <link name="roue">
+    <inertial>
+      <origin xyz="4.10865e-35 -4.03616e-18 -0.02" rpy="0 0 0" />
+      <mass value="0.0314159" />
+      <inertia
+                ixx="2.38237e-05"
+                ixy="-4.27317e-48"
+                ixz="-3.17314e-38"
+                iyy="2.38237e-05"
+                iyz="0"
+                izz="3.92699e-05"
+            />
+    </inertial>
+    <!-- Part roue -->
+    <collision>
+      <origin xyz="4.10865e-35 0 -0.02" rpy="3.14159 -2.05433e-33 0" />
+      <geometry>
+        <cylinder length="0.04" radius="0.05" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.5708 -2.05433e-33 0" />
+      <geometry>
+        <mesh
+                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/roue.stl"
+                />
+      </geometry>
+      <material name="roue_material">
+        <color rgba="1 0 0 1" />
+      </material>
+    </visual>
+  </link>
+  <!-- Joint from corps to roue -->
+  <joint name="roue_1_joint" type="continuous">
+    <origin xyz="0.2 1.04083e-17 -0.1" rpy="1.5708 0 -1.5708" />
+    <parent link="base_link" />
+    <child link="roue" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <!-- Link roue_2 -->
+  <link name="roue_2">
+    <inertial>
+      <origin xyz="6.16857e-33 4.03616e-18 -0.02" rpy="0 0 0" />
+      <mass value="0.0314159" />
+      <inertia
+                ixx="2.38237e-05"
+                ixy="1.10585e-47"
+                ixz="4.90826e-39"
+                iyy="2.38237e-05"
+                iyz="2.7409e-37"
+                izz="3.92699e-05"
+            />
+    </inertial>
+    <!-- Part roue_2 -->
+    <collision>
+      <origin
+                xyz="6.16857e-33 3.54897e-34 -0.02"
+                rpy="-1.77449e-32 2.55307e-34 0"
+            />
+      <geometry>
+        <cylinder length="0.04" radius="0.05" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="6.16298e-33 0 0" rpy="-1.5708 2.55307e-34 0" />
+      <geometry>
+        <mesh
+                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/roue.stl"
+                />
+      </geometry>
+      <material name="roue_2_material">
+        <color rgba="1 0 0 1" />
+      </material>
+    </visual>
+  </link>
+  <!-- Joint from corps to roue_2 -->
+  <joint name="roue_2_joint" type="continuous">
+    <origin xyz="-0.2 0.0 -0.1" rpy="1.5708 0.0 -1.5708" />
+    <parent link="base_link" />
+    <child link="roue_2" />
+    <axis xyz="0 0 1" />
+  </joint>
+
+  <!-- MODIFICATION -->
+  <!-- Part roue_folles -->
+  <link name="roue_folles">
+    <collision>
+        <origin xyz="0.0 0.0 0.0" rpy="0 1.4303e-18 0" />
+        <geometry>
+        <sphere radius="0.012" />
+        </geometry>
+    </collision>
+    <collision>
+        <origin xyz="0.0 0.0 0.0135" rpy="0 -2.81847e-24 0" />
+        <geometry>
+        <cylinder length="0.048" radius="0.0225481" />
+        </geometry>
+    </collision>
+    <visual>
+        <origin xyz="0.0 0.0 0.0" rpy="0 1.4303e-18 0" />
+        <geometry>
+        <mesh
+                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/roue_folles.stl"
+                />
+        </geometry>
+        <material name="roue_folles_material">
+        <color rgba="0.4 0.388235 0.34902 1" />
+        </material>
+    </visual>
+  </link>
+
+  <joint name="roue_folle_joint1" type="fixed">
+    <parent link="base_link" />
+    <child link="roue_folles" />
+    <origin xyz="0.0 0.25 -0.1375" rpy="0 1.4303e-18 0" />
+  </joint>
+
+  <!-- Part roue_folles_2 -->
+  <link name="roue_folles_2">
+
+    <collision>
+        <origin xyz="0.0 0.0 0.0" rpy="0 0 0" />
+        <geometry>
+        <sphere radius="0.012" />
+        </geometry>
+    </collision>
+    <collision>
+        <origin xyz="0.0 0.0 0.0135" rpy="0 0 0" />
+        <geometry>
+        <cylinder length="0.048" radius="0.0225481" />
+        </geometry>
+    </collision>
+    <visual>
+        <origin xyz="0.0 0.0 0.0" rpy="0 0 0" />
+        <geometry>
+        <mesh
+                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/roue_folles.stl"
+                />
+        </geometry>
+        <material name="roue_folles_2_material">
+        <color rgba="0.4 0.388235 0.34902 1" />
+        </material>
+    </visual>
+</link>
+
+<joint name="roue_folle_joint2" type="fixed">
+  <parent link="base_link" />
+  <child link="roue_folles_2" />
+  <origin xyz="0.0 -0.25 -0.1375" rpy="0 0 0" />
+</joint>
+
+<!-- Part lidar_1 -->
+<link name="lidar_link">
+
+    <visual>
+    <origin xyz="0.0 0.0 0.02" rpy="1.5708 -8.60423e-16 -3.14159" />
+    <geometry>
+        <mesh
+                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/lidar_1.stl"
+                />
+    </geometry>
+    <material name="lidar_1_material">
+        <color rgba="0.764706 0.545098 0.803922 1" />
+    </material>
+    </visual>
+    <!-- Part lidar_2 -->
+    <visual>
+    <origin xyz="0.0 0.0 0.0" rpy="1.5708 2.22045e-16 -2.5327e-16" />
+    <geometry>
+        <mesh
+                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/lidar_2.stl"
+                />
+    </geometry>
+    <material name="lidar_2_material">
+        <color rgba="0.647059 0.647059 0.647059 1" />
+    </material>
+    </visual>
+</link>
+
+<joint name="lidar_joint" type="fixed">
+  <parent link="base_link" />
+  <child link="lidar_link" />
+  <origin xyz="0.0 0.0 0.1" rpy="0 0 0" />
+</joint>
+
+<!-- Part depth_cam_d455___intel_realsense_v2 -->
+<link name="camera_link">
+
+    <visual>
+    <origin xyz="0.0 -0.062 0.0" rpy="0 -0 3.14159" />
+    <geometry>
+        <mesh
+                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/depth_cam_d455___intel_realsense_v2.stl"
+                />
+    </geometry>
+    <material name="depth_cam_d455___intel_realsense_v2_material">
+        <color rgba="0.984314 0.980392 0.960784 1" />
+    </material>
+    </visual>
+
+    <!-- Part depth_cam_d455___intel_realsense_v2_2 -->
+    <visual>
+    <origin xyz="0.0 -0.061 0.0" rpy="0 -0 -3.14159" />
+    <geometry>
+        <mesh
+                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/depth_cam_d455___intel_realsense_v2__2.stl"
+                />
+    </geometry>
+    <material name="depth_cam_d455___intel_realsense_v2_2_material">
+        <color rgba="0.964706 0.964706 0.952941 1" />
+    </material>
+    </visual>
+</link>
+
+<joint name="camera_joint" type="fixed">
+  <parent link="base_link" />
+  <child link="camera_link" />
+  <origin xyz="0.0 0.326 0.086" rpy="0 0 0" />
+</joint>
+
+<!-- SENSORS -->
+
+<link name="imu_link">
+  <visual>
+    <geometry><box size="0.1 0.1 0.1" /></geometry>
+  </visual>
+  <collision>
+    <geometry><box size="0.1 0.1 0.1" /></geometry>
+  </collision>
+  <inertial>
+    <mass value="0.1" />
+    <!-- Put a reasonable inertia; below is placeholder -->
+    <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001" />
+  </inertial>
+</link>
+
+<joint name="imu_joint" type="fixed">
+  <parent link="base_link" />
+  <child link="imu_link" />
+  <origin xyz="0 0 0.01" rpy="0 0 0" />
+</joint>
+
+
+<gazebo reference="imu_link">
+  <sensor name="imu_sensor" type="imu">
+    <always_on>true</always_on>
+    <update_rate>100</update_rate>
+    <visualize>true</visualize>
+
+    <!-- Match Nav2 tutorial topic -->
+    <topic>demo/imu</topic>
+
+    <!-- Frame id in Gazebo messages (Nav2 tutorial uses imu_link) -->
+    <gz_frame_id>imu_link</gz_frame_id>
+
+    <!-- Optional noise model (same structure as Nav2 tutorial) -->
+    <imu>
+      <angular_velocity>
+        <x>
+          <noise type="gaussian">
+            <mean>0.0</mean>
+            <stddev>2e-4</stddev>
+            <bias_mean>0.0000075</bias_mean>
+            <bias_stddev>0.0000008</bias_stddev>
+          </noise>
+        </x>
+        <y>
+          <noise type="gaussian">
+            <mean>0.0</mean>
+            <stddev>2e-4</stddev>
+            <bias_mean>0.0000075</bias_mean>
+            <bias_stddev>0.0000008</bias_stddev>
+          </noise>
+        </y>
+        <z>
+          <noise type="gaussian">
+            <mean>0.0</mean>
+            <stddev>2e-4</stddev>
+            <bias_mean>0.0000075</bias_mean>
+            <bias_stddev>0.0000008</bias_stddev>
+          </noise>
+        </z>
+      </angular_velocity>
+
+      <linear_acceleration>
+        <x>
+          <noise type="gaussian">
+            <mean>0.0</mean>
+            <stddev>1.7e-2</stddev>
+            <bias_mean>0.1</bias_mean>
+            <bias_stddev>0.001</bias_stddev>
+          </noise>
+        </x>
+        <y>
+          <noise type="gaussian">
+            <mean>0.0</mean>
+            <stddev>1.7e-2</stddev>
+            <bias_mean>0.1</bias_mean>
+            <bias_stddev>0.001</bias_stddev>
+          </noise>
+        </y>
+        <z>
+          <noise type="gaussian">
+            <mean>0.0</mean>
+            <stddev>1.7e-2</stddev>
+            <bias_mean>0.1</bias_mean>
+            <bias_stddev>0.001</bias_stddev>
+          </noise>
+        </z>
+      </linear_acceleration>
+    </imu>
+  </sensor>
+</gazebo>
+
+
+<gazebo>
+  <plugin
+            filename="gz-sim-diff-drive-system"
+            name="gz::sim::systems::DiffDrive"
+        >
+
+    <!-- Wheel joint names from your URDF -->
+    <left_joint>roue_1_joint</left_joint>
+    <right_joint>roue_2_joint</right_joint>
+
+    <!-- Geometry -->
+    <wheel_radius>${wheel_radius}</wheel_radius>
+    <wheel_separation>${wheel_separation}</wheel_separation>
+
+    <!-- Command topic inside Gazebo (must match bridged gz topic) -->
+    <topic>/demo/cmd_vel</topic>
+
+    <!-- Optional but useful outputs -->
+    <odom_topic>/demo/odom</odom_topic>
+    <tf_topic>/tf</tf_topic>
+    <frame_id>odom</frame_id>
+    <child_frame_id>base_footprint</child_frame_id>
+
+    <!-- Limits -->
+    <max_linear_velocity>1.0</max_linear_velocity>
+    <max_angular_velocity>2.0</max_angular_velocity>
+  </plugin>
+</gazebo>
+
+
+<gazebo reference="lidar_link">
+  <sensor name="lidar" type="gpu_lidar">
+    <always_on>true</always_on>
+    <visualize>true</visualize>
+    <update_rate>5</update_rate>
+
+    <!-- Gazebo transport topic (usually becomes /scan) -->
+    <topic>scan</topic>
+
+    <!-- IMPORTANT: Frame IDs -->
+    <!-- Nav2 tutorial uses gz_frame_id for Gazebo. [3](https://docs.nav2.org/setup_guides/sensors/setup_sensors_gz.html) -->
+    <gz_frame_id>lidar_link</gz_frame_id>
+
+    <!-- In Gazebo Harmonic, some setups need both frame_id and gz_frame_id. [4](https://robotics.stackexchange.com/questions/117354/gazebo-harmonic-frame-id-vs-gz-frame-id-in-urdf-definition-of-gpu-lidar) -->
+    <frame_id>lidar_link</frame_id>
+
+    <lidar>
+      <scan>
+        <horizontal>
+          <samples>360</samples>
+          <resolution>1</resolution>
+          <min_angle>0.0</min_angle>
+          <max_angle>6.283185307179586</max_angle>
+        </horizontal>
+      </scan>
+      <range>
+        <min>0.12</min>
+        <max>3.5</max>
+        <resolution>0.015</resolution>
+      </range>
+      <noise>
+        <type>gaussian</type>
+        <mean>0.0</mean>
+        <stddev>0.01</stddev>
+      </noise>
+    </lidar>
+  </sensor>
+</gazebo>
+
+<gazebo reference="camera_link">
+  <sensor name="depth_camera" type="rgbd_camera">
+    <always_on>true</always_on>
+    <visualize>true</visualize>
+    <update_rate>5.0</update_rate>
+
+    <!-- Base topic name in Gazebo -->
+    <topic>depth_camera</topic>
+
+    <!-- Frame id used in Gazebo messages -->
+    <gz_frame_id>camera_link</gz_frame_id>
+
+    <!-- Some setups benefit from also setting frame_id -->
+    <frame_id>camera_link</frame_id>
+
+    <camera>
+      <horizontal_fov>1.047198</horizontal_fov>
+      <image>
+        <width>640</width>
+        <height>480</height>
+      </image>
+      <clip>
+        <near>0.05</near>
+        <far>3.0</far>
+      </clip>
+    </camera>
+
+    <!-- RGBD-specific params from the Nav2 tutorial -->
+    <baseline>0.2</baseline>
+    <pointCloudCutoff>0.5</pointCloudCutoff>
+    <pointCloudCutoffMax>3.0</pointCloudCutoffMax>
+
+    <!-- Distortion & intrinsics placeholders (same idea as tutorial) -->
+    <distortionK1>0</distortionK1>
+    <distortionK2>0</distortionK2>
+    <distortionK3>0</distortionK3>
+    <distortionT1>0</distortionT1>
+    <distortionT2>0</distortionT2>
+    <CxPrime>0</CxPrime>
+    <Cx>0</Cx>
+    <Cy>0</Cy>
+    <focalLength>0</focalLength>
+    <hackBaseline>0</hackBaseline>
+  </sensor>
+</gazebo>
+
+
+
+</robot>
