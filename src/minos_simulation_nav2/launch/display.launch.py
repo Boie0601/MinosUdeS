@@ -108,10 +108,21 @@ def generate_launch_description():
         }.items(),
     )
 
-    joint_state_publisher_node = Node(
-        package="joint_state_publisher",
-        executable="joint_state_publisher",
-        name="joint_state_publisher",
+    # joint_state_publisher_node = Node(
+    #     package="joint_state_publisher",
+    #     executable="joint_state_publisher",
+    #     name="joint_state_publisher",
+    # )
+
+    robot_localization_node = Node(
+        package="robot_localization",
+        executable="ekf_node",
+        name="ekf_filter_node",
+        output="screen",
+        parameters=[
+            os.path.join(pkg_share, "config/ekf.yaml"),
+            {"use_sim_time": LaunchConfiguration("use_sim_time")},
+        ],
     )
 
     return LaunchDescription(
@@ -139,6 +150,7 @@ def generate_launch_description():
             gz_server,
             ros_gz_bridge,
             spawn_entity,
-            joint_state_publisher_node,
+            # joint_state_publisher_node,
+            robot_localization_node,
         ]
     )

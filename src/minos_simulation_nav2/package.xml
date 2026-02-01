@@ -12,6 +12,7 @@
   <exec_depend>rclpy</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>ros_gz_bridge</exec_depend>
+  <exec_depend>robot_localization</exec_depend>
   <!-- add other deps you use -->
 
   <export>
