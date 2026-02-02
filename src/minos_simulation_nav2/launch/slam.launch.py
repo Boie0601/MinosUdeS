@@ -24,20 +24,21 @@ def generate_launch_description():
     share_parent = os.path.dirname(pkg_share)
 
     # Paths aligned with display.launch.py
-    model_path = os.path.join(pkg_share, 'src', 'description', 'minos_urdf', 'robot.urdf')
+    model_path = os.path.join(pkg_share, 'description', 'minos_urdf', 'robot.urdf')
     rviz_config = os.path.join(pkg_share, 'rviz', 'config.rviz')
     world_path = os.path.join(pkg_share, 'world', 'world.sdf')
     bridge_config = os.path.join(pkg_share, 'config', 'bridge_config.yaml')
 
-    # SLAM/Nav2 configs (unchanged)
+    # SLAM/Nav2/EKF configs
     slam_params = os.path.join(pkg_share, 'config', 'slam_toolbox_params.yaml')
     nav2_params_yaml = os.path.join(pkg_share, 'config', 'nav2_params.yaml')
+    ekf_yaml = os.path.join(pkg_share, 'config', 'ekf.yaml')
 
     # ros_gz spawn include
     ros_gz_sim_share = get_package_share_directory('ros_gz_sim')
     gz_spawn_model_launch = os.path.join(ros_gz_sim_share, "launch", "gz_spawn_model.launch.py")
 
-    # Rewritten nav2 params as before
+    # Rewritten nav2 params (keep existing rewrites, extend as needed)
     nav2_params = RewrittenYaml(
         source_file=nav2_params_yaml,
         param_rewrites={
@@ -52,18 +53,18 @@ def generate_launch_description():
                     'waypoint_follower',
                     'velocity_smoother'
                     # 'collision_monitor'
-                    # docking_server
+                    # 'docking_server'
                 ]
-            }
+            },
         },
         convert_types=True
     )
 
     # Robot State Publisher (unified with display)
     robot_description = ParameterValue(
-        Command(["xacro", " ", LaunchConfiguration('model')]),
-        value_type=str
+        Command(["xacro", " ", LaunchConfiguration("model")]), value_type=str
     )
+
     robot_state_publisher = Node(
         package='robot_state_publisher',
         executable='robot_state_publisher',
@@ -73,11 +74,12 @@ def generate_launch_description():
         ]
     )
 
-    # Joint State Publisher (add like display)
+    # Joint State Publisher
     joint_state_publisher = Node(
         package='joint_state_publisher',
         executable='joint_state_publisher',
         name='joint_state_publisher',
+        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}],
     )
 
     # RViz
@@ -109,23 +111,27 @@ def generate_launch_description():
     spawn_robot = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(gz_spawn_model_launch),
         launch_arguments={
-            'world': 'my_world',          # keep same world name key, but file path above defines the SDF
+            'world': 'my_world',  # keep same world name key, file path above defines the SDF
             'topic': '/robot_description',
-            'entity_name': 'minos',       # lower-case to match display
+            'entity_name': 'minos',
             'z': '0.65'
         }.items()
     )
 
-    # SLAM Toolbox
+    # --- SLAM Toolbox (force frames for safety) ---
     slam_toolbox = Node(
         package='slam_toolbox',
         executable='sync_slam_toolbox_node',
         name='slam_toolbox',
         output='screen',
-        parameters=[slam_params, {'use_sim_time': LaunchConfiguration('use_sim_time')}]
+        parameters=[
+            slam_params,
+            {'use_sim_time': LaunchConfiguration('use_sim_time')},
+            {'base_frame': 'base_link', 'odom_frame': 'odom', 'map_frame': 'map'},
+        ]
     )
 
-    # Lifecycle for SLAM
+    # Lifecycle for SLAM (increase bond timeout)
     slam_lifecycle_manager = Node(
         package='nav2_lifecycle_manager',
         executable='lifecycle_manager',
@@ -134,8 +140,19 @@ def generate_launch_description():
         parameters=[{
             'use_sim_time': LaunchConfiguration('use_sim_time'),
             'autostart': True,
+            'bond_timeout': 10.0,
             'node_names': ['slam_toolbox']
         }]
+    )
+
+    # --- EKF: publish odom -> base_link TF from /demo/odom and /demo/imu ---
+    ekf_node = Node(
+        package='robot_localization',
+        executable='ekf_node',
+        name='ekf_filter_node',
+        output='screen',
+        parameters=[ekf_yaml],
+        remappings=[],
     )
 
     # Nav2 Navigation
@@ -180,6 +197,9 @@ def generate_launch_description():
         gz_server,
         ros_gz_bridge,
         spawn_robot,
+
+        # EKF before Nav2 so TF is available when Nav2 activates
+        ekf_node,
 
         # SLAM + Nav2 stack
         slam_toolbox,
