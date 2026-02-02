@@ -78,7 +78,7 @@ def generate_launch_description():
         launch_arguments={
             'world': 'office',
             'topic': '/robot_description',
-            'entity_name': 'sam_bot',
+            'entity_name': 'minos',
             'z': '0.65',
         }.items(),
     )

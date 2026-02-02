@@ -1,5 +1,5 @@
 <?xml version="1.0" ?>
-<robot name="sam_bot" xmlns:xacro="http://ros.org/wiki/xacro">
+<robot name="minos" xmlns:xacro="http://ros.org/wiki/xacro">
 
   <!-- Define robot constants -->
   <xacro:property name="base_width" value="0.31" />
