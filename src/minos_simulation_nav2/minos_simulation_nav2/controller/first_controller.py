@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
+import math
 import sys
 import termios
 import tty
+
+# from asyncio.unix_events import SelectorEventLoop
 from typing import Optional
 
 import rclpy  # pyright: ignore[reportMissingImports]
@@ -10,6 +13,12 @@ from geometry_msgs.msg import (  # pyright: ignore[reportMissingImports]
     TwistStamped,
 )
 from rclpy.node import Node  # pyright: ignore[reportMissingImports]
+from rclpy.qos import (  # pyright: ignore[reportMissingImports]
+    HistoryPolicy,
+    QoSProfile,
+    ReliabilityPolicy,
+)
+from sensor_msgs.msg import LaserScan  # pyright: ignore[reportMissingImports]
 
 
 class KeyController(Node):
@@ -18,12 +27,33 @@ class KeyController(Node):
     def __init__(self):
         super().__init__("keyboard_controller")
         KeyController.node_instance = self
+        self.declare_parameter("scan_topic", "/scan")
+        scan_topic = self.get_parameter("scan_topic").get_parameter_value().string_value
 
-        # Publish TwistStamped as the tutorial's bridge expects
+        # Publisher
         self.publisher = self.create_publisher(TwistStamped, "/demo/cmd_vel", 1)
 
         self.linear_speed = 0.2  # m/s
         self.angular_speed = 0.3  # rad/s
+        self.wall_min_angle = 0
+        self.wall_min_range = 0.0
+        self.wall_angle_deg = 0.0
+        self.wall_heading_deg = 0.0
+
+        # Subscribers
+        sensor_qos = QoSProfile(
+            reliability=ReliabilityPolicy.BEST_EFFORT,
+            history=HistoryPolicy.KEEP_LAST,
+            depth=10,
+        )
+        self.scan_sub = self.create_subscription(
+            LaserScan, scan_topic, self.scan_callback, sensor_qos
+        )
+        self.get_logger().info(f"Subscribed to LaserScan on: {scan_topic}")
+
+        self.closest_range: float = math.inf
+        self.closest_angle: float = 0.0
+        self.have_scan: bool = False
 
         # self.command_message = Twist()
         self.create_timer(0.1, self.publish_command)
@@ -57,9 +87,139 @@ class KeyController(Node):
         ts.twist = cmd
         self.publisher.publish(ts)
 
+    def check_indice(self, range: float, indice: int) -> bool:
+        precision = 0.07
+        return (
+            math.isfinite(range)
+            and 0 <= indice <= 360
+            and (self.wall_min_range - precision)
+            <= range
+            <= (self.wall_min_range + precision)
+        )
+
+    def scan_callback(self, msg: LaserScan):
+        """
+        Keep minimal state: closest valid point in the scan.
+        """
+        min_r = math.inf
+        min_i = -1
+
+        # Find closest valid return
+        for i, r in enumerate(msg.ranges):
+            # if i == 0:
+            # self.get_logger().info(f"R: {r:.2f}m, I: {i}deg")
+
+            if math.isfinite(r) and msg.range_min <= r <= msg.range_max and r < min_r:
+                # self.get_logger().info(
+                #     f"Min scan distance: {min_r:.2f}m, Angle: {min_i}deg"
+                # )
+                min_r, min_i = r, i
+
+        if min_i >= 0:
+            theta = msg.angle_min + min_i * msg.angle_increment
+            self.closest_range = float(min_r)
+            self.closest_angle = float(theta)
+            self.have_scan = True
+        else:
+            # No valid returns; mark as no obstacle
+            self.closest_range = math.inf
+            self.have_scan = False
+
+        if self.have_scan:
+            # self.get_logger().info(
+            #     f"Min scan distance: {min_r:.2f}m, Angle: {min_i}deg"
+            # )
+            self.wall_min_angle = min_i
+            self.wall_min_range = min_r
+
+            # Detect walls:
+            self.wall_datas = []
+            for i in range(len(msg.ranges) - min_i):
+                # self.get_logger().info(f"Index: {msg.range_min}")
+
+                if self.check_indice(msg.ranges[min_i - i], min_i - i):
+                    self.wall_datas.append((min_i - i, msg.ranges[min_i - i]))
+                if self.check_indice(msg.ranges[min_i + i], min_i + i):
+                    self.wall_datas.append((min_i + i, msg.ranges[min_i + i]))
+            self.wall_datas = list(set(self.wall_datas))
+            # self.wall_datas = sorted(self.wall_datas, key=lambda x: x[1], reverse=True)
+            # self.get_logger().info(f"Wall data: {self.wall_datas}")
+
+            # Get wall position angle:
+            if self.wall_datas:
+                sum_sin = 0.0
+                sum_cos = 0.0
+                for idx, _r in self.wall_datas:
+                    theta = msg.angle_min + idx * msg.angle_increment
+                    sum_sin += math.sin(theta)
+                    sum_cos += math.cos(theta)
+                wall_angle_rad = math.atan2(sum_sin, sum_cos)
+                wall_angle_deg = (
+                    math.degrees(wall_angle_rad) + 360.0
+                ) % 360.0  # normalize to [0,360)
+                # self.get_logger().info(f"Wall position angle ≈ {wall_angle_deg:.1f}°")
+                self.wall_angle_deg = wall_angle_deg
+            else:
+                self.get_logger().info("Wall position angle: no points.")
+
+            # Rough wall heading (orientation) in the lidar frame
+            if self.wall_datas and len(self.wall_datas) >= 2:
+                # Build XY points in lidar frame
+                xs, ys = [], []
+                for idx, r in self.wall_datas:
+                    theta = msg.angle_min + idx * msg.angle_increment
+                    xs.append(r * math.cos(theta))
+                    ys.append(r * math.sin(theta))
+
+                # Center them
+                mx = sum(xs) / len(xs)
+                my = sum(ys) / len(ys)
+                cx = [x - mx for x in xs]
+                cy = [y - my for y in ys]
+
+                # 2x2 covariance terms
+                Sxx = sum(x * x for x in cx)
+                Syy = sum(y * y for y in cy)
+                Sxy = sum(x * y for x, y in zip(cx, cy))
+
+                # Principal direction (eigenvector of covariance with largest eigenvalue)
+                # For 2x2, we can compute the direction angle directly:
+                # tan(2*phi) = 2*Sxy / (Sxx - Syy)
+                if (Sxx - Syy) == 0.0 and Sxy == 0.0:
+                    # degenerate (all points identical)
+                    wall_heading_rad = 0.0
+                else:
+                    wall_heading_rad = 0.5 * math.atan2(2.0 * Sxy, (Sxx - Syy))
+
+                wall_heading_deg = (math.degrees(wall_heading_rad) + 180.0) % 180.0
+                # self.get_logger().info(
+                #     f"Wall direction environ: {wall_heading_deg:.1f}°"
+                # )
+                self.wall_heading_deg = wall_heading_deg
+            # self.get_logger().info(
+            #     f"Min: {min(self.wall_datas)}, Max: {max(self.wall_datas)}"
+            # )
+
+    def wall_heading_controller(self):
+        pass
+
     def controller_state_machine(self) -> Twist:
         command_message = Twist()
-        command_message.linear.x = self.linear_speed
+
+        heading_goal = 0
+        heading_error = self.wall_heading_deg - heading_goal
+        kp = 0.1
+
+        if heading_error <= 10:
+            kp = 0.01
+        command_message.angular.z = -heading_error * kp
+
+        if heading_error < 2 or (heading_error < 182 and heading_error > 178):
+            command_message.angular.z = 0.0
+
+        self.get_logger().info(
+            f"heading_error: {heading_error:.1f}°, KP: {kp}, CMD: {command_message.angular.z:.2f}"
+        )
 
         return command_message
 

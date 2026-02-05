@@ -9,12 +9,17 @@ from launch.actions import (
     SetEnvironmentVariable,
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import Command, LaunchConfiguration
+from launch.substitutions import (
+    Command,
+    LaunchConfiguration,
+    PathJoinSubstitution,
+    TextSubstitution,
+)
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from ros_gz_bridge.actions import RosGzBridge
 from ros_gz_sim.actions import GzServer
-from launch.substitutions import PathJoinSubstitution, TextSubstitution
+
 
 def generate_launch_description():
     pkg_share = get_package_share_directory("minos_simulation_nav2")
@@ -24,18 +29,16 @@ def generate_launch_description():
     # pkg_share = .../install/.../share/minos_simulation_nav2
     # share_parent = .../install/.../share
 
-    world_filename = [
-        LaunchConfiguration("world"),
-        TextSubstitution(text=".sdf")
-    ]
-    
-    world_path = PathJoinSubstitution([
-        pkg_share,
-        "world",
-        [LaunchConfiguration("world"),
-        TextSubstitution(text=".sdf")]
-    ])
-    
+    world_filename = [LaunchConfiguration("world"), TextSubstitution(text=".sdf")]
+
+    world_path = PathJoinSubstitution(
+        [
+            pkg_share,
+            "world",
+            [LaunchConfiguration("world"), TextSubstitution(text=".sdf")],
+        ]
+    )
+
     share_parent = os.path.dirname(pkg_share)
 
     ros_gz_sim_share = get_package_share_directory("ros_gz_sim")
@@ -48,9 +51,9 @@ def generate_launch_description():
     )
 
     default_rviz_config_path = os.path.join(pkg_share, "rviz", "config.rviz")
-    #world_path = LaunchConfiguration("world")
+    # world_path = LaunchConfiguration("world")
     bridge_config_path = os.path.join(pkg_share, "config", "bridge_config.yaml")
-    
+
     robot_description = ParameterValue(
         Command(["xacro", " ", LaunchConfiguration("model")]), value_type=str
     )
@@ -131,7 +134,6 @@ def generate_launch_description():
         use_composition="True",
     )
 
-
     ros_gz_bridge = RosGzBridge(
         bridge_name="ros_gz_bridge",
         config_file=bridge_config_path,
@@ -190,14 +192,11 @@ def generate_launch_description():
                 default_value="office",
                 description="Name of the world (without .sdf)",
             ),
-
-            #DeclareLaunchArgument(
+            # DeclareLaunchArgument(
             #    name="world_name",
             #    default_value="office",
             #    description="Name of the world for spawning entities",
-            #),
-
-
+            # ),
             # Optional: GUI client (see note below)
             ExecuteProcess(cmd=["gz", "sim", "-g"], output="screen"),
             robot_state_publisher_node,
