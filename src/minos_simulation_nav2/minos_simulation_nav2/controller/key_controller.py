@@ -5,9 +5,12 @@ import termios
 import tty
 from typing import Optional
 
-import rclpy
-from geometry_msgs.msg import Twist, TwistStamped
-from rclpy.node import Node
+import rclpy  # pyright: ignore[reportMissingImports]
+from geometry_msgs.msg import (  # pyright: ignore[reportMissingImports]
+    Twist,
+    TwistStamped,
+)
+from rclpy.node import Node  # pyright: ignore[reportMissingImports]
 
 
 class KeyController(Node):
