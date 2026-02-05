@@ -2,6 +2,7 @@
 import math
 import sys
 import termios
+import time
 import tty
 
 # from asyncio.unix_events import SelectorEventLoop
@@ -32,6 +33,7 @@ class KeyController(Node):
 
         # Publisher
         self.publisher = self.create_publisher(TwistStamped, "/demo/cmd_vel", 1)
+        rclpy.get_default_context().on_shutdown(self._on_shutdown)
 
         self.linear_speed = 0.2  # m/s
         self.angular_speed = 0.3  # rad/s
@@ -142,8 +144,11 @@ class KeyController(Node):
                 if self.check_indice(msg.ranges[min_i + i], min_i + i):
                     self.wall_datas.append((min_i + i, msg.ranges[min_i + i]))
             self.wall_datas = list(set(self.wall_datas))
-            # self.wall_datas = sorted(self.wall_datas, key=lambda x: x[1], reverse=True)
-            # self.get_logger().info(f"Wall data: {self.wall_datas}")
+            # self.get_logger().info(
+            #     f"Wall data: {
+            #         sorted(self.wall_datas, key=lambda x: x[1], reverse=True)
+            #     }"
+            # )
 
             # Get wall position angle:
             if self.wall_datas:
@@ -196,32 +201,46 @@ class KeyController(Node):
                 #     f"Wall direction environ: {wall_heading_deg:.1f}°"
                 # )
                 self.wall_heading_deg = wall_heading_deg
-            # self.get_logger().info(
-            #     f"Min: {min(self.wall_datas)}, Max: {max(self.wall_datas)}"
-            # )
 
-    def wall_heading_controller(self):
-        pass
+    def wall_angle_controller(self, wall_angle_goal=270):
+        command_message = Twist()
+        angle_precision = 2
+        wall_angle_error = self.wall_angle_deg - wall_angle_goal
+        kp = self.angular_speed * 5 / 180
+
+        if wall_angle_error <= 20:
+            kp = 0.01
+        command_message.angular.z = -wall_angle_error * kp
+
+        if wall_angle_error < angle_precision and wall_angle_error > -angle_precision:
+            command_message.angular.z = 0.0
+        self.get_logger().info(
+            f"Wall_heading_error: {wall_angle_error:.1f}°,  wall_angle: {self.wall_angle_deg:.1f}, CMD: {command_message.angular.z:.1f}"
+        )
+        return command_message.angular.z
 
     def controller_state_machine(self) -> Twist:
         command_message = Twist()
+        command_message.angular.z = self.wall_angle_controller()
 
-        heading_goal = 0
-        heading_error = self.wall_heading_deg - heading_goal
-        kp = 0.1
-
-        if heading_error <= 10:
-            kp = 0.01
-        command_message.angular.z = -heading_error * kp
-
-        if heading_error < 2 or (heading_error < 182 and heading_error > 178):
-            command_message.angular.z = 0.0
-
-        self.get_logger().info(
-            f"heading_error: {heading_error:.1f}°, KP: {kp}, CMD: {command_message.angular.z:.2f}"
-        )
+        command_message.linear.x = self.linear_speed
 
         return command_message
+
+    def _on_shutdown(self):
+        # Only attempt to publish if context is still valid
+        if rclpy.ok():  # context still up
+            ts = TwistStamped()
+            ts.header.stamp = self.get_clock().now().to_msg()
+            ts.header.frame_id = "base_link"
+            ts.twist = Twist()  # zero twist to "stop"
+            try:
+                self.publisher.publish(ts)
+                # Allow a short time to flush outbound message
+                rclpy.spin_once(self, timeout_sec=0.05)
+                time.sleep(0.05)
+            except Exception as e:
+                self.get_logger().warn(f"Failed to publish stop twist on shutdown: {e}")
 
     def destroy_node(self):
         try:
@@ -239,8 +258,9 @@ def main(args=None):
     except KeyboardInterrupt:
         pass
     finally:
+        if rclpy.ok():
+            rclpy.shutdown()
         controller.destroy_node()
-        rclpy.shutdown()
 
 
 if __name__ == "__main__":
