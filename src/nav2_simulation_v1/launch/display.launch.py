@@ -15,13 +15,11 @@ from ros_gz_sim.actions import GzServer
 
 
 def generate_launch_description():
-    pkg_share = get_package_share_directory("nav2_simulation_v1")
-    default_model_path = os.path.join(
-        pkg_share, "src", "description", "nav2_simulation_v1.sdf"
-    )
-    default_rviz_config_path = os.path.join(pkg_share, "rviz", "config.rviz")
-    bridge_config_path = os.path.join(pkg_share, "config", "bridge_config.yaml")
-    world_path = os.path.join(pkg_share, "world", "my_world.sdf")
+    pkg_share = get_package_share_directory('nav2_simulation_v1')
+    default_model_path = os.path.join(pkg_share, 'src', 'description', 'nav2_simulation_v1.sdf')
+    default_rviz_config_path = os.path.join(pkg_share, 'rviz', 'config.rviz')
+    bridge_config_path = os.path.join(pkg_share, 'config', 'bridge_config.yaml')
+    world_path = os.path.join(pkg_share, 'world', 'office.sdf')
 
     ros_gz_sim_share = get_package_share_directory("ros_gz_sim")
     gz_spawn_model_launch_source = os.path.join(
@@ -78,10 +76,10 @@ def generate_launch_description():
     spawn_entity = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(gz_spawn_model_launch_source),
         launch_arguments={
-            "world": "my_world",
-            "topic": "/robot_description",
-            "entity_name": "minos",
-            "z": "0.65",
+            'world': 'office',
+            'topic': '/robot_description',
+            'entity_name': 'minos',
+            'z': '0.65',
         }.items(),
     )
 
