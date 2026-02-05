@@ -126,6 +126,7 @@
       </material>
     </visual>
   </link>
+
   <!-- Joint from corps to roue -->
   <joint name="roue_1_joint" type="continuous">
     <origin xyz="0.2 1.04083e-17 -0.1" rpy="1.5708 0 -1.5708" />
@@ -169,6 +170,7 @@
       </material>
     </visual>
   </link>
+  
   <!-- Joint from corps to roue_2 -->
   <joint name="roue_2_joint" type="continuous">
     <origin xyz="-0.2 0.0 -0.1" rpy="1.5708 0.0 -1.5708" />
@@ -428,7 +430,7 @@
 
     <!-- Optional but useful outputs -->
     <odom_topic>/odom</odom_topic>
-    <tf_topic>/tf</tf_topic>
+    <!-- <tf_topic>/tf</tf_topic> -->
     <frame_id>odom</frame_id>
     <child_frame_id>base_footprint</child_frame_id>
 
