@@ -6,8 +6,8 @@ bt_navigator:
   ros__parameters:
     use_sim_time: true
     global_frame: map
-    robot_base_frame: base_link
-    odom_topic: /demo/odom
+    robot_base_frame: base_footprint
+    odom_topic: /odom
     bt_loop_duration: 10
     default_server_timeout: 20
     wait_for_service_timeout: 1000
@@ -25,7 +25,7 @@ controller_server:
   ros__parameters:
     use_sim_time: true
     controller_frequency: 20.0
-    odom_topic: /demo/odom
+    odom_topic: /odom
     enable_stamped_cmd_vel: true
 
     controller_plugins: ["FollowPath"]
@@ -60,7 +60,7 @@ local_costmap:
     ros__parameters:
       use_sim_time: true
       global_frame: odom
-      robot_base_frame: base_link
+      robot_base_frame: base_footprint
       update_frequency: 5.0
       publish_frequency: 2.0
       rolling_window: true
@@ -94,7 +94,7 @@ global_costmap:
     ros__parameters:
       use_sim_time: true
       global_frame: map
-      robot_base_frame: base_link
+      robot_base_frame: base_footprint
       update_frequency: 1.0
       publish_frequency: 1.0
       resolution: 0.05
@@ -145,7 +145,7 @@ behavior_server:
     use_sim_time: true
     global_frame: map
     local_frame: odom
-    robot_base_frame: base_link
+    robot_base_frame: base_footprint
     behavior_plugins: ["spin","backup","drive_on_heading","assisted_teleop","wait"]
 
     spin:

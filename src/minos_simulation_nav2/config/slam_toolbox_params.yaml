@@ -8,7 +8,7 @@ slam_toolbox:
     # Frames
     map_frame: "map"
     odom_frame: "odom"
-    base_frame: "base_link"
+    base_frame: "base_footprint"
     scan_topic: "scan"
     scan_frame: "lidar_link"
 
