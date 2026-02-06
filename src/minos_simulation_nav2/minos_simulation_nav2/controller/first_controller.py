@@ -8,6 +8,7 @@ import tty
 # from asyncio.unix_events import SelectorEventLoop
 from typing import Optional
 
+import numpy as np
 import rclpy  # pyright: ignore[reportMissingImports]
 from geometry_msgs.msg import (  # pyright: ignore[reportMissingImports]
     Twist,
@@ -103,6 +104,7 @@ class KeyController(Node):
         """
         Keep minimal state: closest valid point in the scan.
         """
+        # TODO: DIVISER CA EN FONCTIONS
         min_r = math.inf
         min_i = -1
 
@@ -137,6 +139,8 @@ class KeyController(Node):
             # Detect walls:
             self.wall_datas = []
             for i in range(len(msg.ranges) - min_i):
+                # TODO: Trouver une condition de sortie pertinante puisque je scroll de gauche à droite par iteration mais
+                # je passe quand meme a travers du tableau :(
                 # self.get_logger().info(f"Index: {msg.range_min}")
 
                 if self.check_indice(msg.ranges[min_i - i], min_i - i):
@@ -202,28 +206,55 @@ class KeyController(Node):
                 # )
                 self.wall_heading_deg = wall_heading_deg
 
-    def wall_angle_controller(self, wall_angle_goal=270):
-        command_message = Twist()
-        angle_precision = 2
-        wall_angle_error = self.wall_angle_deg - wall_angle_goal
-        kp = self.angular_speed * 5 / 180
+    def wrap_deg(self, angle_deg: float) -> float:
+        """Wrap angle in degrees to (-180, 180]."""
+        return (angle_deg + 180.0) % 360.0 - 180.0
 
-        if wall_angle_error <= 20:
-            kp = 0.01
-        command_message.angular.z = -wall_angle_error * kp
+    def wall_angle_controller(self, wall_angle_goal=270, distance_goal=1.0):
+        command = Twist()
+        distance_precision = 0.1
+        angle_precision = 5
 
-        if wall_angle_error < angle_precision and wall_angle_error > -angle_precision:
-            command_message.angular.z = 0.0
+        e_theta_deg = self.wrap_deg(
+            self.wall_min_angle - wall_angle_goal
+        )  # implement wrap to (-180,180]
+        distance_error = self.wall_min_range - distance_goal
+        error = np.array([e_theta_deg, distance_error])
+
+        kp1 = self.angular_speed * 10 / 360
+        if e_theta_deg <= 20:
+            kp1 = 0.01
+
+        kp2 = 100
+        kp4 = 1
+        if abs(distance_error) < distance_precision:
+            kp2 = 0.0
+        kp = np.array([[-1.0, kp2], [0.0, kp4]], dtype=float)
+
+        cmd = kp @ error
+        command.angular.z = cmd[0]
+        command.linear.x = cmd[1]
+
+        if abs(e_theta_deg) < angle_precision:
+            command.angular.z = 0.0
+        # self.get_logger().info(
+        #     f"Wall_heading_error: {e_theta_deg:.1f}°,  wall_angle: {self.wall_angle_deg:.1f}, CMD: {command.angular.z:.1f}"
+        # )
+        if abs(distance_error) < distance_precision:
+            command.linear.x = 0.0
+        # self.get_logger().info(f"Error: {error}, Command: {command}")
+
         self.get_logger().info(
-            f"Wall_heading_error: {wall_angle_error:.1f}°,  wall_angle: {self.wall_angle_deg:.1f}, CMD: {command_message.angular.z:.1f}"
+            f"Error: theta:{error[0]:.1f}°, x:{error[1]:.1f}m, CMD: theta:{command.linear.x:.4f} r:{command.angular.z:.4f}"
         )
-        return command_message.angular.z
+
+        return command
 
     def controller_state_machine(self) -> Twist:
         command_message = Twist()
-        command_message.angular.z = self.wall_angle_controller()
+        command_message = self.wall_angle_controller()
 
-        command_message.linear.x = self.linear_speed
+        command_message.linear.x += self.linear_speed
 
         return command_message
 
