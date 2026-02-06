@@ -2,8 +2,8 @@
 import math
 import sys
 import termios
-import time
 import tty
+from time import time
 
 # from asyncio.unix_events import SelectorEventLoop
 from typing import Optional
@@ -34,7 +34,6 @@ class KeyController(Node):
 
         # Publisher
         self.publisher = self.create_publisher(TwistStamped, "/demo/cmd_vel", 1)
-        rclpy.get_default_context().on_shutdown(self._on_shutdown)
 
         self.linear_speed = 0.2  # m/s
         self.angular_speed = 0.3  # rad/s
@@ -42,6 +41,10 @@ class KeyController(Node):
         self.wall_min_range = 0.0
         self.wall_angle_deg = 0.0
         self.wall_heading_deg = 0.0
+        # For d_e
+        self.prev_e_theta_deg = 0.0
+        self.prev_e_distance = 0.0
+        self.prev_t = 0.0
 
         # Subscribers
         sensor_qos = QoSProfile(
@@ -215,63 +218,63 @@ class KeyController(Node):
         distance_precision = 0.1
         angle_precision = 5
 
+        t_now = self.get_clock().now().nanoseconds * 1e-9
+
         e_theta_deg = self.wrap_deg(
             self.wall_min_angle - wall_angle_goal
         )  # implement wrap to (-180,180]
-        distance_error = self.wall_min_range - distance_goal
-        error = np.array([e_theta_deg, distance_error])
+        e_distance = self.wall_min_range - distance_goal
+        error = np.array([e_theta_deg, e_distance])
 
-        kp1 = self.angular_speed * 10 / 360
-        if e_theta_deg <= 20:
-            kp1 = 0.01
+        dt = t_now - self.prev_t
+        d_e_theta_deg = (e_theta_deg - self.prev_e_theta_deg) / dt
+        d_e_distance = (e_distance - self.prev_e_distance) / dt
+        d_error = np.array([d_e_theta_deg, d_e_distance])
 
-        kp2 = 100
-        kp4 = 1
-        if abs(distance_error) < distance_precision:
-            kp2 = 0.0
-        kp = np.array([[-1.0, kp2], [0.0, kp4]], dtype=float)
+        self.prev_e_theta_deg = e_theta_deg
+        self.prev_e_distance = e_distance
+        self.prev_t = t_now
 
-        cmd = kp @ error
+        kp1 = self.angular_speed * 2 / 180
+        # if e_theta_deg <= 20:
+        #     kp1 = 0.01
+
+        kp2 = self.angular_speed * 1.2 / distance_goal
+        kp4 = self.linear_speed / distance_goal
+        # if abs(e_distance) < distance_precision:
+        #     kp2 = 0.0
+        kp = np.array([[-kp1, kp2], [0.0, 0.0]], dtype=float)
+        kd = np.array([[0.0, 0.0], [0.0, 0.0]], dtype=float)
+
+        cmd = kp @ error + kd @ d_error
         command.angular.z = cmd[0]
         command.linear.x = cmd[1]
 
-        if abs(e_theta_deg) < angle_precision:
-            command.angular.z = 0.0
-        # self.get_logger().info(
-        #     f"Wall_heading_error: {e_theta_deg:.1f}°,  wall_angle: {self.wall_angle_deg:.1f}, CMD: {command.angular.z:.1f}"
-        # )
-        if abs(distance_error) < distance_precision:
-            command.linear.x = 0.0
+        # if abs(e_theta_deg) < angle_precision:
+        #     command.angular.z = 0.0
+        # # self.get_logger().info(
+        # #     f"Wall_heading_error: {e_theta_deg:.1f}°,  wall_angle: {self.wall_angle_deg:.1f}, CMD: {command.angular.z:.1f}"
+        # # )
+        # if abs(e_distance) < distance_precision:
+        #     command.linear.x = 0.0
         # self.get_logger().info(f"Error: {error}, Command: {command}")
 
         self.get_logger().info(
-            f"Error: theta:{error[0]:.1f}°, x:{error[1]:.1f}m, CMD: theta:{command.linear.x:.4f} r:{command.angular.z:.4f}"
+            f"Error: theta:{error[0]:.1f}°, x:{error[1]:.1f}m;; CMD: theta:{command.angular.z:.4f} r:{command.linear.x:.4f}"
         )
+        # self.get_logger().info(f"Time: {t_now};; Dt: {dt}")
 
         return command
 
     def controller_state_machine(self) -> Twist:
         command_message = Twist()
-        command_message = self.wall_angle_controller()
+        command_message = self.wall_angle_controller(
+            wall_angle_goal=270, distance_goal=1.5
+        )
 
-        command_message.linear.x += self.linear_speed
+        command_message.linear.x += self.linear_speed / 2
 
         return command_message
-
-    def _on_shutdown(self):
-        # Only attempt to publish if context is still valid
-        if rclpy.ok():  # context still up
-            ts = TwistStamped()
-            ts.header.stamp = self.get_clock().now().to_msg()
-            ts.header.frame_id = "base_link"
-            ts.twist = Twist()  # zero twist to "stop"
-            try:
-                self.publisher.publish(ts)
-                # Allow a short time to flush outbound message
-                rclpy.spin_once(self, timeout_sec=0.05)
-                time.sleep(0.05)
-            except Exception as e:
-                self.get_logger().warn(f"Failed to publish stop twist on shutdown: {e}")
 
     def destroy_node(self):
         try:
