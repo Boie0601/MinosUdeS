@@ -237,7 +237,7 @@ def generate_launch_description():
         # New toggles (VM-friendly)
         DeclareLaunchArgument(
             "gui",
-            default_value="False",
+            default_value="True",
             description="Start Gazebo GUI client (gz sim -g). Disable in VM for stability.",
         ),
         DeclareLaunchArgument(
@@ -247,7 +247,7 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             "bringup_delay",
-            default_value="6.0",
+            default_value="0.0",
             description="Seconds to delay SLAM + Nav2 bringup so TF/clock can stabilize.",
         ),
 
