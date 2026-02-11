@@ -1,5 +1,4 @@
 import os
-
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (
@@ -14,8 +13,6 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
-
-from nav2_common.launch import RewrittenYaml
 from ros_gz_bridge.actions import RosGzBridge
 from ros_gz_sim.actions import GzServer
 
@@ -39,7 +36,9 @@ def generate_launch_description():
 
     # ros_gz spawn include
     ros_gz_sim_share = get_package_share_directory("ros_gz_sim")
-    gz_spawn_model_launch = os.path.join(ros_gz_sim_share, "launch", "gz_spawn_model.launch.py")
+    gz_spawn_model_launch = os.path.join(
+        ros_gz_sim_share, "launch", "gz_spawn_model.launch.py"
+    )
 
     # Launch args
     use_sim_time = LaunchConfiguration("use_sim_time")
@@ -48,26 +47,6 @@ def generate_launch_description():
     gui = LaunchConfiguration("gui")
     rviz = LaunchConfiguration("rviz")
     bringup_delay = LaunchConfiguration("bringup_delay")
-
-    # Rewritten nav2 params
-    nav2_params = RewrittenYaml(
-        source_file=nav2_params_yaml,
-        param_rewrites={
-            "lifecycle_manager_navigation": {
-                "node_names": [
-                    "controller_server",
-                    "smoother_server",
-                    "planner_server",
-                    "route_server",
-                    "behavior_server",
-                    "bt_navigator",
-                    "waypoint_follower",
-                    "velocity_smoother",
-                ]
-            },
-        },
-        convert_types=True,
-    )
 
     # Robot State Publisher
     robot_description = ParameterValue(
@@ -94,11 +73,12 @@ def generate_launch_description():
         output="screen",
     )
 
-    # RViz (optional; useful to disable on VM)
+    # RViz (optional)
     rviz2 = Node(
         package="rviz2",
         executable="rviz2",
         arguments=["-d", rvizconfig],
+        parameters=[{"use_sim_time": use_sim_time}],
         output="screen",
         condition=IfCondition(rviz),
     )
@@ -111,14 +91,14 @@ def generate_launch_description():
         use_composition="True",
     )
 
-    # Gazebo GUI client (optional; often unstable in VMs)
+    # Gazebo GUI client (optional)
     gz_gui = ExecuteProcess(
         cmd=["gz", "sim", "-g"],
         output="screen",
         condition=IfCondition(gui),
     )
 
-    # ROS ↔ GZ Bridge (with Jazzy workaround extra_bridge_params)
+    # ROS <-> GZ Bridge
     ros_gz_bridge = RosGzBridge(
         bridge_name="ros_gz_bridge",
         config_file=bridge_config,
@@ -139,8 +119,7 @@ def generate_launch_description():
         }.items(),
     )
 
-    # EKF (force sim time in launch too; helps prevent timing mismatches)
-    # robot_localization is commonly used to publish odom->base TF and /odometry/filtered. [3](https://docs.ros.org/en/rolling/p/ros_gz_bridge/index.html)[4](https://robotics.snowcron.com/robotics_ros2/costmap_2d_configuring.htm)
+    # EKF
     ekf_node = Node(
         package="robot_localization",
         executable="ekf_node",
@@ -153,7 +132,6 @@ def generate_launch_description():
     )
 
     # SLAM Toolbox
-    # IMPORTANT: base_frame should match your Nav2 robot_base_frame to avoid TF confusion.
     slam_toolbox = Node(
         package="slam_toolbox",
         executable="sync_slam_toolbox_node",
@@ -162,26 +140,26 @@ def generate_launch_description():
         parameters=[
             slam_params,
             {"use_sim_time": use_sim_time},
-            # Prefer base_footprint for consistency with EKF/nav2 if that's your base frame
             {"base_frame": "base_footprint", "odom_frame": "odom", "map_frame": "map"},
         ],
     )
 
-    # Lifecycle for SLAM (increase bond timeout for VM / slow startup)
+    # Lifecycle for SLAM
+    # NOTE: Use wall-time for lifecycle manager to avoid sim-time startup jumps breaking heartbeat.
     slam_lifecycle_manager = Node(
         package="nav2_lifecycle_manager",
         executable="lifecycle_manager",
         name="lifecycle_manager_slam",
         output="screen",
         parameters=[{
-            "use_sim_time": use_sim_time,
+            "use_sim_time": False,
             "autostart": True,
-            "bond_timeout": 30.0,  # bumped from 10s to reduce false failures
+            "bond_timeout": 120.0,
             "node_names": ["slam_toolbox"],
         }],
     )
 
-    # Nav2 Navigation
+    # Nav2 Navigation (PASS YAML DIRECTLY — no RewrittenYaml)
     nav2_bringup_dir = get_package_share_directory("nav2_bringup")
     nav2_navigation = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -189,14 +167,13 @@ def generate_launch_description():
         ),
         launch_arguments={
             "use_sim_time": use_sim_time,
-            "params_file": nav2_params,
+            "params_file": nav2_params_yaml,
             "autostart": "true",
             "use_collision_monitor": "false",
         }.items(),
     )
 
-    # ---- Delay SLAM + Nav2 bringup to let TF settle (spawn + bridge + EKF) ----
-    # Nav2 requires a valid TF chain including odom->base_* to run costmaps. [1](https://github.com/Resilient-Systems-Engineering-Group-Inc/robot_localization)[2](https://github.com/turtlebot/turtlebot4_simulator/issues/53)
+    # Delay SLAM + Nav2 bringup to let TF settle
     slam_delayed = TimerAction(
         period=bringup_delay,
         actions=[slam_toolbox, slam_lifecycle_manager],
@@ -207,7 +184,7 @@ def generate_launch_description():
         actions=[nav2_navigation],
     )
 
-    # Apply Gazebo resource path; avoid leading ":" when env var empty
+    # Apply Gazebo resource path
     existing_gz_path = os.environ.get("GZ_SIM_RESOURCE_PATH", "")
     paths = [p for p in [existing_gz_path, share_parent] if p]
     set_gz_resource_path = SetEnvironmentVariable(
@@ -233,8 +210,6 @@ def generate_launch_description():
             default_value=rviz_config,
             description="Absolute path to RViz config",
         ),
-
-        # New toggles (VM-friendly)
         DeclareLaunchArgument(
             "gui",
             default_value="True",
@@ -257,15 +232,14 @@ def generate_launch_description():
         robot_state_publisher,
         joint_state_publisher,
         rviz2,
-
         gz_server,
         ros_gz_bridge,
         spawn_robot,
 
-        # EKF before SLAM/Nav2 so TF is available when they start
+        # EKF before SLAM/Nav2
         ekf_node,
 
-        # Delayed stacks (prevents TF race at startup)
+        # Delayed stacks
         slam_delayed,
         nav2_delayed,
     ])
