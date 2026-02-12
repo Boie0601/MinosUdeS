@@ -84,6 +84,28 @@ class WallDetector(Node):
 
     # MERCI CHAT GPT POUR CES MERVEUILLESUSE METHODE
 
+    def wall_angle_to_robot_deg(self, d, signed=True):
+        """
+        Stable wall orientation angle relative to robot +X axis.
+        Invariant to wall direction sign: d and -d produce the same result.
+
+        signed=True  -> [-90, +90] deg
+        signed=False -> [0, 90] deg
+        """
+        dx, dy = float(d[0]), float(d[1])
+        n = math.hypot(dx, dy)
+        if n < 1e-12:
+            return 0.0
+        dx, dy = dx / n, dy / n
+
+        # Raw angle in robot frame [-180, +180]
+        ang = math.degrees(math.atan2(dy, dx))
+
+        # Fold angle to [-90, +90] so d and -d match (remove 180° ambiguity)
+        ang = ((ang + 90.0) % 180.0) - 90.0
+
+        return ang if signed else abs(ang)
+
     def publish_wall_lines(self, line_segments, header):
         arr = MarkerArray()
 
@@ -94,7 +116,10 @@ class WallDetector(Node):
 
         arrow_len = 0.40  # meters (tune)
 
-        for line_id, (x1, y1), (x2, y2), (cx, cy), (dx, dy) in line_segments:
+        for line_id, (x1, y1), (x2, y2), (cx, cy), (
+            dx,
+            dy,
+        ), dist_signed, angle_deg in line_segments:
             # --------- 1) Fitted line segment ----------
             m = Marker()
             m.header = header
@@ -134,7 +159,6 @@ class WallDetector(Node):
             arr.markers.append(cmark)
 
             # --------- 3) Direction marker (d) ----------
-            # Arrow from centroid to centroid + d * arrow_len
             amark = Marker()
             amark.header = header
             amark.ns = "wall_dirs"
@@ -160,7 +184,7 @@ class WallDetector(Node):
             amark.points.append(p_end)
             arr.markers.append(amark)
 
-            # --------- 4) Optional: text label with c and d ----------
+            # --------- 4) Text label (includes dist_signed) ----------
             tmark = Marker()
             tmark.header = header
             tmark.ns = "wall_text"
@@ -168,14 +192,33 @@ class WallDetector(Node):
             tmark.type = Marker.TEXT_VIEW_FACING
             tmark.action = Marker.ADD
             tmark.pose.position = Point(x=float(cx), y=float(cy), z=0.25)
-            tmark.scale.z = 0.12  # text height
+            tmark.scale.z = 0.12
             tmark.color.r = 1.0
             tmark.color.g = 1.0
             tmark.color.b = 1.0
             tmark.color.a = 1.0
-            tmark.text = f"id:{line_id} c=({cx:.2f},{cy:.2f}) d=({dx:.2f},{dy:.2f})"
+            tmark.text = (
+                f"id:{line_id} dist={dist_signed:.2f}m "
+                f"angle={angle_deg:+.1f}deg "
+                f"c=({cx:.2f},{cy:.2f}) d=({dx:.2f},{dy:.2f})"
+            )
             tmark.lifetime = Duration(sec=0, nanosec=int(2e8))
             arr.markers.append(tmark)
+
+            # --------- 5) Machine-friendly distance marker ----------
+            dmark = Marker()
+            dmark.header = header
+            dmark.ns = "wall_dist"
+            dmark.id = int(line_id)
+            dmark.type = Marker.SPHERE
+            dmark.action = Marker.ADD
+            dmark.pose.position = Point(x=float(cx), y=float(cy), z=float(dist_signed))
+            dmark.scale.x = 0.01
+            dmark.scale.y = 0.01
+            dmark.scale.z = 0.01
+            dmark.color.a = 0.0  # invisible
+            dmark.lifetime = Duration(sec=0, nanosec=int(2e8))
+            arr.markers.append(dmark)
 
         self.wall_lines_pub.publish(arr)
 
@@ -268,6 +311,9 @@ class WallDetector(Node):
         direction = eigvecs[:, np.argmax(eigvals)]
         direction = direction / (np.linalg.norm(direction) + 1e-12)
 
+        if direction[0] < 0:
+            direction = -direction
+
         # distance to line = projection on perpendicular
         perp = np.array([-direction[1], direction[0]])
         dists = np.abs(Q @ perp)
@@ -276,16 +322,40 @@ class WallDetector(Node):
         linearity = float(eigvals.max() / max(eigvals.min(), 1e-9))
         return c, direction, rmse, linearity
 
-    def segment_endpoints(self, points_xy, centroid, direction):
-        """Compute finite endpoints of the fitted line over the support of points."""
+    def segment_endpoints(self, points_xy, centroid, direction, robot_xy=(0.0, 0.0)):
+        """
+        Compute finite endpoints of the fitted line over the support of points.
+        Also returns the signed perpendicular distance from robot to the infinite line
+        and the closest point on the line to the robot (foot point).
+        """
         P = np.asarray(points_xy, dtype=np.float64)
-        t = (P - centroid) @ direction  # scalar projections
-        tmin, tmax = float(t.min()), float(t.max())
+        c = np.asarray(centroid, dtype=np.float64)
+        d = np.asarray(direction, dtype=np.float64)
+        d = d / (np.linalg.norm(d) + 1e-12)  # ensure unit
 
-        p1 = centroid + tmin * direction
-        p2 = centroid + tmax * direction
+        # Endpoints along the line
+        t = (P - c) @ d
+        tmin, tmax = float(t.min()), float(t.max())
+        p1 = c + tmin * d
+        p2 = c + tmax * d
         length = tmax - tmin
-        return p1, p2, length
+
+        # Unit normal to the line
+        n = np.array([-d[1], d[0]], dtype=np.float64)
+
+        # Robot position in same frame as points
+        r = np.array(robot_xy, dtype=np.float64)
+
+        # Signed perpendicular distance from robot to infinite line
+        dist_signed = float((c - r) @ n)
+        dist = abs(dist_signed)
+
+        # Closest point on infinite line to robot (foot point)
+        # Projection of (r - c) onto direction
+        t0 = float((r - c) @ d)
+        foot = c + t0 * d  # point on line closest to robot
+
+        return p1, p2, length, dist_signed, foot
 
     def scan_callback(self, msg: LaserScan):
         min_r = math.inf
@@ -357,7 +427,9 @@ class WallDetector(Node):
                 continue
 
             c, d, rmse, lin = self.fit_line_tls(seg)
-            p1, p2, length = self.segment_endpoints(seg, c, d)
+            p1, p2, length, dist_signed, foot = self.segment_endpoints(
+                seg, c, d, robot_xy=(0.0, 0.0)
+            )
 
             if length < min_len:
                 continue
@@ -366,7 +438,30 @@ class WallDetector(Node):
             if lin < min_linearity:
                 continue
 
-            line_segments.append((wid, (p1[0], p1[1]), (p2[0], p2[1]), c, d))
+            nx, ny = -d[1], d[0]
+
+            # signed distance from robot (0,0) to infinite line through centroid
+            dist_signed = c[0] * nx + c[1] * ny
+
+            # if distance is negative, flip direction so it's consistent
+            if dist_signed < 0.0:
+                d = -d
+                nx, ny = -nx, -ny
+                dist_signed = -dist_signed
+
+            angle_deg = self.wall_angle_to_robot_deg(d, signed=True)
+
+            line_segments.append(
+                (
+                    wid,
+                    (p1[0], p1[1]),
+                    (p2[0], p2[1]),
+                    (c[0], c[1]),
+                    (d[0], d[1]),
+                    abs(dist_signed),
+                    angle_deg,
+                )
+            )
 
         self.publish_wall_lines(line_segments, msg.header)
 

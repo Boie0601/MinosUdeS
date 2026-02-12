@@ -21,6 +21,17 @@ from rclpy.qos import (  # pyright: ignore[reportMissingImports]
     ReliabilityPolicy,
 )
 from sensor_msgs.msg import LaserScan  # pyright: ignore[reportMissingImports]
+from visualization_msgs.msg import (  # pyright: ignore[reportMissingImports]
+    Marker,
+    MarkerArray,
+)
+
+
+def norm2(x, y):
+    n = math.hypot(x, y)
+    if n < 1e-9:
+        return (0.0, 0.0)
+    return (x / n, y / n)
 
 
 class WallController(Node):
@@ -29,8 +40,10 @@ class WallController(Node):
     def __init__(self):
         super().__init__("first_controller")
         WallController.node_instance = self
-        self.declare_parameter("scan_topic", "/scan")
-        scan_topic = self.get_parameter("scan_topic").get_parameter_value().string_value
+        self.declare_parameter("walls_topic", "/wall_lines")
+        walls_topic = (
+            self.get_parameter("walls_topic").get_parameter_value().string_value
+        )
 
         # Publisher
         self.publisher = self.create_publisher(TwistStamped, "/demo/cmd_vel", 1)
@@ -53,9 +66,11 @@ class WallController(Node):
             depth=10,
         )
         self.scan_sub = self.create_subscription(
-            LaserScan, scan_topic, self.scan_callback, sensor_qos
+            MarkerArray, walls_topic, self.walls_detection_callback, sensor_qos
         )
-        self.get_logger().info(f"Subscribed to LaserScan on: {scan_topic}")
+        self.get_logger().info(f"Subscribed to LaserScan on: {walls_topic}")
+
+        self.walls = {}  # wall_id -> {"p1","p2","c","d","text"}
 
         self.closest_range: float = math.inf
         self.closest_angle: float = 0.0
@@ -103,117 +118,130 @@ class WallController(Node):
             <= (self.wall_min_range + precision)
         )
 
-    def scan_callback(self, msg: LaserScan):
+    def walls_detection_callback(self, msg: MarkerArray):
         """
-        Keep minimal state: closest valid point in the scan.
+        Expected namespaces from the wall detector:
+        - "wall_lines"      : LINE_STRIP with 2 points (p1, p2)
+        - "wall_centroids"  : SPHERE pose.position -> centroid (cx, cy)
+        - "wall_dirs"       : ARROW with 2 points start->end (direction)
+        - "wall_text"       : TEXT_VIEW_FACING mk.text
+        - "wall_dist"       : SPHERE pose.position.z = dist_signed
         """
-        # TODO: DIVISER CA EN FONCTIONS
-        min_r = math.inf
-        min_i = -1
 
-        # Find closest valid return
-        for i, r in enumerate(msg.ranges):
-            # if i == 0:
-            # self.get_logger().info(f"R: {r:.2f}m, I: {i}deg")
+        # 1) If detector sends DELETEALL, clear cached walls so you don't keep ghost data
+        for mk in msg.markers:
+            if mk.action == Marker.DELETEALL:
+                self.walls.clear()
+                break
 
-            if math.isfinite(r) and msg.range_min <= r <= msg.range_max and r < min_r:
+        # 2) Parse markers
+        for mk in msg.markers:
+            if mk.action == Marker.DELETEALL:
+                continue
+
+            wall_id = mk.id
+            ns = mk.ns
+
+            w = self.walls.setdefault(
+                wall_id,
+                {
+                    "p1": None,
+                    "p2": None,
+                    "c": None,
+                    "d": None,
+                    "text": None,
+                    "dist_signed": None,
+                    "angle_deg": None,  # computed from d
+                },
+            )
+
+            # ---- 1) LINE_STRIP endpoints ----
+            if ns == "wall_lines":
+                if len(mk.points) >= 2:
+                    p1, p2 = mk.points[0], mk.points[1]
+                    w["p1"] = (p1.x, p1.y)
+                    w["p2"] = (p2.x, p2.y)
+
+            # ---- 2) centroid (pose.position) ----
+            elif ns == "wall_centroids":
+                c = mk.pose.position
+                w["c"] = (c.x, c.y)
+
+            # ---- 3) direction arrow (2 points start->end) ----
+            elif ns == "wall_dirs":
+                if len(mk.points) >= 2:
+                    s, e = mk.points[0], mk.points[1]
+                    dx = e.x - s.x
+                    dy = e.y - s.y
+
+                    dx, dy = norm2(dx, dy)
+
+                    # Stabilize direction (avoid 180° flips): enforce dx >= 0
+                    if dx < 0.0:
+                        dx, dy = -dx, -dy
+
+                    w["d"] = (dx, dy)
+
+                    # Angle wall direction vs robot forward (+x) in degrees
+                    # (signed, so + = left, - = right)
+                    w["angle_deg"] = math.degrees(math.atan2(dy, dx))
+
+            # ---- 4) text ----
+            elif ns == "wall_text":
+                w["text"] = mk.text
+
+            # ---- 5) dist_signed encoded in pose.position.z ----
+            elif ns == "wall_dist":
+                w["dist_signed"] = mk.pose.position.z
+
+        # 3) Print only complete walls (all fields available)
+        for wid, data in self.walls.items():
+            if (
+                data["p1"] is not None
+                and data["p2"] is not None
+                and data["c"] is not None
+                and data["d"] is not None
+                and data["dist_signed"] is not None
+            ):
+                x1, y1 = data["p1"]
+                x2, y2 = data["p2"]
+                cx, cy = data["c"]
+                dx, dy = data["d"]
+                dist = data["dist_signed"]
+                ang = data["angle_deg"]
+
                 # self.get_logger().info(
-                #     f"Min scan distance: {min_r:.2f}m, Angle: {min_i}deg"
+                #     f"[wall {wid}] "
+                #     f"p1=({x1:.2f},{y1:.2f}) p2=({x2:.2f},{y2:.2f}) "
+                #     f"c=({cx:.2f},{cy:.2f}) d=({dx:.2f},{dy:.2f}) "
+                #     f"dist_signed={dist:.2f}m angle={ang:+.1f}deg"
                 # )
-                min_r, min_i = r, i
-
-        if min_i >= 0:
-            theta = msg.angle_min + min_i * msg.angle_increment
-            self.closest_range = float(min_r)
-            self.closest_angle = float(theta)
-            self.have_scan = True
-        else:
-            # No valid returns; mark as no obstacle
-            self.closest_range = math.inf
-            self.have_scan = False
-
-        if self.have_scan:
-            # self.get_logger().info(
-            #     f"Min scan distance: {min_r:.2f}m, Angle: {min_i}deg"
-            # )
-            self.wall_min_angle = min_i
-            self.wall_min_range = min_r
-
-            # Detect walls:
-            self.wall_datas = []
-            for i in range(len(msg.ranges) - min_i):
-                # TODO: Trouver une condition de sortie pertinante puisque je scroll de gauche à droite par iteration mais
-                # je passe quand meme a travers du tableau :(
-                # self.get_logger().info(f"Index: {msg.range_min}")
-
-                if self.check_indice(msg.ranges[min_i - i], min_i - i):
-                    self.wall_datas.append((min_i - i, msg.ranges[min_i - i]))
-                if self.check_indice(msg.ranges[min_i + i], min_i + i):
-                    self.wall_datas.append((min_i + i, msg.ranges[min_i + i]))
-            self.wall_datas = list(set(self.wall_datas))
-            # self.get_logger().info(
-            #     f"Wall data: {
-            #         sorted(self.wall_datas, key=lambda x: x[1], reverse=True)
-            #     }"
-            # )
-
-            # Get wall position angle:
-            if self.wall_datas:
-                sum_sin = 0.0
-                sum_cos = 0.0
-                for idx, _r in self.wall_datas:
-                    theta = msg.angle_min + idx * msg.angle_increment
-                    sum_sin += math.sin(theta)
-                    sum_cos += math.cos(theta)
-                wall_angle_rad = math.atan2(sum_sin, sum_cos)
-                wall_angle_deg = (
-                    math.degrees(wall_angle_rad) + 360.0
-                ) % 360.0  # normalize to [0,360)
-                # self.get_logger().info(f"Wall position angle ≈ {wall_angle_deg:.1f}°")
-                self.wall_angle_deg = wall_angle_deg
-            else:
-                self.get_logger().info("Wall position angle: no points.")
-
-            # Rough wall heading (orientation) in the lidar frame
-            if self.wall_datas and len(self.wall_datas) >= 2:
-                # Build XY points in lidar frame
-                xs, ys = [], []
-                for idx, r in self.wall_datas:
-                    theta = msg.angle_min + idx * msg.angle_increment
-                    xs.append(r * math.cos(theta))
-                    ys.append(r * math.sin(theta))
-
-                # Center them
-                mx = sum(xs) / len(xs)
-                my = sum(ys) / len(ys)
-                cx = [x - mx for x in xs]
-                cy = [y - my for y in ys]
-
-                # 2x2 covariance terms
-                Sxx = sum(x * x for x in cx)
-                Syy = sum(y * y for y in cy)
-                Sxy = sum(x * y for x, y in zip(cx, cy))
-
-                # Principal direction (eigenvector of covariance with largest eigenvalue)
-                # For 2x2, we can compute the direction angle directly:
-                # tan(2*phi) = 2*Sxy / (Sxx - Syy)
-                if (Sxx - Syy) == 0.0 and Sxy == 0.0:
-                    # degenerate (all points identical)
-                    wall_heading_rad = 0.0
-                else:
-                    wall_heading_rad = 0.5 * math.atan2(2.0 * Sxy, (Sxx - Syy))
-
-                wall_heading_deg = (math.degrees(wall_heading_rad) + 180.0) % 180.0
-                # self.get_logger().info(
-                #     f"Wall direction environ: {wall_heading_deg:.1f}°"
-                # )
-                self.wall_heading_deg = wall_heading_deg
+        self.walls = dict(
+            sorted(self.walls.items(), key=lambda item: item[1]["dist_signed"])
+        )
 
     def wrap_deg(self, angle_deg: float) -> float:
         """Wrap angle in degrees to (-180, 180]."""
         return (angle_deg + 180.0) % 360.0 - 180.0
 
-    def wall_angle_controller(self, wall_angle_goal=270, distance_goal=1.0):
+    def wall_angle_controller(self, wall_angle_goal=0, distance_goal=1.0):
+        if not self.walls:
+            return Twist()
+
+        # Convert items to a list and grab the first one
+        closest_wall = list(self.walls.items())[0]
+
+        # closest_wall is now a tuple: (0, {'p1': ..., 'dist_signed': ...})
+        wall_id = closest_wall[0]
+        wall_info = closest_wall[1]
+
+        print(
+            f"ID: {wall_id}, dist_signed={wall_info['dist_signed']}, angle_deg={wall_info['angle_deg']}"
+        )
+
+        self.wall_angle_deg = wall_info["angle_deg"]
+        self.wall_min_range = wall_info["dist_signed"]
+
         command = Twist()
         distance_precision = 0.1
         angle_precision = 5
@@ -259,18 +287,21 @@ class WallController(Node):
         #     command.linear.x = 0.0
         # self.get_logger().info(f"Error: {error}, Command: {command}")
 
-        self.get_logger().info(f"Error: theta:{error[0]:.1f}°|||x:{error[1]:.1f}m")
+        # self.get_logger().info(f"Error: theta:{error[0]:.1f}°|||x:{error[1]:.1f}m")
         # self.get_logger().info(f"Time: {t_now};; Dt: {dt}")
 
         return command
 
     def controller_state_machine(self) -> Twist:
         command_message = Twist()
-        command_message = self.wall_angle_controller(
-            wall_angle_goal=270, distance_goal=1.5
-        )
+        if not self.walls:
+            command_message.linear.x = self.linear_speed
+        elif :
 
-        command_message.linear.x += self.linear_speed
+        else:
+            command_message = self.wall_angle_controller(
+                wall_angle_goal=0, distance_goal=1.5
+            )
 
         return command_message
 
