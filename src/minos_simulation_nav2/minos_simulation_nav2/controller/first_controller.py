@@ -79,6 +79,15 @@ class WallController(Node):
         )
         self.get_logger().info(f"Subscribed to odom filter on: {odom_topic}")
 
+        self.odom = Odometry().pose.pose.position
+        self.wall_info = {
+            "p1": None,
+            "p2": (0, 0),
+            "c": None,
+            "d": None,
+            "text": None,
+        }
+
         self.walls = {}  # wall_id -> {"p1","p2","c","d","text"}
 
         self.closest_range: float = math.inf
@@ -126,6 +135,10 @@ class WallController(Node):
             <= range
             <= (self.wall_min_range + precision)
         )
+
+    def odom_callback(self, msg: Odometry):
+        self.odom = msg.pose.pose.position
+        # print(self.odom)
 
     def walls_detection_callback(self, msg: MarkerArray):
         """
@@ -300,21 +313,37 @@ class WallController(Node):
         return command
 
     def controller_state_machine(self) -> Twist:
+        dst = np.sqrt(self.odom.x**2 + self.odom.y**2)
+        wall_point_norm = np.sqrt(
+            self.wall_info["p2"][0] ** 2 + self.wall_info["p2"][1] ** 2
+        )
+
         command_message = Twist()
         distance_goal = 1.5
         if not self.walls:
+            self.get_logger().info("No walls detected")
             command_message.linear.x = self.linear_speed
 
-        # elif :
+        elif (
+            abs(self.odom.x) > abs(self.wall_info["p2"][0]) + 0.1
+            or abs(self.odom.y) > abs(self.wall_info["p2"][1]) + 0.1
+        ):
+            self.get_logger().info("End of wall")
+
+            command_message.angular.z = self.angular_speed
+            command_message.linear.x = self.linear_speed / 2
+
         else:
+            self.get_logger().info(f"Follow wall: {self.wall_id}")
+
             command_message = self.wall_angle_controller(
                 wall_angle_goal=0, distance_goal=distance_goal
             )
             command_message.linear.x = self.linear_speed
 
-            print(self.wall_info["p2"])
+            # print(self.wall_info["p2"])
 
-        return Twist()
+        return command_message
 
     def destroy_node(self):
         try:

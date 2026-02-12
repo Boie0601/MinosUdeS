@@ -44,6 +44,7 @@ class WallDetector(Node):
         )
 
         self.wall_lines_pub = self.create_publisher(MarkerArray, "/wall_lines", 10)
+        self.create_timer(1, self.publish_wall_lines)
 
         self.palette = [
             (1.0, 0.0, 0.0),  # red
@@ -106,7 +107,9 @@ class WallDetector(Node):
 
         return ang if signed else abs(ang)
 
-    def publish_wall_lines(self, line_segments, header):
+    def publish_wall_lines(self):
+        line_segments = self.line_segments
+        header = self.wall_header
         arr = MarkerArray()
 
         # Clear old markers
@@ -114,7 +117,7 @@ class WallDetector(Node):
         clear.action = Marker.DELETEALL
         arr.markers.append(clear)
 
-        arrow_len = 0.40  # meters (tune)
+        arrow_len = 0.50  # meters (tune)
 
         for line_id, (x1, y1), (x2, y2), (cx, cy), (
             dx,
@@ -134,7 +137,7 @@ class WallDetector(Node):
             m.color.g = g
             m.color.b = b
             m.color.a = 1.0
-            m.lifetime = Duration(sec=0, nanosec=int(2e8))
+            m.lifetime = Duration(sec=0, nanosec=0)  # forever
 
             m.points.append(Point(x=float(x1), y=float(y1), z=0.0))
             m.points.append(Point(x=float(x2), y=float(y2), z=0.0))
@@ -155,7 +158,7 @@ class WallDetector(Node):
             cmark.color.g = g
             cmark.color.b = b
             cmark.color.a = 1.0
-            cmark.lifetime = Duration(sec=0, nanosec=int(2e8))
+            cmark.lifetime = m.lifetime
             arr.markers.append(cmark)
 
             # --------- 3) Direction marker (d) ----------
@@ -174,7 +177,7 @@ class WallDetector(Node):
             amark.color.g = g
             amark.color.b = b
             amark.color.a = 1.0
-            amark.lifetime = Duration(sec=0, nanosec=int(2e8))
+            amark.lifetime = m.lifetime
 
             p_start = Point(x=float(cx), y=float(cy), z=0.0)
             p_end = Point(
@@ -202,7 +205,7 @@ class WallDetector(Node):
                 f"angle={angle_deg:+.1f}deg "
                 f"c=({cx:.2f},{cy:.2f}) d=({dx:.2f},{dy:.2f})"
             )
-            tmark.lifetime = Duration(sec=0, nanosec=int(2e8))
+            tmark.lifetime = m.lifetime
             arr.markers.append(tmark)
 
             # --------- 5) Machine-friendly distance marker ----------
@@ -217,7 +220,7 @@ class WallDetector(Node):
             dmark.scale.y = 0.01
             dmark.scale.z = 0.01
             dmark.color.a = 0.0  # invisible
-            dmark.lifetime = Duration(sec=0, nanosec=int(2e8))
+            dmark.lifetime = m.lifetime
             arr.markers.append(dmark)
 
         self.wall_lines_pub.publish(arr)
@@ -256,7 +259,7 @@ class WallDetector(Node):
             m.color.a = 1.0
 
             # Optional: auto-expire markers if node stops publishing
-            m.lifetime = Duration(sec=0, nanosec=int(2e8))  # 0.2s
+            m.lifetime = m.lifetime  # 0.2s
 
             for x, y in c:
                 p = Point()
@@ -293,7 +296,7 @@ class WallDetector(Node):
         out = []
         for a, b in zip(splits[:-1], splits[1:]):
             seg = pts[a:b].tolist()
-            if len(seg) >= 5:
+            if len(seg) >= 15:
                 out.append(seg)
         return out if out else [points_xy]
 
@@ -398,7 +401,7 @@ class WallDetector(Node):
                 current.append(valid_points[i])
         clusters.append(current)
 
-        min_pts = 7
+        min_pts = 15
         clusters = [c for c in clusters if len(c) >= min_pts]
 
         # self.get_logger().info(f"clusters: {clusters}, Len: {len(clusters)}")
@@ -462,8 +465,9 @@ class WallDetector(Node):
                     angle_deg,
                 )
             )
-
-        self.publish_wall_lines(line_segments, msg.header)
+        self.line_segments = line_segments
+        self.wall_header = msg.header
+        # self.publish_wall_lines(line_segments, msg.header)
 
     def destroy_node(self):
         try:
