@@ -19,6 +19,7 @@ setup(
         "console_scripts": [
             "key_controller = minos_simulation_nav2.controller.key_controller:main",
             "first_controller = minos_simulation_nav2.controller.first_controller:main",
+            "second_controller = minos_simulation_nav2.controller.second_controller:main",
         ],
     },
     data_files=[
