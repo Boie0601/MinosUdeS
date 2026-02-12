@@ -105,7 +105,7 @@ def generate_launch_description():
         container_name="ros_gz_container",
         create_own_container="False",
         use_composition="True",
-        # extra_bridge_params=[{"use_sim_time": use_sim_time}],
+        extra_bridge_params=[{"use_sim_time": use_sim_time}],
     )
 
     # Spawn robot model
@@ -152,9 +152,10 @@ def generate_launch_description():
         name="lifecycle_manager_slam",
         output="screen",
         parameters=[{
-            "use_sim_time": False,
+            "use_sim_time": use_sim_time,
             "autostart": True,
-            "bond_timeout": 120.0,
+            "bond_timeout": 0.0,
+            "bond_heartbeat_period": 0.0,
             "node_names": ["slam_toolbox"],
         }],
     )
@@ -222,7 +223,7 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             "bringup_delay",
-            default_value="0.0",
+            default_value="5.0",
             description="Seconds to delay SLAM + Nav2 bringup so TF/clock can stabilize.",
         ),
 
