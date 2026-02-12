@@ -105,7 +105,7 @@ def generate_launch_description():
         container_name="ros_gz_container",
         create_own_container="False",
         use_composition="True",
-        extra_bridge_params=[{"use_sim_time": use_sim_time}],
+        # extra_bridge_params=[{"use_sim_time": use_sim_time}],
     )
 
     # Spawn robot model

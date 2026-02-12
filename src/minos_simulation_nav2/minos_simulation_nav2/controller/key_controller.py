@@ -18,7 +18,7 @@ class KeyController(Node):
         KeyController.node_instance = self
 
         # Publish TwistStamped as the tutorial's bridge expects
-        self.publisher = self.create_publisher(TwistStamped, "/demo/cmd_vel", 1)
+        self.publisher = self.create_publisher(TwistStamped, "/cmd_vel_teleop", 1)
 
         self.linear_speed = 0.2  # m/s
         self.angular_speed = 0.3  # rad/s
