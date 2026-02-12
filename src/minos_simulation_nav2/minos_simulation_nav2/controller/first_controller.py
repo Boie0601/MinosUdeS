@@ -45,6 +45,9 @@ class WallController(Node):
             self.get_parameter("walls_topic").get_parameter_value().string_value
         )
 
+        self.declare_parameter("odom_topic", "/odometry/filtered")
+        odom_topic = self.get_parameter("odom_topic").get_parameter_value().string_value
+
         # Publisher
         self.publisher = self.create_publisher(TwistStamped, "/demo/cmd_vel", 1)
 
@@ -69,6 +72,11 @@ class WallController(Node):
             MarkerArray, walls_topic, self.walls_detection_callback, sensor_qos
         )
         self.get_logger().info(f"Subscribed to LaserScan on: {walls_topic}")
+
+        self.scan_sub = self.create_subscription(
+            MarkerArray, odom_topic, self.odom_callback, sensor_qos
+        )
+        self.get_logger().info(f"Subscribed to odom filter on: {odom_topic}")
 
         self.walls = {}  # wall_id -> {"p1","p2","c","d","text"}
 
@@ -219,6 +227,11 @@ class WallController(Node):
         self.walls = dict(
             sorted(self.walls.items(), key=lambda item: item[1]["dist_signed"])
         )
+        closest_wall = list(self.walls.items())[0]
+
+        # closest_wall is now a tuple: (0, {'p1': ..., 'dist_signed': ...})
+        self.wall_id = closest_wall[0]
+        self.wall_info = closest_wall[1]
 
     def wrap_deg(self, angle_deg: float) -> float:
         """Wrap angle in degrees to (-180, 180]."""
@@ -228,19 +241,12 @@ class WallController(Node):
         if not self.walls:
             return Twist()
 
-        # Convert items to a list and grab the first one
-        closest_wall = list(self.walls.items())[0]
+        # print(
+        #     f"ID: {self.wall_id}, dist_signed={self.wall_info['dist_signed']}, angle_deg={self.wall_info['angle_deg']}"
+        # )
 
-        # closest_wall is now a tuple: (0, {'p1': ..., 'dist_signed': ...})
-        wall_id = closest_wall[0]
-        wall_info = closest_wall[1]
-
-        print(
-            f"ID: {wall_id}, dist_signed={wall_info['dist_signed']}, angle_deg={wall_info['angle_deg']}"
-        )
-
-        self.wall_angle_deg = wall_info["angle_deg"]
-        self.wall_min_range = wall_info["dist_signed"]
+        self.wall_angle_deg = self.wall_info["angle_deg"]
+        self.wall_min_range = self.wall_info["dist_signed"]
 
         command = Twist()
         distance_precision = 0.1
@@ -294,16 +300,20 @@ class WallController(Node):
 
     def controller_state_machine(self) -> Twist:
         command_message = Twist()
+        distance_goal = 1.5
         if not self.walls:
             command_message.linear.x = self.linear_speed
-        elif :
 
+        # elif :
         else:
             command_message = self.wall_angle_controller(
-                wall_angle_goal=0, distance_goal=1.5
+                wall_angle_goal=0, distance_goal=distance_goal
             )
+            command_message.linear.x = self.linear_speed
 
-        return command_message
+            print(self.wall_info["p2"])
+
+        return Twist()
 
     def destroy_node(self):
         try:
