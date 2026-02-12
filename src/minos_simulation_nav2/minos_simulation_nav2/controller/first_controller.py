@@ -23,12 +23,12 @@ from rclpy.qos import (  # pyright: ignore[reportMissingImports]
 from sensor_msgs.msg import LaserScan  # pyright: ignore[reportMissingImports]
 
 
-class KeyController(Node):
-    node_instance: Optional["KeyController"] = None
+class WallController(Node):
+    node_instance: Optional["WallController"] = None
 
     def __init__(self):
-        super().__init__("keyboard_controller")
-        KeyController.node_instance = self
+        super().__init__("first_controller")
+        WallController.node_instance = self
         self.declare_parameter("scan_topic", "/scan")
         scan_topic = self.get_parameter("scan_topic").get_parameter_value().string_value
 
@@ -36,7 +36,7 @@ class KeyController(Node):
         self.publisher = self.create_publisher(TwistStamped, "/demo/cmd_vel", 1)
 
         self.linear_speed = 0.2  # m/s
-        self.angular_speed = 0.3  # rad/s
+        self.angular_speed = 0.6  # rad/s
         self.wall_min_angle = 0
         self.wall_min_range = 0.0
         self.wall_angle_deg = 0.0
@@ -221,7 +221,7 @@ class KeyController(Node):
         t_now = self.get_clock().now().nanoseconds * 1e-9
 
         e_theta_deg = self.wrap_deg(
-            self.wall_min_angle - wall_angle_goal
+            self.wall_angle_deg - wall_angle_goal
         )  # implement wrap to (-180,180]
         e_distance = self.wall_min_range - distance_goal
         error = np.array([e_theta_deg, e_distance])
@@ -235,11 +235,11 @@ class KeyController(Node):
         self.prev_e_distance = e_distance
         self.prev_t = t_now
 
-        kp1 = self.angular_speed * 2 / 180
+        kp1 = self.angular_speed * 8 / 180
         # if e_theta_deg <= 20:
         #     kp1 = 0.01
 
-        kp2 = self.angular_speed * 1.2 / distance_goal
+        kp2 = self.angular_speed * 2.4 / distance_goal
         kp4 = self.linear_speed / distance_goal
         # if abs(e_distance) < distance_precision:
         #     kp2 = 0.0
@@ -259,9 +259,7 @@ class KeyController(Node):
         #     command.linear.x = 0.0
         # self.get_logger().info(f"Error: {error}, Command: {command}")
 
-        self.get_logger().info(
-            f"Error: theta:{error[0]:.1f}°, x:{error[1]:.1f}m;; CMD: theta:{command.angular.z:.4f} r:{command.linear.x:.4f}"
-        )
+        self.get_logger().info(f"Error: theta:{error[0]:.1f}°|||x:{error[1]:.1f}m")
         # self.get_logger().info(f"Time: {t_now};; Dt: {dt}")
 
         return command
@@ -272,7 +270,7 @@ class KeyController(Node):
             wall_angle_goal=270, distance_goal=1.5
         )
 
-        command_message.linear.x += self.linear_speed / 2
+        command_message.linear.x += self.linear_speed
 
         return command_message
 
@@ -286,7 +284,7 @@ class KeyController(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-    controller = KeyController()
+    controller = WallController()
     try:
         rclpy.spin(controller)
     except KeyboardInterrupt:

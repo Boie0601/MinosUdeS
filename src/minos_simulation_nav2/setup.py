@@ -19,6 +19,7 @@ setup(
         "console_scripts": [
             "key_controller = minos_simulation_nav2.controller.key_controller:main",
             "first_controller = minos_simulation_nav2.controller.first_controller:main",
+            "walls_detector = minos_simulation_nav2.detection.walls_detection:main",
         ],
     },
     data_files=[
