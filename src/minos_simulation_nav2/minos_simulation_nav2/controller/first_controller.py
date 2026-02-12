@@ -14,6 +14,7 @@ from geometry_msgs.msg import (  # pyright: ignore[reportMissingImports]
     Twist,
     TwistStamped,
 )
+from nav_msgs.msg import Odometry
 from rclpy.node import Node  # pyright: ignore[reportMissingImports]
 from rclpy.qos import (  # pyright: ignore[reportMissingImports]
     HistoryPolicy,
@@ -73,8 +74,8 @@ class WallController(Node):
         )
         self.get_logger().info(f"Subscribed to LaserScan on: {walls_topic}")
 
-        self.scan_sub = self.create_subscription(
-            MarkerArray, odom_topic, self.odom_callback, sensor_qos
+        self.odom_sub = self.create_subscription(
+            Odometry, odom_topic, self.odom_callback, sensor_qos
         )
         self.get_logger().info(f"Subscribed to odom filter on: {odom_topic}")
 
