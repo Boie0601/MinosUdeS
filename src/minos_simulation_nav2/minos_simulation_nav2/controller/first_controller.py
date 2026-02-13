@@ -28,6 +28,7 @@ from visualization_msgs.msg import (  # pyright: ignore[reportMissingImports]
 )
 
 
+
 def norm2(x, y):
     n = math.hypot(x, y)
     if n < 1e-9:

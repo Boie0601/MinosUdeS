@@ -28,6 +28,193 @@ from visualization_msgs.msg import (  # pyright: ignore[reportMissingImports]
     MarkerArray,
 )
 
+from scipy import signal 
+
+
+class filtreDonnees():
+    def __init__(self, Fe, Fc, delai, NB_moteur):
+        """
+        Description
+        -----------
+        Cette classe permet d'enregistrer les valeurs d'angles calculées par la caméra et de les filtrer avant de les envoyer à l'Arduino.
+        3 choix de filtre :
+            - Une moyenne mobile
+            - Un FIR passe-bas
+            - Un IIR passe-bas de type Butterworth (le meilleur selon nos test)
+        Pour choisir le filtre à appliquer, appeler la méthode appropriée (dans le main/autre bout de code) avant d'envoyer les données
+        
+        Parameters
+        ----------
+        Fe : int
+            Fréquence d'échantillonnage.
+        Fc : int
+            Fréquence de coupure des filtres.
+        delai : int
+            Ordre de la moyenne mobile.
+        NB_moteur : itn
+            Nombre de moteur sur le robot (comprend le moteur de la main. Cependant, les valeurs d'angle de la main ne sont pas filtrées).
+
+        Returns
+        -------
+        None.
+
+        """
+        
+        self.lag = delai # Nombre de données utilisées dans la moyenne mobile
+        self.nb_moteur = NB_moteur
+        self.last_RII = []
+        self.val_angles = [[] for _ in range(NB_moteur)]  # Initialisation avec des sous-listes vides pour chaque moteur
+        self.val_moy = [[] for _ in range(NB_moteur)]      # Idem pour les moyennes mobiles
+        self.filt_RIF = [[] for _ in range(NB_moteur)]     # Idem pour les angles filtrés par FIR
+        self.filt_RII = [[] for _ in range(NB_moteur)]     # Idem pour les angles filtrés par IIR
+
+        
+        self.ordre = 1 # filtre RIF/RII ordre 4
+        self.fc = Fc # fréquence de coupure = 2 Hz
+        self.fe = Fe # fréquence d'échantillonnage
+        self.te = 1/self.fe # période d'échantillonnage
+        self.b_RIF = signal.firwin(self.ordre, self.fc, fs=self.fe) # Coefficients du filtre RIF
+        self.b_RII, self.a_RII = signal.butter(self.ordre, self.fc, 'low', False, 'ba', fs=self.fe) # Coefficient du filtre RII
+        
+        
+    """============================================================================"""   
+
+     
+    def setData(self, IN):
+        """
+        Description
+        ----------
+        Enregistre toutes les valeurs d'angle calculées par la caméra
+        
+        Parameters
+        ----------
+        IN1 : int
+            Valeur de l'angle calculé par la caméra du moteur 1.
+        IN2 : int
+            Valeur de l'angle calculé par la caméra du moteur 2.
+        IN3 : int
+            Valeur de l'angle calculé par la caméra du moteur 3.
+        IN4 : int
+            Valeur de l'angle calculé par la caméra du moteur 4.
+
+        Returns
+        -------
+        None.
+
+        """
+        
+        for ii in range(self.nb_moteur):
+            self.val_angles[ii].append(IN[ii])
+ 
+    
+    """============================================================================"""   
+    
+    
+    def moy(self):
+        """
+        Desciption
+        ----------
+        Calcul la moyenne mobile sur les self.lag données
+
+        Returns
+        -------
+        None.
+
+        """
+       # for ii in range(self.nb_moteur-1):
+        ii = 3
+        if len(self.val_angles[ii]) >= self.lag: # S'il y a assez de données enregistrées, on peut calculer la moyenne. Sinon, on passe la dernière mesure d'angle
+            moy = (np.mean(self.val_angles[ii][-self.lag:])) 
+        else:
+            moy = (self.val_angles[ii][-1])
+            
+        self.val_moy[ii].append(round(moy))
+
+
+    """============================================================================"""   
+    
+    
+    def filtreRIF(self):
+        """
+        Description
+        ----------
+        Applique un filtre RIF aux valeurs d'angle lus
+
+        Returns
+        -------
+        None.
+
+        """
+
+        for ii in range(self.nb_moteur-1):
+            out = 0
+            if len(self.val_angles[ii]) >= len(self.b_RIF): # S'il y a assez de valeurs d'angle qui ont été lues applique le filtre. Sinon, on passe la dernière mesure d'angle
+                for jj in range(len(self.b_RIF)):
+                    out += self.b_RIF[jj]*self.val_angles[ii][-1-jj]
+            else:
+                out = self.val_angles[ii][-1]
+            self.filt_RIF[ii].append(out)
+    
+    
+    """============================================================================"""   
+    
+    
+    def calculRII(self, x, y):
+        """
+        Description
+        -----------
+        Calcul pour le filtre RII. Basé sur une équation de différente
+
+        Parameters
+        ----------
+        x : liste de int/float
+            Valeurs d'angle non filtrés.
+        y : liste de int
+            Valeurs d'angle déjà filtrés par le RII (rétroaction).
+
+        Returns
+        -------
+        int
+            Angle filtré (retourne une seule valeur).
+
+        """
+        out = 0
+        
+        # Application du filtre (cas général)
+        if (len(y) >= len(self.b_RII)-1):
+            for ii in range(len(self.b_RII)):
+                out += self.b_RII[ii]*x[-1-ii]
+            for ii in range(1,len(self.a_RII)):
+                out -= self.a_RII[ii]*y[-ii]  
+        
+        # Cas d'application dans les cas où la rétroaction n'est pas encore assez grande
+        elif (len(y) == 0):
+            out = self.b_RII[0]*x[-1]
+            
+        elif (len(y) == 1):
+            out = self.b_RII[0]*x[-1] + self.b_RII[1]*x[-2] - self.a_RII[1]*y[-1]
+            
+        return out
+    
+
+    """============================================================================"""  
+    
+                
+    def filtreRII(self):
+        """
+        Description
+        -----------
+        Applique un filtre RII aux valeurs d'angle lus
+
+        Returns
+        -------
+        None.
+
+        """
+        for ii in range(self.nb_moteur-1):
+            self.last_RII.append(self.calculRII(self.val_angles[ii], self.filt_RII[ii]))
+            self.filt_RII[ii].append(self.last_RII[-1])
+            
 
 class WallDetector(Node):
     node_instance: Optional["WallDetector"] = None
@@ -82,6 +269,12 @@ class WallDetector(Node):
             )
 
         self.get_logger().info("Walls detectors started.")
+        self.line_segments = []
+        self.line_segments.append((0,(0,0),(0,0),(0,0),(0,0),0,0))
+        self.wall_header = Marker().header
+        
+
+
 
     # MERCI CHAT GPT POUR CES MERVEUILLESUSE METHODE
 
@@ -361,11 +554,16 @@ class WallDetector(Node):
         return p1, p2, length, dist_signed, foot
 
     def scan_callback(self, msg: LaserScan):
+        filt = filtreDonnees(3.4, 1.5, 10, len(msg.ranges))
+        filt.setData(msg.ranges)
+        filt.filtreRII()
+        
+        
         min_r = math.inf
         min_i = -1
 
         valid_points = []
-        for i, r in enumerate(msg.ranges):
+        for i, r in enumerate(filt.last_RII):
             if not math.isfinite(r):
                 continue
             if r < msg.range_min or r > msg.range_max:
