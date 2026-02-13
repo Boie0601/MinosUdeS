@@ -49,7 +49,10 @@ class WallController(Node):
 
         self.declare_parameter("odom_topic", "/odometry/filtered")
         odom_topic = self.get_parameter("odom_topic").get_parameter_value().string_value
-
+        
+        self.declare_parameter("scan_topic", "/scan")
+        scan_topic = self.get_parameter("scan_topic").get_parameter_value().string_value
+        
         # Publisher
         self.publisher = self.create_publisher(TwistStamped, "/demo/cmd_vel", 1)
 
@@ -73,6 +76,12 @@ class WallController(Node):
         self.scan_sub = self.create_subscription(
             MarkerArray, walls_topic, self.walls_detection_callback, sensor_qos
         )
+        
+        self.laser_scan_sub = self.create_subscription(
+            LaserScan, scan_topic, self.scan_callback, sensor_qos
+        )
+        self.right_side_empty = True
+        
         self.get_logger().info(f"Subscribed to LaserScan on: {walls_topic}")
 
         self.odom_sub = self.create_subscription(
@@ -140,7 +149,18 @@ class WallController(Node):
     def odom_callback(self, msg: Odometry):
         self.odom = msg.pose.pose.position
         # print(self.odom)
-
+        
+    def check_robot_side(self, msg_ranges):
+        start = 206
+        end = 280
+    	distance = [1.523, 1.519, 1.515, 1.511, 1.508, 1.506, 1.504, 1.502, 1.501, 1.500, 1.500, 1.500, 1.501, 1.502, 1.504, 1.506, 1.508, 1.511, 1.515, 1.519, 1.523]
+        if np.sum(np.array(msg_ranges[start:end])>np.array(distance)) >= len(msg_ranges[start:end]):
+        	return True
+        else:
+        	self.
+        
+    def scan_callback(self, msg: LaserScan):
+    	
     def walls_detection_callback(self, msg: MarkerArray):
         """
         Expected namespaces from the wall detector:
@@ -314,10 +334,10 @@ class WallController(Node):
         return command
 
     def controller_state_machine(self) -> Twist:
-        dst = np.sqrt(self.odom.x**2 + self.odom.y**2)
-        wall_point_norm = np.sqrt(
-            self.wall_info["p2"][0] ** 2 + self.wall_info["p2"][1] ** 2
-        )
+        #dst = np.sqrt(self.odom.x**2 + self.odom.y**2)
+        #wall_point_norm = np.sqrt(
+        #    self.wall_info["p2"][0] ** 2 + self.wall_info["p2"][1] ** 2
+        #)
 
         command_message = Twist()
         distance_goal = 1.5
@@ -326,8 +346,7 @@ class WallController(Node):
             command_message.linear.x = self.linear_speed
 
         elif (
-            abs(self.odom.x) > abs(self.wall_info["p2"][0]) + 0.1
-            or abs(self.odom.y) > abs(self.wall_info["p2"][1]) + 0.1
+            
         ):
             self.get_logger().info("End of wall")
 
