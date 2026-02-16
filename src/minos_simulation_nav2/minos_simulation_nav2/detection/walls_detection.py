@@ -42,9 +42,11 @@ class WallDetector(Node):
         self.cluster_markers_pub = self.create_publisher(
             MarkerArray, "/cluster_walls", 10
         )
-
+        self.cluster_arr_markers_pub = self.create_publisher(
+            MarkerArray, "/cluster", 10
+        )
         self.wall_lines_pub = self.create_publisher(MarkerArray, "/wall_lines", 10)
-        self.create_timer(1, self.publish_wall_lines)
+        # self.create_timer(1, self.publish_wall_lines)
 
         self.palette = [
             (1.0, 0.0, 0.0),  # red
@@ -71,6 +73,20 @@ class WallDetector(Node):
         self.closest_angle: float = 0.0
         self.have_scan: bool = False
 
+        self.line_segments = []
+
+        self.line_segments.append(
+            (
+                0,
+                (0, 0),
+                (0, 0),
+                (0, 0),
+                (0, 0),
+                abs(0),
+                0,
+            )
+        )
+        self.wall_header = Marker().header
         # Prepare terminal in raw mode (no Enter needed)
         try:
             self.settings = termios.tcgetattr(sys.stdin)
@@ -107,9 +123,9 @@ class WallDetector(Node):
 
         return ang if signed else abs(ang)
 
-    def publish_wall_lines(self):
-        line_segments = self.line_segments
-        header = self.wall_header
+    def publish_wall_lines(self, line_segments, header):
+        # line_segments = self.line_segments
+        # header = self.wall_header
         arr = MarkerArray()
 
         # Clear old markers
@@ -272,32 +288,99 @@ class WallDetector(Node):
 
         self.cluster_markers_pub.publish(arr)
 
-    def split_on_corner(self, points_xy, angle_thresh_deg=60):
+    def publish_cluster(self, clusters, header):
+        arr = MarkerArray()
+
+        # Clear previous markers to avoid "ghost" clusters staying in RViz
+        clear = Marker()
+        clear.action = Marker.DELETEALL
+        arr.markers.append(clear)
+
+        for cid, c in enumerate(clusters):
+            m = Marker()
+            m.header = header
+            m.ns = "clusters"
+            m.id = cid
+            m.action = Marker.ADD
+
+            # Choose how to draw clusters:
+            # - POINTS: shows individual points
+            # - LINE_STRIP: draws connected line (often looks better for walls)
+            m.type = Marker.LINE_STRIP  # or Marker.POINTS
+
+            # Sizes:
+            if m.type == Marker.POINTS:
+                m.scale.x = 0.05
+                m.scale.y = 0.05
+            else:
+                m.scale.x = 0.03  # line width
+
+            r, g, b = self.palette[cid % len(self.palette)]
+            m.color.r = r
+            m.color.g = g
+            m.color.b = b
+            m.color.a = 1.0
+
+            # Optional: auto-expire markers if node stops publishing
+            m.lifetime = m.lifetime  # 0.2s
+
+            for x, y in c:
+                p = Point()
+                p.x = float(x)
+                p.y = float(y)
+                p.z = 0.0
+                m.points.append(p)
+
+            arr.markers.append(m)
+
+        self.cluster_arr_markers_pub.publish(arr)
+
+    def split_on_corner(
+        self, points_xy, angle_thresh_deg=50, k=4, min_seg_pts=30, min_gap_pts=5
+    ):
         pts = np.asarray(points_xy, dtype=np.float64)
-        if len(pts) < 6:
+
+        # Need at least i-k and i+k plus a bit of room
+        if len(pts) < 2 * k + 2:
             return [points_xy]
 
         splits = [0]
-        for i in range(2, len(pts) - 2):
-            v1 = pts[i] - pts[i - 2]
-            v2 = pts[i + 2] - pts[i]
+        last_added = 0
+
+        for i in range(k, len(pts) - k):
+            v1 = pts[i] - pts[i - k]
+            v2 = pts[i + k] - pts[i]
+
             n1 = np.linalg.norm(v1)
             n2 = np.linalg.norm(v2)
             if n1 < 1e-6 or n2 < 1e-6:
                 continue
-            cosang = np.dot(v1, v2) / (n1 * n2)
-            cosang = np.clip(cosang, -1, 1)
-            ang = math.degrees(math.acos(cosang))
-            if ang > angle_thresh_deg:
-                splits.append(i)
+
+            dot = float(np.dot(v1, v2))
+            cross = float(v1[0] * v2[1] - v1[1] * v2[0])  # z-component of 2D cross
+            ang_signed = math.degrees(math.atan2(cross, dot))  # [-180, 180]
+            ang_360 = (ang_signed + 360.0) % 360.0  # [0, 360)
+            turn = min(ang_360, 360.0 - ang_360)  # [0..180]
+
+            if turn > angle_thresh_deg:
+                # optional: avoid adding lots of splits around the same corner
+                if i - last_added >= min_gap_pts:
+                    splits.append(i)
+                    last_added = i
 
         splits.append(len(pts))
 
+        # Ensure sorted unique indices
+        splits = sorted(set(splits))
+
+        # Build segments
         out = []
         for a, b in zip(splits[:-1], splits[1:]):
             seg = pts[a:b].tolist()
-            if len(seg) >= 15:
+            if len(seg) >= min_seg_pts:
                 out.append(seg)
+
+        # If everything got filtered out, return the original
         return out if out else [points_xy]
 
     def fit_line_tls(self, points_xy):
@@ -386,15 +469,13 @@ class WallDetector(Node):
         #     f"inc={math.degrees(msg.angle_increment):.3f}deg"
         # )
         # print(len(valid_points))
-        r_prev = 0
         clusters = []
         current = [valid_points[0]]
         for i in range(1, len(valid_points)):
             step = np.linalg.norm(
                 np.array(valid_points[i]) - np.array(valid_points[i - 1])
             )
-            r_prev = step
-            if step > 0.2:
+            if step > 0.3:
                 clusters.append(current)
                 current = [valid_points[i]]
             else:
@@ -413,9 +494,11 @@ class WallDetector(Node):
         # Divise les segment en "angle droit"
         walls = []
         for cluster in clusters:
-            walls.extend(self.split_on_corner(cluster))
+            walls.extend(self.split_on_corner(cluster))  # Cause probleme
 
         self.publish_cluster_walls(walls, msg.header)
+
+        # self.publish_cluster(clusters, msg.header)
 
         # thresholds: tune these
         line_segments = []
@@ -467,7 +550,7 @@ class WallDetector(Node):
             )
         self.line_segments = line_segments
         self.wall_header = msg.header
-        # self.publish_wall_lines(line_segments, msg.header)
+        self.publish_wall_lines(line_segments, msg.header)
 
     def destroy_node(self):
         try:

@@ -324,14 +324,14 @@ class WallController(Node):
             self.get_logger().info("No walls detected")
             command_message.linear.x = self.linear_speed
 
-        elif (
-            abs(self.odom.x) > abs(self.wall_info["p2"][0]) + 0.1
-            or abs(self.odom.y) > abs(self.wall_info["p2"][1]) + 0.1
-        ):
-            self.get_logger().info("End of wall")
+        # elif (
+        #     abs(self.odom.x) > abs(self.wall_info["p2"][0]) + 0.1
+        #     or abs(self.odom.y) > abs(self.wall_info["p2"][1]) + 0.1
+        # ):
+        #     self.get_logger().info("End of wall")
 
-            command_message.angular.z = self.angular_speed
-            command_message.linear.x = self.linear_speed / 2
+        #     command_message.angular.z = self.angular_speed
+        #     command_message.linear.x = self.linear_speed / 2
 
         else:
             self.get_logger().info(f"Follow wall: {self.wall_id}")
