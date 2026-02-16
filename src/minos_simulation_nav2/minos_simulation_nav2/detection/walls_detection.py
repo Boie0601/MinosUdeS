@@ -552,32 +552,6 @@ class WallDetector(Node):
         foot = c + t0 * d  # point on line closest to robot
 
         return p1, p2, length, dist_signed, foot
-
-    def check_robot_side(self, msg_ranges):
-        start = 206
-        end = 280
-    	distance = [1.523,
-    	1.519,
-	1.515,
-	1.511,
-	1.508,
-	1.506,
-	1.504,
-	1.502,
-	1.501,
-	1.500,
-	1.500,
-	1.500,
-	1.501,
-	1.502,
-	1.504,
-	1.506,
-	1.508,
-	1.511,
-	1.515,
-	1.519,
-	1.523]
-        return np.sum(np.array(msg_ranges[start:end])>np.array(distance)) >= len(msg_ranges[start:end])
     
     def scan_callback(self, msg: LaserScan):
         #filt = filtreDonnees(3.4, 1.5, 10, len(msg.ranges))

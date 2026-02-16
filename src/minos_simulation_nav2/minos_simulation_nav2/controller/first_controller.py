@@ -73,15 +73,15 @@ class WallController(Node):
             history=HistoryPolicy.KEEP_LAST,
             depth=10,
         )
-        self.scan_sub = self.create_subscription(
-            MarkerArray, walls_topic, self.walls_detection_callback, sensor_qos
-        )
+        #self.scan_sub = self.create_subscription(
+        #    MarkerArray, walls_topic, self.walls_detection_callback, sensor_qos
+        #)
         
         self.laser_scan_sub = self.create_subscription(
             LaserScan, scan_topic, self.scan_callback, sensor_qos
         )
         self.right_side_empty = True
-        
+        self.ctrler_dist = [999,999,999]
         self.get_logger().info(f"Subscribed to LaserScan on: {walls_topic}")
 
         self.odom_sub = self.create_subscription(
@@ -90,6 +90,7 @@ class WallController(Node):
         self.get_logger().info(f"Subscribed to odom filter on: {odom_topic}")
 
         self.odom = Odometry().pose.pose.position
+        self.orientation = Odometry().pose.pose.position
         self.wall_info = {
             "p1": None,
             "p2": (0, 0),
@@ -148,18 +149,47 @@ class WallController(Node):
 
     def odom_callback(self, msg: Odometry):
         self.odom = msg.pose.pose.position
+        self.orientation = msg.pose.pose.orientation
         # print(self.odom)
         
-    def check_robot_side(self, msg_ranges):
-        start = 206
-        end = 280
-    	distance = [1.523, 1.519, 1.515, 1.511, 1.508, 1.506, 1.504, 1.502, 1.501, 1.500, 1.500, 1.500, 1.501, 1.502, 1.504, 1.506, 1.508, 1.511, 1.515, 1.519, 1.523]
-        if np.sum(np.array(msg_ranges[start:end])>np.array(distance)) >= len(msg_ranges[start:end]):
-        	return True
-        else:
-        	self.
+    def quaternion_to_euler(self, quaternion):
+        # Convert a quaternion (x, y, z, w) to Euler angles (roll, pitch, yaw)
+        x, y, z, w = quaternion.x, quaternion.y, quaternion.z, quaternion.w
+
+        # Roll (x-axis rotation)
+        roll = math.atan2(2.0 * (w * x + y * z), 1.0 - 2.0 * (x * x + y * y))
         
+        # Pitch (y-axis rotation)
+        pitch = math.asin(2.0 * (w * y - z * x))
+        
+        # Yaw (z-axis rotation)
+        yaw = math.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+
+        return roll, pitch, yaw 
+        
+        
+    def check_area_around_robot(self, msg_ranges, start_angle, end_angle):
+    	distance = [1.523, 1.519, 1.515, 1.511, 1.508, 1.506, 1.504, 1.502, 1.501, 1.500, 1.500, 1.500, 1.501, 1.502, 1.504, 1.506, 1.508, 1.511, 1.515, 1.519, 1.523]
+    	if start_angle > end_angle:
+    	    focus_ranges = msg_ranges[start:] + msg_ranges[:end_angle]
+    	else:
+    	    focus_ranges = msg_ranges[start_angle:end_angle]
+    	
+    	num_scan = np.sum(np.array(focus_ranges)>np.array(distance[-len(focus_ranges):]))	
+    	if num_scan == len(focus_ranges):
+    	    self.right_side_empty = True
+    	else:
+            self.right_side_empty = False
+    	
+    
     def scan_callback(self, msg: LaserScan):
+    	#self.check_area_around_robot(msg_ranges=msg.ranges, start_angle=270, end_angle=280)
+    	for i, j in enumerate([305, 270, 235]):
+    		if math.isfinite(msg.ranges[j]):
+	    		self.ctrler_dist[i] = msg.ranges[j]
+	    	else:
+	    		self.ctrler_dist[i] = 5
+    	self.get_logger().info(f"{self.ctrler_dist[0]:.2f}, {self.ctrler_dist[1]:.2f}, {self.ctrler_dist[2]:.2f}")
     	
     def walls_detection_callback(self, msg: MarkerArray):
         """
@@ -340,26 +370,26 @@ class WallController(Node):
         #)
 
         command_message = Twist()
-        distance_goal = 1.5
-        if not self.walls:
-            self.get_logger().info("No walls detected")
-            command_message.linear.x = self.linear_speed
+        distance_goal = 1
+        
 
-        elif (
-            
+        if (
+            self.ctrler_dist[0] < 1.7 or self.ctrler_dist[1] < 1.7 or self.ctrler_dist[2] < 1.7
         ):
-            self.get_logger().info("End of wall")
-
-            command_message.angular.z = self.angular_speed
-            command_message.linear.x = self.linear_speed / 2
-
+            #self.get_logger().info("End of wall")
+            wall_dist_Err = self.ctrler_dist[1]-distance_goal
+            command_message.angular.z = self.angular_speed*5*(self.ctrler_dist[0]-self.ctrler_dist[2])
+            command_message.linear.x = self.linear_speed/2
         else:
-            self.get_logger().info(f"Follow wall: {self.wall_id}")
-
-            command_message = self.wall_angle_controller(
-                wall_angle_goal=0, distance_goal=distance_goal
-            )
+            #self.get_logger().info("No walls detected")
             command_message.linear.x = self.linear_speed
+        #else:
+        #    self.get_logger().info(f"Follow wall: {self.wall_id}")
+
+       #     command_message = self.wall_angle_controller(
+       #         wall_angle_goal=0, distance_goal=distance_goal
+       #     )
+       #     command_message.linear.x = self.linear_speed
 
             # print(self.wall_info["p2"])
 
