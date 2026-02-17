@@ -430,7 +430,7 @@
   <sensor name="lidar" type="gpu_lidar">
     <always_on>true</always_on>
     <visualize>true</visualize>
-    <update_rate>160</update_rate>
+    <update_rate>16</update_rate>
 
     <!-- Gazebo transport topic (usually becomes /scan) -->
     <topic>scan</topic>
@@ -453,7 +453,7 @@
       </scan>
       <range>
         <min>0.2</min>
-        <max>10.0</max>
+        <max>5.0</max>
         <resolution>0.015</resolution>
       </range>
       <noise>
