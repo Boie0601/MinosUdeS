@@ -119,7 +119,7 @@ class WallDetector(Node):
         ang = math.degrees(math.atan2(dy, dx))
 
         # Fold angle to [-90, +90] so d and -d match (remove 180° ambiguity)
-        ang = ((ang + 90.0) % 180.0) - 90.0
+        # ang = ((ang + 90.0) % 180.0) - 90.0
 
         return ang if signed else abs(ang)
 
@@ -336,7 +336,7 @@ class WallDetector(Node):
         self.cluster_arr_markers_pub.publish(arr)
 
     def split_on_corner(
-        self, points_xy, angle_thresh_deg=50, k=4, min_seg_pts=30, min_gap_pts=5
+        self, points_xy, angle_thresh_deg=50, k=4, min_seg_pts=10, min_gap_pts=5
     ):
         pts = np.asarray(points_xy, dtype=np.float64)
 
@@ -482,7 +482,7 @@ class WallDetector(Node):
                 current.append(valid_points[i])
         clusters.append(current)
 
-        min_pts = 15
+        min_pts = 7
         clusters = [c for c in clusters if len(c) >= min_pts]
 
         # self.get_logger().info(f"clusters: {clusters}, Len: {len(clusters)}")
