@@ -292,11 +292,12 @@ class WallController(Node):
         self.walls = dict(
             sorted(self.walls.items(), key=lambda item: item[1]["dist_signed"])
         )
-        closest_wall = list(self.walls.items())[0]
+        if self.walls:
+            closest_wall = list(self.walls.items())[0]
 
-        # closest_wall is now a tuple: (0, {'p1': ..., 'dist_signed': ...})
-        self.wall_id = closest_wall[0]
-        self.wall_info = closest_wall[1]
+            # closest_wall is now a tuple: (0, {'p1': ..., 'dist_signed': ...})
+            self.wall_id = closest_wall[0]
+            self.wall_info = closest_wall[1]
 
     def wrap_deg(self, angle_deg: float) -> float:
         """Wrap angle in degrees to (-180, 180]."""
@@ -364,22 +365,25 @@ class WallController(Node):
         return command
 
     def controller_state_machine(self) -> Twist:
-        #dst = np.sqrt(self.odom.x**2 + self.odom.y**2)
-        #wall_point_norm = np.sqrt(
-        #    self.wall_info["p2"][0] ** 2 + self.wall_info["p2"][1] ** 2
-        #)
+        # dst = np.sqrt(self.odom.x**2 + self.odom.y**2)
+
+        wall_point_norm = np.sqrt(
+            self.wall_info["p2"][0] ** 2 + self.wall_info["p2"][1] ** 2
+        )
 
         command_message = Twist()
         distance_goal = 1
         
 
-        if (
-            self.ctrler_dist[0] < 1.7 or self.ctrler_dist[1] < 1.7 or self.ctrler_dist[2] < 1.7
-        ):
-            #self.get_logger().info("End of wall")
-            wall_dist_Err = self.ctrler_dist[1]-distance_goal
-            command_message.angular.z = self.angular_speed*5*(self.ctrler_dist[0]-self.ctrler_dist[2])
-            command_message.linear.x = self.linear_speed/2
+        # elif (
+        #     abs(self.odom.x) > abs(self.wall_info["p2"][0]) + 0.1
+        #     or abs(self.odom.y) > abs(self.wall_info["p2"][1]) + 0.1
+        # ):
+        #     self.get_logger().info("End of wall")
+
+        #     command_message.angular.z = self.angular_speed
+        #     command_message.linear.x = self.linear_speed / 2
+
         else:
             #self.get_logger().info("No walls detected")
             command_message.linear.x = self.linear_speed
