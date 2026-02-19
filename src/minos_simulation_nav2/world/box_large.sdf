@@ -5,10 +5,29 @@
       <real_time_factor>1</real_time_factor>
       <real_time_update_rate>1000</real_time_update_rate>
     </physics>
-    <plugin name='gz::sim::systems::Physics' filename='gz-sim-physics-system'/>
-    <plugin name='gz::sim::systems::UserCommands' filename='gz-sim-user-commands-system'/>
-    <plugin name='gz::sim::systems::SceneBroadcaster' filename='gz-sim-scene-broadcaster-system'/>
-    <plugin name='gz::sim::systems::Contact' filename='gz-sim-contact-system'/>
+    <plugin
+                name='gz::sim::systems::Physics'
+                filename='libgz-sim-physics-system.so'
+            />
+        <plugin
+                name='gz::sim::systems::UserCommands'
+                filename='libgz-sim-user-commands-system.so'
+            />
+        <plugin
+                name='gz::sim::systems::SceneBroadcaster'
+                filename='libgz-sim-scene-broadcaster-system.so'
+            />
+        <plugin
+                name="gz::sim::systems::Sensors"
+                filename="libgz-sim-sensors-system.so"
+            >
+        <render_engine>ogre2</render_engine>
+        </plugin>
+        <plugin name="gz::sim::systems::Imu" filename="libgz-sim-imu-system.so" />
+        <plugin
+                name="gz::sim::systems::NavSat"
+                filename="libgz-sim-navsat-system.so"
+            />
     <gravity>0 0 -9.8000000000000007</gravity>
     <magnetic_field>5.5644999999999998e-06 2.2875799999999999e-05 -4.2388400000000002e-05</magnetic_field>
     <atmosphere type='adiabatic'/>
@@ -86,7 +105,7 @@
       <name>nist_maze_wall_240_2</name>
       <pose>2.4 9.0 0.59999999999999998 0 -1.5700000000006846 0</pose>
     </include>
-    
+
     <include>
       <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_3</name>
@@ -107,14 +126,14 @@
       <name>nist_maze_wall_240_6</name>
       <pose>-7.2 9.0 0.59999999999999998 0 -1.5700000000006846 0</pose>
     </include>
-    
-    
+
+
     <include>
       <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_7</name>
       <pose>-9.0 9.6 0.59999999999999998 -1.3941803157328479e-13 -1.5700000000004057 1.5700000000001251</pose>
     </include>
-    
+
     <include>
       <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_8</name>
@@ -130,13 +149,13 @@
       <name>nist_maze_wall_240_10</name>
       <pose>-9.0 2.4 0.59999999999999998 -1.3941803157328479e-13 -1.5700000000004057 1.5700000000001251</pose>
     </include>
-    
+
     <include>
       <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_11</name>
       <pose>-9.0 0 0.59999999999999998 -1.3941803157328479e-13 -1.5700000000004057 1.5700000000001251</pose>
     </include>
-    
+
     <include>
       <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_12</name>
@@ -152,8 +171,8 @@
       <name>nist_maze_wall_240_14</name>
       <pose>-9.0 -7.2 0.59999999999999998 -1.3941803157328479e-13 -1.5700000000004057 1.5700000000001251</pose>
     </include>
-    
-    
+
+
     <include>
       <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_15</name>
@@ -174,7 +193,7 @@
       <name>nist_maze_wall_240_18</name>
       <pose>2.4 -10.2 0.59999999999999998 0.0 -1.5700000000004057 0.0</pose>
     </include>
-    
+
     <include>
       <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_19</name>
@@ -195,8 +214,8 @@
       <name>nist_maze_wall_240_22</name>
       <pose>-7.2 -10.2 0.59999999999999998 0.0 -1.5700000000004057 0.0</pose>
     </include>
-    
-    
+
+
     <include>
       <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_23</name>
@@ -217,7 +236,7 @@
       <name>nist_maze_wall_240_26</name>
       <pose>10.2 2.4 0.60160000000000002 -9.9999999758124895e-05 -1.5700000000001271 1.5700999999997247</pose>
     </include>
-    
+
     <include>
       <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_27</name>
@@ -237,9 +256,9 @@
       <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_30</name>
       <pose>10.2 -7.2 0.60160000000000002 -9.9999999758124895e-05 -1.5700000000001271 1.5700999999997247</pose>
-    </include>    
-    
-    
+    </include>
+
+
     <light name='sun' type='directional'>
       <pose>0 0 10 0 0 0</pose>
       <cast_shadows>true</cast_shadows>
