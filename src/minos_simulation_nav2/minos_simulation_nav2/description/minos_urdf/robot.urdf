@@ -430,7 +430,7 @@
   <sensor name="lidar" type="gpu_lidar">
     <always_on>true</always_on>
     <visualize>true</visualize>
-    <update_rate>5</update_rate>
+    <update_rate>16</update_rate>
 
     <!-- Gazebo transport topic (usually becomes /scan) -->
     <topic>scan</topic>
@@ -445,15 +445,15 @@
     <lidar>
       <scan>
         <horizontal>
-          <samples>360</samples>
-          <resolution>1</resolution>
+          <samples>1600</samples>
+          <resolution>0.225</resolution>
           <min_angle>0.0</min_angle>
           <max_angle>6.283185307179586</max_angle>
         </horizontal>
       </scan>
       <range>
-        <min>0.12</min>
-        <max>3.5</max>
+        <min>0.2</min>
+        <max>5.0</max>
         <resolution>0.015</resolution>
       </range>
       <noise>
