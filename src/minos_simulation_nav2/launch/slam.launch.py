@@ -26,7 +26,7 @@ def generate_launch_description():
     # Paths
     model_path = os.path.join(pkg_share, "description", "minos_urdf", "robot.urdf")
     rviz_config = os.path.join(pkg_share, "rviz", "config.rviz")
-    world_path = os.path.join(pkg_share, "world", "world.sdf")
+    world_path = os.path.join(pkg_share, "world", "office.sdf")
     bridge_config = os.path.join(pkg_share, "config", "bridge_config.yaml")
 
     # SLAM/Nav2/EKF configs
@@ -112,7 +112,7 @@ def generate_launch_description():
     spawn_robot = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(gz_spawn_model_launch),
         launch_arguments={
-            "world": "my_world",
+            "world": "office",
             "topic": "/robot_description",
             "entity_name": "minos",
             "z": "0.65",

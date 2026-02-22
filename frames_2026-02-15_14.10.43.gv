@@ -1,0 +1,16 @@
+digraph G {
+"map" -> "odom"[label=""];
+"base_footprint" -> "base_link"[label=""];
+"odom" -> "base_footprint"[label=""];
+"base_link" -> "camera_link"[label=""];
+"base_link" -> "imu_link"[label=""];
+"base_link" -> "lidar_link"[label=""];
+"base_link" -> "roue_folles"[label=""];
+"base_link" -> "roue_folles_2"[label=""];
+"base_link" -> "roue"[label=""];
+"base_link" -> "roue_2"[label=""];
+edge [style=invis];
+ subgraph cluster_legend { style=bold; color=black; label ="view_frames Result";
+"Recorded at time: 1771182643.152499"[ shape=plaintext ] ;
+}->"map";
+}
