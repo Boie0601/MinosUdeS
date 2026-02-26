@@ -1,3 +1,0 @@
-[console_scripts]
-my_robot_driver = simulation_v1.my_robot_driver:main
-obstacle_avoider = simulation_v1.obstacle_avoider:main

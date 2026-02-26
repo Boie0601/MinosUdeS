@@ -1,7 +1,0 @@
-
-(Dans chaque nouveau terminal lancer "source install/setup.bash" afin de loader l'environement ros2)
-Dans un terminal pour lancer la simulation:
-- ros2 launch simulation_v1 simulation_v1_launch.py
-
-Controller minos avec le clavier tapez dans un autre terminal:
-- ros2 run simulation_v1 key_controller
