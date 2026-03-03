@@ -10,3 +10,32 @@ rm -rf build/ install/ log/ -> To “clean” the workspace, simply delete these
 colcon build --symlink-install
 
  ros2 launch minos_simulation_nav2 display.launch.py --> launch sim nav2
+
+ POUR EXPLORER:
+ Il faut: export TURTLEBOT3_MODEL=waffle
+
+ Avant de lancer la premiere commande: ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
+
+ DANS MON CAS:
+ SI gazeboo ce ferme pas comme il faut (on ne peut pas ctr+c) il faut que manuellement je lance:
+pkill -f gz
+pkill -f gazebo
+Pour terminer la simulation turtlebot.
+
+LANCER NAV2:
+Avec les bons params:
+ros2 launch nav2_bringup navigation_launch.py   use_sim_time:=True   params_file:=/home/themountain/Minos/src/Autonomous-Explorer-and-Mapper-ros2-nav2/config/nav2_params_stamped.yaml
+
+POUR NAV2 AVEC MINOS:
+ros2 launch slam_toolbox online_async_launch.py slam_params_file:=/home/themountain/Minos/src/minos_simulation_nav2/config/slam_toolbox_params.yaml
+
+ros2 launch minos_simulation_nav2 display.launch.py world:=my_world
+===============================================================================================================================
+EN CE MOMENT CE QUI RESTE: LE POINT CLOUD DU LIDAR NE SUIT PAS LES OBSTACLES
+cmd a lancer POUR MINOS:
+1-ros2 launch minos_simulation_nav2 robot_display.launch.py world:=my_world
+
+TROUVER LES BONS PARAMS ICI:
+2-ros2 launch nav2_bringup navigation_launch.py   use_sim_time:=True   params_file:=/home/themountain/Minos/src/Autonomous-Explorer-and-Mapper-ros2-nav2/config/nav2_params_stamped.yaml
+3-ros2 launch slam_toolbox online_async_launch.py
+4-ros2 launch nav2_bringup rviz_launch.py

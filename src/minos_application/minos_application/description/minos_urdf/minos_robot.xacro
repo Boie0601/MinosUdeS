@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<robot name="minos" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="sim" default="false"/>
+
+  <!-- Pure model first -->
+  <xacro:include filename="$(find minos_application)/description/minos_urdf/minos.urdf.xacro"/>
+
+  <!-- ros2_control (macro) -->
+  <xacro:include filename="$(find minos_application)/description/minos_urdf/minos.ros2_control.xacro"/>
+  <xacro:minos_ros2_control/>
+
+  <!-- Gazebo bits only when sim -->
+  <xacro:if value="$(arg sim)">
+    <xacro:include filename="$(find minos_application)/description/minos_urdf/minos.gazebo.xacro"/>
+  </xacro:if>
+</robot>
