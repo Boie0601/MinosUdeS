@@ -86,174 +86,174 @@
       <self_collide>false</self_collide>
     </model>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240</name>
       <pose>9.6 9.0 0.59999999999999998 0 -1.5700000000006846 0</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_0</name>
       <pose>7.2 9.0 0.59999999999999998 0 -1.5700000000006846 0</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_1</name>
       <pose>4.8 9.0 0.59999999999999998 0 -1.5700000000006846 0</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_2</name>
       <pose>2.4 9.0 0.59999999999999998 0 -1.5700000000006846 0</pose>
     </include>
 
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_3</name>
       <pose>0 9 0.59999999999999998 0 -1.5700000000006846 0</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_4</name>
       <pose>-2.4 9.0 0.59999999999999998 0 -1.5700000000006846 0</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_5</name>
       <pose>-4.8 9.0 0.59999999999999998 0 -1.5700000000006846 0</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_6</name>
       <pose>-7.2 9.0 0.59999999999999998 0 -1.5700000000006846 0</pose>
     </include>
 
 
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_7</name>
       <pose>-9.0 9.6 0.59999999999999998 -1.3941803157328479e-13 -1.5700000000004057 1.5700000000001251</pose>
     </include>
 
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_8</name>
       <pose>-9.0 7.2 0.59999999999999998 -1.3941803157328479e-13 -1.5700000000004057 1.5700000000001251</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_9</name>
       <pose>-9.0 4.8 0.59999999999999998 -1.3941803157328479e-13 -1.5700000000004057 1.5700000000001251</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_10</name>
       <pose>-9.0 2.4 0.59999999999999998 -1.3941803157328479e-13 -1.5700000000004057 1.5700000000001251</pose>
     </include>
 
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_11</name>
       <pose>-9.0 0 0.59999999999999998 -1.3941803157328479e-13 -1.5700000000004057 1.5700000000001251</pose>
     </include>
 
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_12</name>
       <pose>-9.0 -2.4 0.59999999999999998 -1.3941803157328479e-13 -1.5700000000004057 1.5700000000001251</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_13</name>
       <pose>-9.0 -4.8 0.59999999999999998 -1.3941803157328479e-13 -1.5700000000004057 1.5700000000001251</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_14</name>
       <pose>-9.0 -7.2 0.59999999999999998 -1.3941803157328479e-13 -1.5700000000004057 1.5700000000001251</pose>
     </include>
 
 
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_15</name>
       <pose>9.6 -10.2 0.60000002384185791 0 -1.5700000042341244 0</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_16</name>
       <pose>7.2 -10.2 0.59999999999999998 0 -1.5700000000004057 0</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_17</name>
       <pose>4.8 -10.2 0.59999999999999998 0 -1.5700000000004057 0</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_18</name>
       <pose>2.4 -10.2 0.59999999999999998 0.0 -1.5700000000004057 0.0</pose>
     </include>
 
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_19</name>
       <pose>0 -10.2 0.60000002384185791 0 -1.5700000042341244 0</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_20</name>
       <pose>-2.4 -10.2 0.59999999999999998 0 -1.5700000000004057 0</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_21</name>
       <pose>-4.8 -10.2 0.59999999999999998 0 -1.5700000000004057 0</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_22</name>
       <pose>-7.2 -10.2 0.59999999999999998 0.0 -1.5700000000004057 0.0</pose>
     </include>
 
 
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_23</name>
       <pose>10.2 9.6 0.59960000000000002 -9.9999999758124895e-05 -1.5700000000001271 1.5700999999997247</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_24</name>
       <pose>10.2 7.2 0.59999999999999998 -9.9999999758124895e-05 -1.5700000000001271 1.5700999999997247</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_25</name>
       <pose>10.2 4.8 0.59950000000000003 -9.9999999758124895e-05 -1.5700000000001271 1.5700999999997247</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_26</name>
       <pose>10.2 2.4 0.60160000000000002 -9.9999999758124895e-05 -1.5700000000001271 1.5700999999997247</pose>
     </include>
 
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_27</name>
       <pose>10.2 0 0.59960000000000002 -9.9999999758124895e-05 -1.5700000000001271 1.5700999999997247</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_28</name>
       <pose>10.2 -2.4 0.59999999999999998 -9.9999999758124895e-05 -1.5700000000001271 1.5700999999997247</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_29</name>
       <pose>10.2 -4.8 0.59950000000000003 -9.9999999758124895e-05 -1.5700000000001271 1.5700999999997247</pose>
     </include>
     <include>
-      <uri>package://minos_simulation_nav2/meshes/box/NIST maze wall 240</uri>
+      <uri>package://minos_application/meshes/box/NIST maze wall 240</uri>
       <name>nist_maze_wall_240_30</name>
       <pose>10.2 -7.2 0.60160000000000002 -9.9999999758124895e-05 -1.5700000000001271 1.5700999999997247</pose>
     </include>

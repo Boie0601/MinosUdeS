@@ -74,7 +74,7 @@
           <geometry>
             <mesh>
               <uri>
-                package://minos_simulation_nav2/meshes/office/office.dae
+                package://minos_application/meshes/office/office.dae
               </uri>
             </mesh>
           </geometry>
@@ -83,7 +83,7 @@
           <geometry>
             <mesh>
               <uri>
-                package://minos_simulation_nav2/meshes/office/office.dae
+                package://minos_application/meshes/office/office.dae
               </uri>
             </mesh>
           </geometry>
@@ -99,7 +99,7 @@
           <geometry>
             <mesh>
               <uri>
-                package://minos_simulation_nav2/meshes/accessories/wibotic_tr301.stl
+                package://minos_application/meshes/accessories/wibotic_tr301.stl
               </uri>
             </mesh>
           </geometry>
@@ -108,7 +108,7 @@
           <geometry>
             <mesh>
               <uri>
-                package://minos_simulation_nav2/meshes/accessories/wibotic_tr301.dae
+                package://minos_application/meshes/accessories/wibotic_tr301.dae
               </uri>
             </mesh>
           </geometry>
