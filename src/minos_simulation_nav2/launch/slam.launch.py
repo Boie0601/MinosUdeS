@@ -73,15 +73,15 @@ def generate_launch_description():
         output="screen",
     )
 
-    # RViz (optional)
-    rviz2 = Node(
-        package="rviz2",
-        executable="rviz2",
-        arguments=["-d", rvizconfig],
-        parameters=[{"use_sim_time": use_sim_time}],
-        output="screen",
-        condition=IfCondition(rviz),
-    )
+    # # RViz (optional)
+    # rviz2 = Node(
+    #     package="rviz2",
+    #     executable="rviz2",
+    #     arguments=["-d", rvizconfig],
+    #     parameters=[{"use_sim_time": use_sim_time}],
+    #     output="screen",
+    #     condition=IfCondition(rviz),
+    # )
 
     # Gazebo Server (composed)
     gz_server = GzServer(
@@ -232,7 +232,7 @@ def generate_launch_description():
         # Core sim + robot
         robot_state_publisher,
         joint_state_publisher,
-        rviz2,
+        # rviz2,
         gz_server,
         ros_gz_bridge,
         spawn_robot,

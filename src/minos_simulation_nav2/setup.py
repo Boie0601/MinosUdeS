@@ -18,6 +18,8 @@ setup(
     entry_points={
         "console_scripts": [
             "key_controller = minos_simulation_nav2.controller.key_controller:main",
+            "first_controller = minos_simulation_nav2.controller.first_controller:main",
+            "walls_detector = minos_simulation_nav2.detection.walls_detection:main",
         ],
     },
     data_files=[
@@ -27,6 +29,13 @@ setup(
         (os.path.join("share", package_name, "rviz"), glob("rviz/*.rviz")),
         (os.path.join("share", package_name, "world"), glob("world/*.sdf")),
         (os.path.join("share", package_name, "config"), glob("config/*.yaml")),
+        *[
+            (
+                os.path.join("share", package_name, root),
+                [os.path.join(root, f) for f in files],
+            )
+            for root, _, files in os.walk("meshes")
+        ],
         # URDF + config.json
         (
             os.path.join("share", package_name, "description", "minos_urdf"),

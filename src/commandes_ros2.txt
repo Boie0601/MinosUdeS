@@ -10,3 +10,42 @@ rm -rf build/ install/ log/ -> To “clean” the workspace, simply delete these
 colcon build --symlink-install
 
  ros2 launch minos_simulation_nav2 display.launch.py --> launch sim nav2
+ 
+ ros2 run teleop_twist_keyboard teleop_twist_keyboard
+
+
+export LIBGL_ALWAYS_SOFTWARE=1
+
+
+For /global_costmap/costmap Map display:
+
+Add a Map display
+Topic → /global_costmap/costmap
+Expand QoS:
+
+Reliability → Reliable
+Durability → Transient Local
+History → Keep Last
+Depth → 1
+
+
+
+For /local_costmap/costmap Map display:
+Same settings:
+
+Reliable
+Transient Local
+Keep Last
+Depth 1
+
+This matches the publisher profile exactly.
+
+
+
+ ros2 launch minos_simulation_nav2 display.launch.py
+ros2 launch nav2_bringup navigation_launch.py   use_sim_time:=True   params_file:=/home/simon/Minos/src/Autonomous-Explorer-and-Mapper-ros2-nav2-main/nav2_params_stamped.yaml
+ ros2 launch slam_toolbox online_async_launch.py
+ros2 launch nav2_bringup rviz_launch.py
+ros2 run custom_explorer explorer
+
+
