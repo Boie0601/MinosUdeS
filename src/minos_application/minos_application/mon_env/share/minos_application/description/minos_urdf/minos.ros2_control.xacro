@@ -1,0 +1,28 @@
+<?xml version="1.0" ?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Define a macro, don't emit anything at top-level by default -->
+  <xacro:macro name="minos_ros2_control" params="">
+    <ros2_control name="minos_system" type="system">
+      <!-- Use mock for now so controllers start; swap to your real plugin later -->
+      <hardware>
+        <plugin>mock_components/GenericSystem</plugin>
+        <param name="allow_non_standard_interfaces">true</param>
+      </hardware>
+
+      <!-- These <joint> elements are valid only inside <ros2_control> -->
+      <joint name="roue_1_joint">
+        <command_interface name="velocity" />
+        <state_interface name="position" />
+        <state_interface name="velocity" />
+      </joint>
+
+      <joint name="roue_2_joint">
+        <command_interface name="velocity" />
+        <state_interface name="position" />
+        <state_interface name="velocity" />
+      </joint>
+    </ros2_control>
+  </xacro:macro>
+
+</robot>

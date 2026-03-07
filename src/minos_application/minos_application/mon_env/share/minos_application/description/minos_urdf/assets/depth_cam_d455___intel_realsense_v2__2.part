@@ -1,0 +1,14 @@
+{
+    "configuration": "default",
+    "documentId": "7bed2140e70a8d54523a237a",
+    "documentMicroversion": "166aeee9ea6fee611179bac4",
+    "documentVersion": "969f65d34381583cbd179f34",
+    "elementId": "b92f286bc6f1b4fd1e40192a",
+    "fullConfiguration": "default",
+    "id": "MHOFMl6tId2LSFX2E",
+    "isStandardContent": false,
+    "name": "DEPTH CAM D455 - INTEL REALSENSE v2 <2>",
+    "partId": "JFH",
+    "suppressed": false,
+    "type": "Part"
+}
