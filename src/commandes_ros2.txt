@@ -14,9 +14,6 @@ colcon build --symlink-install
  ros2 run teleop_twist_keyboard teleop_twist_keyboard
 
 
-export LIBGL_ALWAYS_SOFTWARE=1
-
-
 For /global_costmap/costmap Map display:
 
 Add a Map display
@@ -41,10 +38,11 @@ Depth 1
 This matches the publisher profile exactly.
 
 
+export LIBGL_ALWAYS_SOFTWARE=1
 
- ros2 launch minos_simulation_nav2 display.launch.py
-ros2 launch nav2_bringup navigation_launch.py   use_sim_time:=True   params_file:=/home/simon/Minos/src/Autonomous-Explorer-and-Mapper-ros2-nav2-main/nav2_params_stamped.yaml
- ros2 launch slam_toolbox online_async_launch.py
+ros2 launch minos_simulation_nav2 display.launch.py
+ros2 launch nav2_bringup navigation_launch.py   use_sim_time:=True   params_file:=/home/simon/Minos/src/minos_explorer/nav2_params_stamped.yaml
+ros2 launch slam_toolbox online_async_launch.py
 ros2 launch nav2_bringup rviz_launch.py
 ros2 run custom_explorer explorer
 

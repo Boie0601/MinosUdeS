@@ -303,6 +303,15 @@
   <origin xyz="0.0 0.326 0.086" rpy="0 0 1.5708" />
 </joint>
 
+<link name="camera_optical_frame"/>
+
+<joint name="camera_optical_joint" type="fixed">
+  <parent link="camera_link"/>
+  <child link="camera_optical_frame"/>
+  <!-- optical frame: x right, y down, z forward -->
+  <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708"/>
+</joint>
+
 <!-- SENSORS -->
 
 <link name="imu_link">
@@ -478,10 +487,10 @@
     <topic>depth_camera</topic>
 
     <!-- Frame id used in Gazebo messages -->
-    <gz_frame_id>camera_link</gz_frame_id>
+    <gz_frame_id>camera_optical_frame</gz_frame_id>
 
     <!-- Some setups benefit from also setting frame_id -->
-    <frame_id>camera_link</frame_id>
+    <frame_id>camera_optical_frame</frame_id>
 
     <camera>
       <horizontal_fov>1.047198</horizontal_fov>

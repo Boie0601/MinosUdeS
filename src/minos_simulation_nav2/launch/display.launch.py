@@ -119,13 +119,13 @@ def generate_launch_description():
         ),
     )
 
-    # rviz_node = Node(
-    #     package="rviz2",
-    #     executable="rviz2",
-    #     name="rviz2",
-    #     output="screen",
-    #     arguments=["-d", LaunchConfiguration("rvizconfig")],
-    # )
+    rviz_node = Node(
+        package="rviz2",
+        executable="rviz2",
+        name="rviz2",
+        output="screen",
+        arguments=["-d", LaunchConfiguration("rvizconfig")],
+    )
 
     gz_server = GzServer(
         world_sdf_file=world_path,
@@ -204,7 +204,7 @@ def generate_launch_description():
             # Optional: GUI client (see note below)
             ExecuteProcess(cmd=["gz", "sim", "-g"], output="screen"),
             robot_state_publisher_node,
-            # rviz_node,
+            rviz_node,
             gz_server,
             ros_gz_bridge,
             spawn_entity,
