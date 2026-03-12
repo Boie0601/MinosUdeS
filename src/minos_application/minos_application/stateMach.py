@@ -158,7 +158,8 @@ class RobotStateMachine(Node): # Hérite de Node
 
     def Stopping(self):
         if self.current_state != self.STOP:
-            self._transition(self.STOP)
+            #self._transition(self.STOP)
+            exit()
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> STOP")
             exit()
