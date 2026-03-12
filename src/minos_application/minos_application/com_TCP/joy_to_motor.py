@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+import math
+import struct
+
+import can
+import rclpy
+from geometry_msgs.msg import TwistStamped
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
+
+distance_entre_roues = 0.4  # m
+rayon_roue = 0.05  # m
+RAD_S_TO_RPM = 60 / (2 * math.pi)
+
+drive_right_id = 0x201
+drive_left_id = 0x301
+
+
+class CmdVelTwistStampedSubscriber(Node):
+    """
+    Subscribes to a cmd_vel topic publishing geometry_msgs/TwistStamped.
+    """
+
+    def __init__(self):
+        super().__init__("cmd_vel_twiststamped_subscriber")
+
+        # -------- Parameters --------
+        self.declare_parameter("topic", "/cmd_vel")
+        self.declare_parameter("reliability", "reliable")  # or "best_effort"
+        self.declare_parameter("depth", 10)
+        self.declare_parameter("log_throttle_sec", 0.2)  # log at most every N seconds
+        self.declare_parameter("silent", False)
+
+        topic = self.get_parameter("topic").get_parameter_value().string_value
+        reliability_str = (
+            self.get_parameter("reliability").get_parameter_value().string_value
+        )
+        depth = self.get_parameter("depth").get_parameter_value().integer_value
+
+        self.silent = self.get_parameter("silent").get_parameter_value().bool_value
+
+        reliability = (
+            ReliabilityPolicy.BEST_EFFORT
+            if reliability_str.lower() in ("best_effort", "besteffort", "best-effort")
+            else ReliabilityPolicy.RELIABLE
+        )
+
+        # -------- QoS --------
+        qos = QoSProfile(
+            history=HistoryPolicy.KEEP_LAST,
+            depth=int(depth),
+            reliability=reliability,
+            durability=DurabilityPolicy.VOLATILE,
+        )
+
+        # -------- Subscriber --------
+        self.sub = self.create_subscription(TwistStamped, topic, self._callback, qos)
+
+        self.get_logger().info(
+            f"Subscribed to {topic} (geometry_msgs/TwistStamped) | "
+            f"QoS reliability={reliability_str}, depth={depth}"
+        )
+
+        try:
+            self.bus = can.Bus(interface="socketcan", channel="can0")
+            # So when i pug in the pcan devise i run this: sudo ip link set can0 up type can bitrate 500000 and then change my code to bus = can.Bus(interface="socketcan", channel="can0")
+            # self.bus = can.interface.Bus(
+            #     bustype="pcan", channel="PCAN_USBBUS1", bitrate=500000
+            # )
+            print("CAN bus initialized successfully")
+        except can.CanError as e:
+            print(f"CAN bus initialization failed: {e}")
+
+        # Meme frequence que le serveur publie
+        # self.timer = self.create_timer(0.01, self.read_can_message)
+
+    def _callback(self, msg: TwistStamped):
+        # If you want to consume the values (e.g., drive robot), do it here.
+        lin = msg.twist.linear
+        ang = msg.twist.angular
+
+        stamp = msg.header.stamp
+        frame = msg.header.frame_id
+
+        self.get_logger().info(
+            f"[{stamp.sec}.{stamp.nanosec:09d}] frame='{frame}' "
+            f"lin(x,y,z)=({lin.x:.3f}, {lin.y:.3f}, {lin.z:.3f}) "
+            f"ang(x,y,z)=({ang.x:.3f}, {ang.y:.3f}, {ang.z:.3f})"
+        )
+
+        # Speed of each wheel
+        # m/s
+        v_left_ms = lin.x - ang.z * distance_entre_roues / 2
+        v_right_ms = lin.x + ang.z * distance_entre_roues / 2
+
+        # rad/s
+        v_left_rads = v_left_ms / rayon_roue
+        v_right_rads = v_right_ms / rayon_roue
+
+        # RPM
+        v_left_rpm = v_left_rads * RAD_S_TO_RPM
+        v_right_rpm = v_right_rads * RAD_S_TO_RPM
+
+        # Send CAN messages
+        self.send_can_message(v_left_rpm, drive_left_id)
+        # self.send_can_message(v_right_rpm, drive_right_id) # mettre le bus aussi i guess
+
+    def send_can_message(self, whells_rpm: float, drive_id):
+        if self.bus is None:
+            return  # or log once / throttle an error
+
+        float_bytes = struct.pack("<f", whells_rpm)  # little-endian float32
+
+        # TODO:cheker ca
+        payload = bytearray(8)
+        payload[0] = 0x10  # header or message type
+        payload[1] = 0x03  # subcommand / channel / whatever your spec says
+        payload[2:6] = float_bytes  # place the 4-byte float at bytes 2..5
+
+        msg = can.Message(arbitration_id=drive_id, data=payload, is_extended_id=False)
+
+        try:
+            self.bus.send(msg)
+            print(f"Message sent on {self.bus.channel_info}")
+        except can.CanError as e:
+            print(f"Message send failed: {e}")
+
+    def read_can_message(self):
+        if self.bus is None:
+            return
+
+        # Short timeout to avoid blocking ROS executor
+        message = self.bus.recv(timeout=0.0)  # non-blocking poll
+        if message is not None:
+            self.get_logger().info(f"Received CAN: {message}")
+
+        # for msg in self.bus:
+        #     print(f"Received message: {msg}")
+
+    def destroy_node(self):
+        if self.bus is not None:
+            try:
+                self.bus.shutdown()
+            except Exception:
+                pass
+        super().destroy_node()
+
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = CmdVelTwistStampedSubscriber()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    main()
