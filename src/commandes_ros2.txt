@@ -42,7 +42,7 @@ export LIBGL_ALWAYS_SOFTWARE=1
 
 ros2 launch minos_simulation_nav2 display.launch.py
 ros2 launch nav2_bringup navigation_launch.py   use_sim_time:=True   params_file:=/home/simon/Minos/src/minos_explorer/nav2_params_stamped.yaml
-ros2 launch slam_toolbox online_async_launch.py
+ros2 launch slam_toolbox online_async_launch.py (ros2 launch rtabmap_launch rtabmap.launch.py)
 ros2 launch nav2_bringup rviz_launch.py
 ros2 run custom_explorer explorer
 
