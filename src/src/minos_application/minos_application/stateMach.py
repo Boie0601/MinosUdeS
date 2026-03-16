@@ -1,6 +1,7 @@
 import rclpy
 from rclpy.node import Node
 from std_msgs.msg import String
+from std_msgs.msg import Bool
 
 class RobotStateMachine(Node): # Hérite de Node
     # Constantes d'état
@@ -22,13 +23,21 @@ class RobotStateMachine(Node): # Hérite de Node
         # Timer pour publier l'état toutes les secondes
         self.timer = self.create_timer(1.0, self.publish_current_state)
 
-        self.subscription = self.create_subscription(
+        self.subscription_cmd = self.create_subscription(
             String,
             'robot_command',
             self.listener_callback,
             10)
+
+        # Nouvel abonnement pour l'urgence venant du PLC
+        self.subscription_emergency = self.create_subscription(
+            Bool,
+            'emergency_stop',
+            self.emergency_callback,
+            10)
         
         self.get_logger().info("Machine d'État en attente de commandes sur /robot_command...")
+        self.get_logger().info("Machine d'État en attente de commandes sur /emergency_stop...")
 
     def listener_callback(self, msg):
         command = msg.data.lower()
@@ -58,22 +67,17 @@ class RobotStateMachine(Node): # Hérite de Node
         else:
             self.get_logger().warn(f"Commande inconnue : {command}")
 
+    def emergency_callback(self, msg):
+        if msg.data:
+            self.Urgence()
+        else:
+            if self.current_state == self.ARRET_URGENCE:
+                self.Fin_Urgence()
+
     def publish_current_state(self):
         msg = String()
         msg.data = self.current_state
         self.publisher_.publish(msg)
-
-    """def _transition(self, to_state):
-        source_id = self.current_state
-        self.current_state = to_state
-        
-        callback_name = f"on_enter_{to_state}"
-        if hasattr(self, callback_name):
-            source_mock = type('obj', (object,), {'id': source_id})
-            getattr(self, callback_name)(source_mock)
-        
-        # On publie immédiatement le changement d'état
-        self.publish_current_state()"""
     
     def _transition(self, to_state):
         source_id = self.current_state
@@ -158,7 +162,8 @@ class RobotStateMachine(Node): # Hérite de Node
 
     def Stopping(self):
         if self.current_state != self.STOP:
-            self._transition(self.STOP)
+            #self._transition(self.STOP)
+            exit()
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> STOP")
             exit()
@@ -188,35 +193,6 @@ class RobotStateMachine(Node): # Hérite de Node
         if source.id == self.AUTONOME:
             self.get_logger().warn(f"Réinitialisation de Nav2 !")
         self.get_logger().warn(f"URGENCE depuis {source.id} !")
-
-"""def main(args=None):
-    rclpy.init(args=args)
-    node = RobotStateMachine()
-    
-    # --- TEST : Simuler des transitions au démarrage ---
-    node.Follower()
-    node.Fin()
-    node.Urgence()
-    node.Fin_Urgence()
-    node.Auto()
-    node.Urgence()
-    node.Fin_Urgence()
-    node.Joy()
-    node.Joy_Man()
-    node.Urgence()
-    node.Fin_Urgence()
-    node.Joy()
-    node.Joy_Auto()
-    node.Fin()
-    node.Stopping()
-    
-    try:
-        rclpy.spin(node)
-    except KeyboardInterrupt:
-        pass
-    finally:
-        node.destroy_node()
-        rclpy.shutdown()"""
 
 def main(args=None):
     rclpy.init(args=args)
