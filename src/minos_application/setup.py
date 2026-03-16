@@ -19,16 +19,16 @@ setup(
         "console_scripts": [
             "state_machine = minos_application.stateMach:main",
             "commander = minos_application.commander:main",
-    #         "key_controller = minos_simulation_nav2.controller.key_controller:main",
-    #         "first_controller = minos_simulation_nav2.controller.first_controller:main",
-    #         "walls_detector = minos_simulation_nav2.detection.walls_detection:main",
-         ],
-     },
+            "key_controller = minos_application.controller.key_controller:main",
+            "plc_com = minos_application.com_TCP.plc_com:main",
+            "joy_to_motor = minos_application.com_TCP.joy_to_motor:main",
+        ],
+    },
     data_files=[
         ("share/ament_index/resource_index/packages", [f"resource/{package_name}"]),
         (f"share/{package_name}", ["package.xml"]),
         (os.path.join("share", package_name, "launch"), glob("launch/*.launch.py")),
-        # (os.path.join("share", package_name, "rviz"), glob("rviz/*.rviz")),
+        (os.path.join("share", package_name, "rviz"), glob("rviz/*.rviz")),
         (os.path.join("share", package_name, "world"), glob("world/*.sdf")),
         (os.path.join("share", package_name, "config"), glob("config/*.yaml")),
         *[

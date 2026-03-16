@@ -1,3 +1,5 @@
+
+================================================= PREMIER NOEUD DE DEPART =================================================
 Comment interpreter les cmd de Twist en vitesse moteurs:
     V_left = (V_x - W_z * L)/r
     V_right = (V_x + W_z * L)/r
@@ -13,3 +15,50 @@ Le noeud:
     2- Dans callback du topic "vitesse commander au 2 moteurs (rpm genre)" on envoie les vitesse par TCP au PLC.
     3- On lit a frequence fixe l'etat du plc qui lui est envoyer a freq fixe coter PLC
     4- On publie l'etat du plc sur le topic "envoie d'etats" lorsque l'etat change.
+
+========================================= POUR LE NOEUD FINALE (CE QUE NAV2 ET ROS2 ONT BESOINS) =========================================
+
+On a en gros 2 options:
+1- On fait notre propre noeud comme le noeud de départ mais on ajouter:
+
+    Tu gardes ton nœud EXEMPLE_NODE_COMPLET.py qui :
+
+    reçoit /cmd_vel, calcule vitesses roues, émet les consignes vers le PLC via une petite lib/protocole EtherNet/IP (ou autre),
+    lit les retours (ticks/états) du PLC,
+    publie /odom + TF odom→base_link (ou bien publie un /wheel_odom brut et laisse l’EKF publier /odometry/filtered + TF).
+
+
+    C’est la voie la plus rapide pour rouler, et totalement compatible Nav2 (qui exige un message Odometry + TF)
+
+    Résumer de ce qui est rajouter (chat):
+    Résumé (FR) — Pourquoi on doit faire ça et comment on le fait
+    Pourquoi ?
+
+    Le contrôleur local et les costmaps de Nav2 exigent un état local continu (pose + vitesses) ; concrètement : publier /odom et la TF odom → base_link. Sans l’un des deux, Nav2 ne peut pas suivre de trajectoire de façon fiable. [youtube.com], [control.ros.org]
+    Selon REP‑105, odom est un repère local continu (peut dériver), base_link est solidaire du robot, et la correction globale vient de map via AMCL/SLAM qui publie map → odom. Votre chaîne doit donc inclure odom → base_link (par votre nœud ou l’EKF), puis map → odom (par AMCL/SLAM). [youtube.com]
+    Avec un EKF (robot_localization), on fusionne encodeurs + IMU pour obtenir une odométrie plus lisse et robuste et on peut centraliser la publication de odom → base_link dans l’EKF.
+
+    Comment ?
+
+    Lire les encodeurs → obtenir Δticks à chaque période.
+    Publier /odom (pose, twist, covariances réalistes) et diffuser la TF odom → base_link avec le même timestamp. [automaticaddison.com]
+    Avec EKF : publier plutôt un odom brut (p.ex. /wheel_odom) côté moteur, laisser l’EKF produire /odometry/filtered + TF (éviter les doublons TF).
+
+
+2- ros2_control charge des plugins C++ via pluginlib ; on y expose des interfaces de commande/état par joint (ici: roue gauche/droite). Il n’y a pas de SystemInterface Python pur supporté en Jazzy : il faut une lib C++ (même si elle ne fait que relayer vers ton code existant).
+
+    ros2_control charge des plugins C++ via pluginlib ; on y expose des interfaces de commande/état par joint (ici: roue gauche/droite). Il n’y a pas de SystemInterface Python pur supporté en Jazzy : il faut une lib C++ (même si elle ne fait que relayer vers ton code existant).
+
+    Ton plugin C++ serait un shim qui parle EtherNet/IP vers le PLC :
+
+    write() : pousse les consignes roues (rad/s) dans des tags CIP / “assemblies” du PLC (explicite TCP : port 44818, ou implicite UDP cyclique : 2222),
+    read() : lit les compteurs d’encodeurs/vitesses dans d’autres tags/assemblies et met à jour les state interfaces (position rad, vitesse rad/s) pour les contrôleurs (diff_drive_controller, etc.).
+    
+    
+================= SETUPCAN =================
+
+themountain@tmount:~$ sudo ip link set can0 down
+themountain@tmount:~$ sudo ip link set can0 type can bitrate 1000000
+themountain@tmount:~$ sudo ip link set can0 up
+themountain@tmount:~$ candump can0
+
