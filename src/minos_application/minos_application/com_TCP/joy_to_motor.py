@@ -3,6 +3,7 @@ import math
 import struct
 
 import can
+import numpy as np
 import rclpy
 from geometry_msgs.msg import TwistStamped
 from rclpy.node import Node
@@ -12,8 +13,23 @@ distance_entre_roues = 0.4  # m
 rayon_roue = 0.05  # m
 RAD_S_TO_RPM = 60 / (2 * math.pi)
 
-drive_right_id = 0x201
-drive_left_id = 0x301
+DRIVE_RIGHT_ID = 2
+DRIVE_LEFT_ID = 1
+
+
+CHANNEL = "can0"  # adapt to your interface, e.g., "pcan", "socketcan", "ixxat"
+BITRATE = 1_000_000  # AK driver default
+# NODE_ID = 1  # your motor's CAN ID
+CAN_PACKET_SET_RPM = 3  # speed mode selector from the manual
+
+
+def mech_rpm_to_erpm(mech_rpm: float, pole_pairs: int) -> int:
+    """
+    ERPM = mechanical_rpm * pole_pairs
+    Returns an int ERPM suitable for the driver (clamped to [-100000, 100000]).
+    """
+    erpm = int(round(mech_rpm * pole_pairs))
+    return max(-100_000, min(100_000, erpm))
 
 
 class CmdVelTwistStampedSubscriber(Node):
@@ -72,7 +88,7 @@ class CmdVelTwistStampedSubscriber(Node):
             print(f"CAN bus initialization failed: {e}")
 
         # Meme frequence que le serveur publie
-        # self.timer = self.create_timer(0.01, self.read_can_message)
+        self.timer = self.create_timer(0.01, self.read_can_message)
 
     def _callback(self, msg: TwistStamped):
         # If you want to consume the values (e.g., drive robot), do it here.
@@ -101,27 +117,27 @@ class CmdVelTwistStampedSubscriber(Node):
         v_left_rpm = v_left_rads * RAD_S_TO_RPM
         v_right_rpm = v_right_rads * RAD_S_TO_RPM
 
+        v_left_erpm = mech_rpm_to_erpm(mech_rpm=50, pole_pairs=14)
+        # v_right_erpm = mech_rpm_to_erpm(mech_rpm=v_right_rpm, pole_pairs=14)
+
+        # v_left_rpm_int32 = int(np.int32(v_left_rpm))
+        # v_right_rpm_int32 = int(np.int32(v_right_rpm))
+
         # Send CAN messages
-        self.send_can_message(v_left_rpm, drive_left_id)
+        self.send_can_message(v_left_erpm, DRIVE_LEFT_ID)
         # self.send_can_message(v_right_rpm, drive_right_id) # mettre le bus aussi i guess
 
-    def send_can_message(self, whells_rpm: float, drive_id):
+    def send_can_message(self, whells_erpm: int, drive_id):
         if self.bus is None:
             return  # or log once / throttle an error
 
-        float_bytes = struct.pack("<f", whells_rpm)  # little-endian float32
-
-        # TODO:cheker ca
-        payload = bytearray(8)
-        payload[0] = 0x10  # header or message type
-        payload[1] = 0x03  # subcommand / channel / whatever your spec says
-        payload[2:6] = float_bytes  # place the 4-byte float at bytes 2..5
-
-        msg = can.Message(arbitration_id=drive_id, data=payload, is_extended_id=False)
+        arb_id = (CAN_PACKET_SET_RPM << 8) | (drive_id & 0xFF)
+        data = struct.pack(">i", int(whells_erpm))  # big-endian int32
+        msg = can.Message(arbitration_id=arb_id, is_extended_id=True, data=data)
 
         try:
             self.bus.send(msg)
-            print(f"Message sent on {self.bus.channel_info}")
+            print(f"Message erpm sent on {drive_id} with erpm {whells_erpm}")
         except can.CanError as e:
             print(f"Message send failed: {e}")
 
