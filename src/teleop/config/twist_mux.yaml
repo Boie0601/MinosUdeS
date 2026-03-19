@@ -1,17 +1,17 @@
 twist_mux:
   ros__parameters:
-    use_stamped: true
+    use_stamped: True
     topics:
       joystick:
         topic: /cmd_vel_joy
-        timeout: 0.5
+        timeout: 0.2
         priority: 100
       keyboard:
-        topic: /cmd_vel_key
+        topic: /cmd_vel_teleop
         timeout: 0.5
         priority: 90
       navigation:
-        topic: /cmd_vel
+        topic: /cmd_vel_nav
         timeout: 0.5
         priority: 10
       student_code:

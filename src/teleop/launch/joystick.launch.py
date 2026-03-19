@@ -33,16 +33,6 @@ def generate_launch_description():
                          ('/cmd_vel_out','/cmd_vel_joy')]
           )
 
-    twist_mux_params = os.path.join('/home/vboxuser/Minos/src/teleop/config/twist_mux.yaml')
-    twist_mux = Node(
-    	package='twist_mux',
-    	executable='twist_mux',
-    	parameters=[twist_mux_params, {'use_sim_time':True}],
-    	remappings=[
-            ('/cmd_vel', '/demo/cmd_vel'),  # Output to /demo/cmd_vel
-            ('/cmd_vel_joy', '/cmd_vel_joy')  # Subscribe to /cmd_vel_joy
-        ]
-    	)
     
     return LaunchDescription([
         DeclareLaunchArgument(
@@ -51,6 +41,5 @@ def generate_launch_description():
             description='Use sim time if true'),
         joy_node,
         teleop_node,
-        twist_stamper,
-        twist_mux       
+        twist_stamper       
     ])
