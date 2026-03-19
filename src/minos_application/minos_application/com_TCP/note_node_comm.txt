@@ -53,3 +53,12 @@ On a en gros 2 options:
 
     write() : pousse les consignes roues (rad/s) dans des tags CIP / “assemblies” du PLC (explicite TCP : port 44818, ou implicite UDP cyclique : 2222),
     read() : lit les compteurs d’encodeurs/vitesses dans d’autres tags/assemblies et met à jour les state interfaces (position rad, vitesse rad/s) pour les contrôleurs (diff_drive_controller, etc.).
+    
+    
+================= SETUPCAN =================
+
+themountain@tmount:~$ sudo ip link set can0 down
+themountain@tmount:~$ sudo ip link set can0 type can bitrate 1000000
+themountain@tmount:~$ sudo ip link set can0 up
+themountain@tmount:~$ candump can0
+

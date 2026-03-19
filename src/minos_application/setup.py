@@ -15,13 +15,13 @@ setup(
     description="Nav2 sim package with keyboard controller",
     license="Apache-2.0",
     tests_require=["pytest"],
-    # entry_points={
-    #     "console_scripts": [
-    #         "key_controller = minos_application.controller.key_controller:main",
-    #         "first_controller = minos_application.controller.first_controller:main",
-    #         "walls_detector = minos_application.detection.walls_detection:main",
-    #     ],
-    # },
+    entry_points={
+        "console_scripts": [
+            "key_controller = minos_application.controller.key_controller:main",
+            "plc_com = minos_application.com_TCP.plc_com:main",
+            "joy_to_motor = minos_application.com_TCP.joy_to_motor:main",
+        ],
+    },
     data_files=[
         ("share/ament_index/resource_index/packages", [f"resource/{package_name}"]),
         (f"share/{package_name}", ["package.xml"]),
