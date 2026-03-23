@@ -20,6 +20,7 @@ setup(
             "key_controller = minos_application.controller.key_controller:main",
             "plc_com = minos_application.com_TCP.plc_com:main",
             "joy_to_motor = minos_application.com_TCP.joy_to_motor:main",
+            "motor_to_odom = minos_application.topics_publisher.motor_to_odom:main",
         ],
     },
     data_files=[

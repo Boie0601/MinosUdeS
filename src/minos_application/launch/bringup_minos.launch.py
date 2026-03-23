@@ -103,15 +103,27 @@ def generate_launch_description():
         parameters=[{"use_sim_time": False}],
     )
 
+    robot_localization_node = Node(
+        package="robot_localization",
+        executable="ekf_node",
+        name="ekf_filter_node",
+        output="screen",
+        parameters=[
+            os.path.join(pkg_share, "config/ekf.yaml"),
+            {"use_sim_time": False},
+        ],
+    )
+
     return LaunchDescription(
         [
             sim_arg,
             rviz_arg,
             rviz_config_arg,  # NEW
             rsp,
-            control_node,
-            jsb,
-            diff,
+            # control_node,
+            # jsb,
+            # diff,
             rviz2,  # NEW
+            # robot_localization_node,
         ]
     )

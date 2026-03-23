@@ -7,6 +7,7 @@ from geometry_msgs.msg import TransformStamped
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.time import Time
+from sensor_msgs.msg import JointState
 from tf2_ros import TransformBroadcaster
 
 from minos_application.config.constants import (
@@ -26,10 +27,14 @@ class MotorStateToOdom(Node):
 
         # ---- Parameters ----
         self.declare_parameter("odom_frame", "odom")
-        self.declare_parameter("base_frame", "base_link")
+        self.declare_parameter("base_frame", "base_footprint")
 
-        motor_state_topic = "/motor_state"
+        left_motor_state_topic = "/motor_left_state"
+        right_motor_state_topic = "/motor_right_state"
+
         odom_topic = "/odom"
+        joint_topic = "/joint_states"
+
         self.odom_frame = self.get_parameter("odom_frame").value
         self.base_frame = self.get_parameter("base_frame").value
 
@@ -46,26 +51,42 @@ class MotorStateToOdom(Node):
 
         self.last_time = self.get_clock().now()
 
+        # ---- Joint State ----
+        self.motor_position_is_motor_side = True
+        self.left_wheel_joint_name = "roue_1_joint"
+        self.right_wheel_joint_name = "roue_2_joint"
+
+        self.left_joint_sign = 1.0
+        self.right_joint_sign = 1.0
+
+        self.left_joint_pos = 0.0
+        self.right_joint_pos = 0.0
         # ---- ROS interfaces ----
         self.sub = self.create_subscription(
-            MotorState, motor_state_topic, self.motor_state_callback, 20
+            MotorState, left_motor_state_topic, self.left_motor_state_callback, 20
+        )
+
+        self.sub = self.create_subscription(
+            MotorState, right_motor_state_topic, self.right_motor_state_callback, 20
         )
 
         self.odom_pub = self.create_publisher(Odometry, odom_topic, 20)
         self.tf_broadcaster = TransformBroadcaster(self)
 
+        self.joint_state_pub = self.create_publisher(JointState, joint_topic, 20)
+
         self.timer = self.create_timer(1.0 / publish_rate_hz, self.publish_odom)
 
         self.get_logger().info(
-            f"Publishing odom from {motor_state_topic} -> {odom_topic}, "
+            f"Publishing odom from {left_motor_state_topic} + {right_motor_state_topic} -> {odom_topic}, "
             f"left_id=0x{LEFT_CAN_ID:X}, right_id=0x{RIGHT_CAN_ID:X}"
         )
 
-    def motor_state_callback(self, msg: MotorState):
-        if msg.can_id == LEFT_CAN_ID:
-            self.left_state = msg
-        elif msg.can_id == RIGHT_CAN_ID:
-            self.right_state = msg
+    def left_motor_state_callback(self, msg: MotorState):
+        self.left_state = msg
+
+    def right_motor_state_callback(self, msg: MotorState):
+        self.right_state = msg
 
     def erpm_to_wheel_linear_speed(self, spd_erpm: float) -> float:
         """
@@ -80,6 +101,40 @@ class MotorStateToOdom(Node):
         msg_time = Time.from_msg(msg.stamp)
         age = (self.get_clock().now() - msg_time).nanoseconds * 1e-9
         return age <= self.stale_timeout_sec
+
+    def erpm_to_wheel_angular_speed(self, spd_erpm: float) -> float:
+        """
+        Convert electrical RPM -> wheel angular speed (rad/s).
+        """
+        rpm_mech = spd_erpm / POLE_PAIRS / GEAR_RATIO
+        omega = rpm_mech * 2.0 * math.pi / 60.0
+        return omega
+
+    def publish_joint_states(self, now, dt: float):
+        if self.left_state is None or self.right_state is None:
+            return
+
+        # Wheel angular velocities in rad/s
+        left_vel = self.erpm_to_wheel_angular_speed(self.left_state.spd_erpm)
+        right_vel = self.erpm_to_wheel_angular_speed(self.right_state.spd_erpm)
+
+        self.left_joint_pos += left_vel * dt
+        self.right_joint_pos += right_vel * dt
+
+        js = JointState()
+        js.header.stamp = now.to_msg()
+        js.name = [self.left_wheel_joint_name, self.right_wheel_joint_name]
+        js.position = [
+            self.left_joint_sign * self.left_joint_pos,
+            self.right_joint_sign * self.right_joint_pos,
+        ]
+        js.velocity = [
+            self.left_joint_sign * left_vel,
+            self.right_joint_sign * right_vel,
+        ]
+        js.effort = []
+
+        self.joint_state_pub.publish(js)
 
     def publish_odom(self):
         now = self.get_clock().now()
@@ -104,6 +159,9 @@ class MotorStateToOdom(Node):
         # Convert each wheel speed from eRPM to linear velocity
         v_left = self.erpm_to_wheel_linear_speed(self.left_state.spd_erpm)
         v_right = self.erpm_to_wheel_linear_speed(self.right_state.spd_erpm)
+
+        # Publish joint states for RViz / robot_state_publisher
+        self.publish_joint_states(now, dt)
 
         # Differential-drive kinematics
         v = 0.5 * (v_left + v_right)
@@ -135,16 +193,32 @@ class MotorStateToOdom(Node):
         odom.twist.twist.linear.y = 0.0
         odom.twist.twist.angular.z = w
 
+        # Pour ajuster: That is the right mental model: measure the typical error, then square it.
         # Very basic covariance placeholders (tune later!)
-        odom.pose.covariance[0] = 0.05  # x
-        odom.pose.covariance[7] = 0.05  # y
-        odom.pose.covariance[35] = 0.1  # yaw
 
-        odom.twist.covariance[0] = 0.1  # vx
-        odom.twist.covariance[35] = 0.2  # wz
+        BIG = 1e3
+
+        # Pose covariance (x, y, z, roll, pitch, yaw)
+        odom.pose.covariance = [0.0] * 36
+        odom.pose.covariance[0] = 0.03**2  # x
+        odom.pose.covariance[7] = 0.03**2  # y
+        odom.pose.covariance[14] = BIG  # z (unmeasured)
+        odom.pose.covariance[21] = BIG  # roll (unmeasured)
+        odom.pose.covariance[28] = BIG  # pitch (unmeasured)
+        odom.pose.covariance[35] = (5.0 * math.pi / 180.0) ** 2  # yaw
+
+        # Twist covariance (vx, vy, vz, vroll, vpitch, vyaw)
+        odom.twist.covariance = [0.0] * 36
+        odom.twist.covariance[0] = 0.02**2  # vx
+        odom.twist.covariance[7] = 0.01**2  # vy = 0 constraint for diff-drive
+        odom.twist.covariance[14] = BIG  # vz (unmeasured)
+        odom.twist.covariance[21] = BIG  # vroll (unmeasured)
+        odom.twist.covariance[28] = BIG  # vpitch (unmeasured)
+        odom.twist.covariance[35] = (2.0 * math.pi / 180.0) ** 2  # wz
 
         self.odom_pub.publish(odom)
 
+        # NE PAS LE FAIRE SI ON UTILISE EKF
         # ---- Publish TF odom -> base_link ----
         tf_msg = TransformStamped()
         tf_msg.header.stamp = odom.header.stamp

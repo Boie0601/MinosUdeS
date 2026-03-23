@@ -92,7 +92,13 @@ class CmdVelTwistStampedSubscriber(Node):
 
         self.left_motor_state: Optional[MotorStateData] = None
         self.right_motor_state: Optional[MotorStateData] = None
-        self.motor_state_pub = self.create_publisher(MotorStateMsg, "/motor_state", 20)
+
+        self.motor_left_state_pub = self.create_publisher(
+            MotorStateMsg, "/motor_left_state", 20
+        )
+        self.motor_right_state_pub = self.create_publisher(
+            MotorStateMsg, "/motor_right_state", 20
+        )
 
         self.bus = None
         try:
@@ -141,7 +147,7 @@ class CmdVelTwistStampedSubscriber(Node):
         # self.send_can_message(v_left_erpm, DRIVE_LEFT_ID)
         # self.send_can_message(v_right_rpm, drive_right_id) # mettre le bus aussi i guess
 
-    def publish_motor_state(self, can_id: int, state: MotorStateData):
+    def publish_motor_state(self, can_id: int, state: MotorStateData, motor_state_pub):
         msg = MotorStateMsg()
         msg.stamp = state["stamp"].to_msg()
         msg.can_id = can_id
@@ -151,7 +157,8 @@ class CmdVelTwistStampedSubscriber(Node):
         msg.cur_a = float(state["cur_a"])
         msg.temp_c = int(state["temp_c"])
         msg.err = int(state["err"])
-        self.motor_state_pub.publish(msg)
+
+        motor_state_pub.publish(msg)
 
     def send_can_message(self):
         if self.bus is None:
@@ -177,11 +184,13 @@ class CmdVelTwistStampedSubscriber(Node):
         except can.CanError as e:
             print(f"Message send failed: {e}")
 
-        # try:
-        #     self.bus.send(msg_right)
-        #     print(f"Message erpm sent on {DRIVE_RIGHT_ID} with erpm {self.v_right_erpm}")
-        # except can.CanError as e:
-        #     print(f"Message send failed: {e}")
+        try:
+            self.bus.send(msg_right)
+            print(
+                f"Message erpm sent on {DRIVE_RIGHT_ID} with erpm {self.v_right_erpm}"
+            )
+        except can.CanError as e:
+            print(f"Message send failed: {e}")
 
     def read_can_message(self):
         if self.bus is None:
@@ -225,10 +234,14 @@ class CmdVelTwistStampedSubscriber(Node):
 
             if message.arbitration_id == DRIVE_BASE_ID + DRIVE_LEFT_ID:
                 self.left_motor_state = state
-                self.publish_motor_state(message.arbitration_id, state)
+                self.publish_motor_state(
+                    message.arbitration_id, state, self.motor_left_state_pub
+                )
             elif message.arbitration_id == DRIVE_BASE_ID + DRIVE_RIGHT_ID:
                 self.right_motor_state = state
-                self.publish_motor_state(message.arbitration_id, state)
+                self.publish_motor_state(
+                    message.arbitration_id, state, self.motor_right_state_pub
+                )
 
             self.get_logger().info(
                 f"CAN 0x{message.arbitration_id:X} pos={pos_deg:.1f}° ({pos_rad:.3f} rad) "
