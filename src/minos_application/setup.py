@@ -14,16 +14,16 @@ setup(
     author="Simon Lamontagne",
     description="Nav2 sim package with keyboard controller",
     license="Apache-2.0",
-    tests_require=["pytest"],
-     entry_points={
+    entry_points={
         "console_scripts": [
-            "state_machine = minos_application.stateMach:main",
-            "commander = minos_application.commander:main",
-            "key_controller = minos_application.controller.key_controller:main",
+            # format: "nom_commande = dossier_principal.sous_dossier.fichier:main"
+            "state_machine = minos_application.stateMach.stateMach:main",
             "plc_com = minos_application.com_TCP.plc_com:main",
-            "joy_to_motor = minos_application.com_TCP.joy_to_motor:main",
+            "commander = minos_application.stateMach.commander:main", 
+            "key_controller = minos_application.controller.key_controller:main",
         ],
     },
+
     data_files=[
         ("share/ament_index/resource_index/packages", [f"resource/{package_name}"]),
         (f"share/{package_name}", ["package.xml"]),

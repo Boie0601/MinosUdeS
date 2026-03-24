@@ -5,39 +5,43 @@ import time
 HOST = "127.0.0.1"
 PORT = 65432
 
-def start_server():
-    # Création de la socket avec option de réutilisation du port
+def start_mock_plc():
+    # Configuration de la socket serveur
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     server.bind((HOST, PORT))
     server.listen(1)
-    print(f"[*] Serveur PLC simulé sur {HOST}:{PORT}")
+    print(f"[*] Simulateur PLC prêt sur {HOST}:{PORT}")
 
     while True:
         print("[*] En attente de connexion du nœud ROS...")
         conn, addr = server.accept()
-        print(f"[+] Connecté par {addr}")
+        print(f"[+] Connecté à : {addr}")
         
+        # On rend la lecture non-bloquante pour ne pas figer le simulateur
+        conn.setblocking(False)
+
         try:
             while True:
-                # 1. ENVOI AU NŒUD ROS (3 floats : V_L, V_R, Emergency)
-                # Change 0.0 en 1.0 ici pour tester l'urgence
-                v_l, v_r, emergency = 5, 3, 1.0 
-                payload_send = struct.pack("<fff", v_l, v_r, emergency)
-                conn.sendall(payload_send)
+                # --- 1. ENVOI VERS ROS (Simule le retour capteur du PLC) ---
+                # Format: Left_RPM (float), Right_RPM (float), Emergency (float)
+                v_l_out, v_r_out, emergency = 432325, 523453, 1.0
+                payload_to_ros = struct.pack("<fff", v_l_out, v_r_out, emergency)
+                conn.sendall(payload_to_ros)
 
-                # 2. RÉCEPTION DU NŒUD ROS (Ton code envoie 2 floats : V_L, V_R)
-                # On utilise un timeout court pour ne pas bloquer si ROS n'envoie rien
-                conn.settimeout(0.1)
+                # --- 2. LECTURE DEPUIS ROS (Lit les commandes envoyées par ROS) ---
                 try:
-                    data_recv = conn.recv(8)
-                    if data_recv:
-                        v_in_l, v_in_r = struct.unpack("<ff", data_recv)
-                        print(f"   -> Reçu de ROS: L={v_in_l:.2f} R={v_in_r:.2f} | Envoyé: Emer={emergency}")
-                except socket.timeout:
-                    pass # C'est normal si ROS n'envoie rien à cet instant
+                    # Votre code ROS envoie 8 octets (2 floats : v_left, v_right)
+                    data_from_ros = conn.recv(8)
+                    if data_from_ros:
+                        v_l_in, v_r_in = struct.unpack("<ff", data_from_ros)
+                        print(f"   [REÇU de ROS] Roue G: {v_l_in:.2f} RPM | Roue D: {v_r_in:.2f} RPM")
+                except (BlockingIOError, socket.timeout):
+                    # Pas de données reçues à cet instant, on continue
+                    print(f"Rien recu")
+                    pass
 
-                time.sleep(0.1) # Fréquence 10Hz
+                time.sleep(0.1) # Fréquence de 10Hz
                 
         except (ConnectionResetError, BrokenPipeError):
             print("[-] Le nœud ROS s'est déconnecté.")
@@ -45,5 +49,5 @@ def start_server():
             conn.close()
 
 if __name__ == "__main__":
-    start_server()
+    start_mock_plc()
 

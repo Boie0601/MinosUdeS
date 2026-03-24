@@ -66,6 +66,14 @@ class PlcCommunication(Node):
         self.sub = self.create_subscription(
             TwistStamped, topic, self.twist_callback, qos
         )
+        """# Dans le __init__, remplace les ~20 lignes de paramètres par :
+        topic = 'cmd_vel'
+        self.sub = self.create_subscription(
+            TwistStamped, 
+            'cmd_vel', 
+            self.twist_callback, 
+            10) # 10 est la profondeur de la file d'attente (depth)"""
+
 
         self.get_logger().info(
             f"Subscribed to {topic} (geometry_msgs/TwistStamped) | "
@@ -79,6 +87,7 @@ class PlcCommunication(Node):
         # Connection
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.connect((HOST, PORT))
+        self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.sock.setblocking(False)
 
         self.rx_buffer = bytearray()
@@ -118,7 +127,6 @@ class PlcCommunication(Node):
         # RPM
         v_left_rpm = v_left_rads * RAD_S_TO_RPM
         v_right_rpm = v_right_rads * RAD_S_TO_RPM
-
         self.send_and_receive(self.sock, v_left_rpm, v_right_rpm)
 
     def send_and_receive(self, sock, v_left: float, v_right: float) -> None:
@@ -154,7 +162,7 @@ class PlcCommunication(Node):
             # --- PUBLICATION DE L'ÉTAT D'URGENCE ---
             msg_stop = Bool()
             # On considère une urgence si la valeur est > 0.5 (ex: 1.0)
-            msg_stop.data = True if emergency_val > 0.5 else False
+            msg_stop.data = True if emergency_val == 1 else False
             self.pub_emergency.publish(msg_stop)
 
             if msg_stop.data:

@@ -20,6 +20,8 @@ class RobotStateMachine(Node): # Hérite de Node
         
         # Publisher pour informer les autres nœuds de l'état actuel
         self.publisher_ = self.create_publisher(String, 'robot_state', 10)
+        # Nouveau publisher pour renvoyer la vitesse traitée
+        self.cmd_vel_publisher = self.create_publisher(TwistStamped, 'cmd_vel', 10)
         
         # Timer pour publier l'état toutes les secondes
         self.timer = self.create_timer(1.0, self.publish_current_state)
@@ -83,15 +85,30 @@ class RobotStateMachine(Node): # Hérite de Node
                 self.Fin_Urgence()    
 
     def twist_callback(self, msg):
-        # On extrait la vitesse linéaire (x) et angulaire (z)
-        lin_x = msg.twist.linear.x
-        ang_z = msg.twist.angular.z
-        
-        # Affichage dans le logger (limité à une fois toutes les 0.5 secondes)
-        self.get_logger().info(
-            f" FEEDBACK PLC -> Lin: {lin_x:.2f} m/s | Ang: {ang_z:.2f} rad/s",
-            throttle_duration_sec=0.5 
-    )
+        if self.current_state == self.ARRET_URGENCE:
+            self.get_logger().error(
+                f" Commande de vitesse non envoyé, état d'urgence active")
+            
+        else:
+            # 1. Extraction des données
+            lin_x = msg.twist.linear.x
+            ang_z = msg.twist.angular.z
+            
+            # 2. Affichage log (limité à 0.5s)
+            self.get_logger().info(
+                f" FEEDBACK123123 PLC -> Lin: {lin_x:.2f} m/s | Ang: {ang_z:.2f} rad/s")
+
+            # 3. RENVOI (PUBLISH) sur le nouveau topic
+            # On peut renvoyer le même message ou en créer un nouveau
+            new_msg = TwistStamped()
+            new_msg.header.stamp = self.get_clock().now().to_msg()
+            new_msg.header.frame_id = "base_link"
+            new_msg.twist.linear.x = lin_x
+            new_msg.twist.angular.z = ang_z
+            
+            self.cmd_vel_publisher.publish(new_msg)
+            self.get_logger().info(
+                f" Envoi -> Lin: {new_msg.twist.linear.x:.2f} m/s | Ang: {new_msg.twist.angular.z:.2f} rad/s")
 
 
     def publish_current_state(self):
