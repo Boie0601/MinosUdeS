@@ -21,6 +21,8 @@ setup(
     entry_points={
         'console_scripts': [
             'explorer = custom_explorer.explorer:main',
+            'explorer_zigzag = custom_explorer.explorer_zigzag:main',
+            'explorer_coverage = custom_explorer.explorer_coverage:main',
         ],
     },
 )
