@@ -4,6 +4,7 @@ import sys
 import termios
 import tty
 from typing import Optional
+from std_msgs.msg import String
 
 import rclpy  # pyright: ignore[reportMissingImports]
 from geometry_msgs.msg import (  # pyright: ignore[reportMissingImports]
@@ -29,6 +30,15 @@ class KeyController(Node):
         self.command_message = Twist()
         self.create_timer(0.1, self.publish_command)
 
+        # Nouvel abonnement pour l'urgence venant du PLC
+        self.subscription_robot_state = self.create_subscription(
+            String,
+            'robot_state',
+            self.robot_state_callback,
+            10)
+        
+        self.robot_state = ""
+
         # Prepare terminal in raw mode (no Enter needed)
         try:
             self.settings = termios.tcgetattr(sys.stdin)
@@ -44,6 +54,10 @@ class KeyController(Node):
         self.get_logger().info(
             "W: Forward, S: Backward, A: Turn Left, D: Turn Right, SPACE: Stop"
         )
+    
+    def robot_state_callback(self, msg):
+        self.robot_state = msg.data    
+        #print(f"{self.robot_state}")
 
     def clip_speed(self, cmd: Twist) -> Twist:
         cmd.linear.x = min(max(cmd.linear.x, -self.linear_speed), self.linear_speed)
@@ -51,39 +65,51 @@ class KeyController(Node):
         return cmd
 
     def publish_command(self):
-        last_key_pressed = ""
-        if select.select([sys.stdin], [], [], 0)[0]:
-            key = sys.stdin.read(1)
-            last_key_pressed = key
-            if key == "\x03":  # Ctrl+C
-                rclpy.shutdown()
-                return
+        if self.robot_state == "Arret_Urgence":
+            # 1. On vide la commande stockée pour repartir de zéro
+            self.command_message.linear.x = 0.0
+            self.command_message.angular.z = 0.0
+            
+            # 2. On vide le tampon du clavier pour ignorer les touches 
+            # pressées pendant l'urgence
+            while select.select([sys.stdin], [], [], 0)[0]:
+                sys.stdin.read(1)
+            print(f"Can't publish speed commands, emergency stop active mod done")
+            return
+        else:
+            last_key_pressed = ""
+            if select.select([sys.stdin], [], [], 0)[0]:
+                key = sys.stdin.read(1)
+                last_key_pressed = key
+                if key == "\x03":  # Ctrl+C
+                    rclpy.shutdown()
+                    return
 
-            cmd = self.command_message
-            if last_key_pressed == "w":
-                cmd.linear.x += self.linear_speed
-            elif last_key_pressed == "s":
-                cmd.linear.x -= self.linear_speed
-            elif last_key_pressed == "a":
-                cmd.angular.z += self.angular_speed
-            elif last_key_pressed == "d":
-                cmd.angular.z -= self.angular_speed
-            elif last_key_pressed == " ":
-                cmd.linear.x = 0.0
-                cmd.angular.z = 0.0
-            else:
-                cmd.linear.x = 0.0
-                cmd.angular.z = 0.0
+                cmd = self.command_message
+                if last_key_pressed == "w":
+                    cmd.linear.x += self.linear_speed
+                elif last_key_pressed == "s":
+                    cmd.linear.x -= self.linear_speed
+                elif last_key_pressed == "a":
+                    cmd.angular.z += self.angular_speed
+                elif last_key_pressed == "d":
+                    cmd.angular.z -= self.angular_speed
+                elif last_key_pressed == " ":
+                    cmd.linear.x = 0.0
+                    cmd.angular.z = 0.0
+                else:
+                    cmd.linear.x = 0.0
+                    cmd.angular.z = 0.0
 
-            cmd = self.clip_speed(cmd)
+                cmd = self.clip_speed(cmd)
 
-            # Wrap into TwistStamped and publish
-            ts = TwistStamped()
-            ts.header.stamp = self.get_clock().now().to_msg()
-            ts.header.frame_id = "base_link"  # set to your control frame if different
-            ts.twist = cmd
-            self.publisher.publish(ts)
-            self.get_logger().info(f"Touche : {last_key_pressed}")
+                # Wrap into TwistStamped and publish
+                ts = TwistStamped()
+                ts.header.stamp = self.get_clock().now().to_msg()
+                ts.header.frame_id = "base_link"  # set to your control frame if different
+                ts.twist = cmd
+                self.publisher.publish(ts)
+                self.get_logger().info(f"Touche : {last_key_pressed}")
 
     def destroy_node(self):
         try:

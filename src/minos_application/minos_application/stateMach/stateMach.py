@@ -21,7 +21,7 @@ class RobotStateMachine(Node): # Hérite de Node
         # Publisher pour informer les autres nœuds de l'état actuel
         self.publisher_ = self.create_publisher(String, 'robot_state', 10)
         # Nouveau publisher pour renvoyer la vitesse traitée
-        self.cmd_vel_publisher = self.create_publisher(TwistStamped, 'cmd_vel', 10)
+        self.cmd_vel_publisher = self.create_publisher(TwistStamped, 'cmd_vel_state_mach', 10)
         
         # Timer pour publier l'état toutes les secondes
         self.timer = self.create_timer(1.0, self.publish_current_state)
@@ -40,9 +40,14 @@ class RobotStateMachine(Node): # Hérite de Node
             10)
         
         # Nouvel abonnement pour l'urgence venant du PLC
-        self.subscription_twist = self.create_subscription(
+        """self.subscription_twist = self.create_subscription(
             TwistStamped,
             'cmd_vel_fb',
+            self.twist_callback,
+            10)"""
+        self.subscription_twist = self.create_subscription(
+            TwistStamped,
+            '/cmd_vel',
             self.twist_callback,
             10)
         
@@ -78,11 +83,13 @@ class RobotStateMachine(Node): # Hérite de Node
             self.get_logger().warn(f"Commande inconnue : {command}")
 
     def emergency_callback(self, msg):
-        if msg.data:
+        if msg.data == True:
             self.Urgence()
+            print(f"robot state{msg.data}")
         else:
             if self.current_state == self.ARRET_URGENCE:
                 self.Fin_Urgence()    
+                print(f"robot state{msg.data}")
 
     def twist_callback(self, msg):
         if self.current_state == self.ARRET_URGENCE:
@@ -93,10 +100,6 @@ class RobotStateMachine(Node): # Hérite de Node
             # 1. Extraction des données
             lin_x = msg.twist.linear.x
             ang_z = msg.twist.angular.z
-            
-            # 2. Affichage log (limité à 0.5s)
-            self.get_logger().info(
-                f" FEEDBACK123123 PLC -> Lin: {lin_x:.2f} m/s | Ang: {ang_z:.2f} rad/s")
 
             # 3. RENVOI (PUBLISH) sur le nouveau topic
             # On peut renvoyer le même message ou en créer un nouveau

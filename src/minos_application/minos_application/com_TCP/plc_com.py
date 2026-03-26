@@ -28,7 +28,7 @@ class PlcCommunication(Node):
         super().__init__("cmd_vel_twiststamped_subscriber")
 
         # -------- Parameters --------
-        self.declare_parameter("topic", "/cmd_vel")
+        self.declare_parameter("topic", "/cmd_vel_state_mach")
         self.declare_parameter("reliability", "reliable")  # or "best_effort"
         self.declare_parameter("depth", 10)
         self.declare_parameter("log_throttle_sec", 0.2)  # log at most every N seconds
@@ -109,11 +109,11 @@ class PlcCommunication(Node):
         stamp = msg.header.stamp
         frame = msg.header.frame_id
 
-        self.get_logger().info(
-            f"[{stamp.sec}.{stamp.nanosec:09d}] frame='{frame}' "
-            f"lin(x,y,z)=({lin.x:.3f}, {lin.y:.3f}, {lin.z:.3f}) "
-            f"ang(x,y,z)=({ang.x:.3f}, {ang.y:.3f}, {ang.z:.3f})"
-        )
+        #self.get_logger().info(
+        #    f"[{stamp.sec}.{stamp.nanosec:09d}] frame='{frame}' "
+        #    f"lin(x,y,z)=({lin.x:.3f}, {lin.y:.3f}, {lin.z:.3f}) "
+        #    f"ang(x,y,z)=({ang.x:.3f}, {ang.y:.3f}, {ang.z:.3f})"
+        #)
 
         # Speed of each wheel
         # m/s
@@ -128,6 +128,10 @@ class PlcCommunication(Node):
         v_left_rpm = v_left_rads * RAD_S_TO_RPM
         v_right_rpm = v_right_rads * RAD_S_TO_RPM
         self.send_and_receive(self.sock, v_left_rpm, v_right_rpm)
+
+        self.get_logger().info(
+            f"Envoie vers plc = Roue G=({v_left_rpm}) Roue D=({v_right_rpm})"
+        )
 
     def send_and_receive(self, sock, v_left: float, v_right: float) -> None:
         payload = struct.pack("<ff", v_left, v_right)
@@ -183,10 +187,10 @@ class PlcCommunication(Node):
             self.pub_twist.publish(twist_msg)
             
             # --- AJOUT POUR LE LOG ---
-            self.get_logger().info(
-                f"PUBLISH Feedback -> Lin: {twist_msg.twist.linear.x:.2f} m/s, "
-                f"Ang: {twist_msg.twist.angular.z:.2f} rad/s"
-            )
+            #self.get_logger().info(
+            #    f"PUBLISH Feedback -> Lin: {twist_msg.twist.linear.x:.2f} m/s, "
+            #    f"Ang: {twist_msg.twist.angular.z:.2f} rad/s"
+            #)
 
 
 

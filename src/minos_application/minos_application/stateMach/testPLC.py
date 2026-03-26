@@ -25,7 +25,7 @@ def start_mock_plc():
             while True:
                 # --- 1. ENVOI VERS ROS (Simule le retour capteur du PLC) ---
                 # Format: Left_RPM (float), Right_RPM (float), Emergency (float)
-                v_l_out, v_r_out, emergency = 432325, 523453, 1.0
+                v_l_out, v_r_out, emergency = 0, 0, 0
                 payload_to_ros = struct.pack("<fff", v_l_out, v_r_out, emergency)
                 conn.sendall(payload_to_ros)
 
@@ -38,7 +38,7 @@ def start_mock_plc():
                         print(f"   [REÇU de ROS] Roue G: {v_l_in:.2f} RPM | Roue D: {v_r_in:.2f} RPM")
                 except (BlockingIOError, socket.timeout):
                     # Pas de données reçues à cet instant, on continue
-                    print(f"Rien recu")
+                    #print(f"Rien recu")
                     pass
 
                 time.sleep(0.1) # Fréquence de 10Hz
