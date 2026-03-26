@@ -8,6 +8,7 @@
 
   <buildtool_depend>ament_python</buildtool_depend>
 
+  <exec_depend>minos_interfaces</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>controller_manager</exec_depend>
   <exec_depend>joint_state_broadcaster</exec_depend>

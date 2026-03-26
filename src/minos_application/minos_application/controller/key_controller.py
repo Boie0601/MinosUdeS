@@ -13,6 +13,10 @@ from geometry_msgs.msg import (  # pyright: ignore[reportMissingImports]
 )
 from rclpy.node import Node  # pyright: ignore[reportMissingImports]
 
+LINEAR_SPEED = 1.0  # m/s
+# À CONFIRMER ON VEUT QUOI
+ANGULAR_SPEED = 0.3  # rad/s
+
 
 class KeyController(Node):
     node_instance: Optional["KeyController"] = None
@@ -23,9 +27,6 @@ class KeyController(Node):
 
         # Publish TwistStamped as the tutorial's bridge expects
         self.publisher = self.create_publisher(TwistStamped, "/cmd_vel", 1)
-
-        self.linear_speed = 0.2  # m/s
-        self.angular_speed = 0.3  # rad/s
 
         self.command_message = Twist()
         self.create_timer(0.1, self.publish_command)
@@ -60,8 +61,8 @@ class KeyController(Node):
         #print(f"{self.robot_state}")
 
     def clip_speed(self, cmd: Twist) -> Twist:
-        cmd.linear.x = min(max(cmd.linear.x, -self.linear_speed), self.linear_speed)
-        cmd.angular.z = min(max(cmd.angular.z, -self.angular_speed), self.angular_speed)
+        cmd.linear.x = min(max(cmd.linear.x, -LINEAR_SPEED), LINEAR_SPEED)
+        cmd.angular.z = min(max(cmd.angular.z, -ANGULAR_SPEED), ANGULAR_SPEED)
         return cmd
 
     def publish_command(self):
@@ -85,21 +86,21 @@ class KeyController(Node):
                     rclpy.shutdown()
                     return
 
-                cmd = self.command_message
-                if last_key_pressed == "w":
-                    cmd.linear.x += self.linear_speed
-                elif last_key_pressed == "s":
-                    cmd.linear.x -= self.linear_speed
-                elif last_key_pressed == "a":
-                    cmd.angular.z += self.angular_speed
-                elif last_key_pressed == "d":
-                    cmd.angular.z -= self.angular_speed
-                elif last_key_pressed == " ":
-                    cmd.linear.x = 0.0
-                    cmd.angular.z = 0.0
-                else:
-                    cmd.linear.x = 0.0
-                    cmd.angular.z = 0.0
+            cmd = self.command_message
+            if last_key_pressed == "w":
+                cmd.linear.x += LINEAR_SPEED
+            elif last_key_pressed == "s":
+                cmd.linear.x -= LINEAR_SPEED
+            elif last_key_pressed == "a":
+                cmd.angular.z += ANGULAR_SPEED
+            elif last_key_pressed == "d":
+                cmd.angular.z -= ANGULAR_SPEED
+            elif last_key_pressed == " ":
+                cmd.linear.x = 0.0
+                cmd.angular.z = 0.0
+            else:
+                cmd.linear.x = 0.0
+                cmd.angular.z = 0.0
 
                 cmd = self.clip_speed(cmd)
 

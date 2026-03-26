@@ -51,3 +51,9 @@ ros2 launch minos_application bringup_minos_SIMUL.launch.py world:="-r ~/Minos/s
 
 Vrai_robot:
 ros2 launch minos_application bringup_minos.launch.py rviz:=true
+
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++CAN+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+themountain@tmount:~$ sudo ip link set can0 type can bitrate 1000000
+themountain@tmount:~$ sudo ip link set can0 up
+themountain@tmount:~$
