@@ -77,6 +77,7 @@ class KeyController(Node):
                 sys.stdin.read(1)
             print(f"Can't publish speed commands, emergency stop active mod done")
             return
+        
         else:
             last_key_pressed = ""
             if select.select([sys.stdin], [], [], 0)[0]:
@@ -99,18 +100,17 @@ class KeyController(Node):
                 cmd.linear.x = 0.0
                 cmd.angular.z = 0.0
             else:
-                cmd.linear.x = 0.0
-                cmd.angular.z = 0.0
+                return
 
-                cmd = self.clip_speed(cmd)
+            cmd = self.clip_speed(cmd)
 
-                # Wrap into TwistStamped and publish
-                ts = TwistStamped()
-                ts.header.stamp = self.get_clock().now().to_msg()
-                ts.header.frame_id = "base_link"  # set to your control frame if different
-                ts.twist = cmd
-                self.publisher.publish(ts)
-                self.get_logger().info(f"Touche : {last_key_pressed}")
+            # Wrap into TwistStamped and publish
+            ts = TwistStamped()
+            ts.header.stamp = self.get_clock().now().to_msg()
+            ts.header.frame_id = "base_link"  # set to your control frame if different
+            ts.twist = cmd
+            self.publisher.publish(ts)
+            self.get_logger().info(f"Touche : {last_key_pressed}")
 
     def destroy_node(self):
         try:

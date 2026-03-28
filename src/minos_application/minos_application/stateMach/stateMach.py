@@ -3,6 +3,8 @@ from rclpy.node import Node
 from std_msgs.msg import String
 from std_msgs.msg import Bool
 from geometry_msgs.msg import TwistStamped
+from sensor_msgs.msg import Joy
+
 
 class RobotStateMachine(Node): # Hérite de Node
     # Constantes d'état
@@ -22,9 +24,14 @@ class RobotStateMachine(Node): # Hérite de Node
         self.publisher_ = self.create_publisher(String, 'robot_state', 10)
         # Nouveau publisher pour renvoyer la vitesse traitée
         self.cmd_vel_publisher = self.create_publisher(TwistStamped, 'cmd_vel_state_mach', 10)
+
+        self.lock_manual_pub = self.create_publisher(Bool, '/emergency_stop', 10)
         
         # Timer pour publier l'état toutes les secondes
         self.timer = self.create_timer(1.0, self.publish_current_state)
+
+        # Stocke l'état des boutons du message précédent (ex: 10 boutons par défaut)
+        self.last_buttons_state = [0] * 20 
 
         self.subscription_cmd = self.create_subscription(
             String,
@@ -49,6 +56,12 @@ class RobotStateMachine(Node): # Hérite de Node
             TwistStamped,
             '/cmd_vel',
             self.twist_callback,
+            10)
+        
+        self.subscription_joy = self.create_subscription(
+            Joy,
+            '/joy',
+            self.joy_callback,
             10)
         
         self.get_logger().info("Machine d'État en attente de commandes sur /robot_command...")
@@ -112,6 +125,39 @@ class RobotStateMachine(Node): # Hérite de Node
             self.cmd_vel_publisher.publish(new_msg)
             self.get_logger().info(
                 f" Envoi -> Lin: {new_msg.twist.linear.x:.2f} m/s | Ang: {new_msg.twist.angular.z:.2f} rad/s")
+            
+    def joy_callback(self, msg):
+        # On s'assure que la liste est assez grande pour éviter les erreurs d'index
+        if len(self.last_buttons_state) < len(msg.buttons):
+            self.last_buttons_state = [0] * len(msg.buttons)
+
+        # Détection du Bouton A (Index 0)
+        if msg.buttons[0] == 1 and self.last_buttons_state[0] == 0:
+            self.get_logger().info("Bouton A pressé (Front montant) !")
+            self.Auto()
+
+        # Détection du Bouton B (Index 1)
+        if msg.buttons[1] == 1 and self.last_buttons_state[1] == 0:
+            self.get_logger().info("Bouton B pressé (Front montant) !")
+            self.Joy()
+
+        # Détection du Bouton X (Index 2)
+        if msg.buttons[2] == 1 and self.last_buttons_state[2] == 0:
+            self.get_logger().info("Bouton X pressé (Front montant) !")
+            self.Follower()
+
+        # Détection du Bouton X (Index 2)
+        if msg.buttons[3] == 1 and self.last_buttons_state[3] == 0:
+            self.get_logger().info("Bouton Y pressé (Front montant) !")
+            self.Urgence()
+
+        # Détection du Bouton X (Index 2)
+        if msg.buttons[5] == 1 and self.last_buttons_state[5] == 0:
+            self.get_logger().info("Bouton RB pressé (Front montant) !")
+            self.Fin_Urgence()
+
+        # TRÈS IMPORTANT : Mettre à jour l'état précédent pour le prochain message
+        self.last_buttons_state = list(msg.buttons)
 
 
     def publish_current_state(self):
@@ -138,67 +184,75 @@ class RobotStateMachine(Node): # Hérite de Node
 
     # --- Transitions (Tes méthodes existantes) ---
     def Auto(self):
-        if self.current_state == self.START:
+        if self.current_state == self.START or self.current_state == self.SUIVEUR or self.current_state == self.MANUEL:
             self._transition(self.AUTONOME)
+        elif self.current_state == self.AUTONOME: 
+            self.get_logger().info(f"Déjà à l'état {self.current_state}")
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> AUTONOME")
 
     def Joy(self):
-        if self.current_state == self.START:
-            self._transition(self.ATTENTE_COMMANDE)
+        if self.current_state == self.START or self.current_state == self.SUIVEUR or self.current_state == self.AUTONOME:
+            self._transition(self.MANUEL)
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> ATTENTE_COMMANDE")
-            exit()
+            
 
     def Follower(self):
-        if self.current_state == self.START:
+        if self.current_state == self.START or self.current_state == self.AUTONOME or self.current_state == self.MANUEL:
             self._transition(self.SUIVEUR)
+        elif self.current_state == self.SUIVEUR: 
+            self.get_logger().info(f"Déjà à l'état {self.current_state}")
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> SUIVEUR")
-            exit()
+            
 
     def Joy_Auto(self):
-        if self.current_state == self.ATTENTE_COMMANDE:
+        if self.current_state == self.ATTENTE_COMMANDE or self.current_state == self.SUIVEUR or self.current_state == self.MANUEL:
             self._transition(self.AUTONOME)
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> AUTONOME")
-            exit()
+            
 
     def Joy_Man(self):
-        if self.current_state == self.ATTENTE_COMMANDE:
+        if self.current_state == self.ATTENTE_COMMANDE or self.current_state == self.SUIVEUR or self.current_state == self.AUTONOME:
             self._transition(self.MANUEL)
+        elif self.current_state == self.MANUEL: 
+            self.get_logger().info(f"Déjà à l'état {self.current_state}")
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> MANUEL")
-            exit()
+            
 
     def Joy_Follower(self):
-        if self.current_state == self.ATTENTE_COMMANDE:
+        if self.current_state == self.ATTENTE_COMMANDE or self.current_state == self.AUTONOME or self.current_state == self.MANUEL:
             self._transition(self.SUIVEUR)
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> SUIVEUR")
-            exit()
+            
 
     def Fin(self):
         if self.current_state == self.AUTONOME or self.current_state == self.MANUEL or self.current_state == self.SUIVEUR:
             self._transition(self.START)
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> START")
-            exit()
+            
 
     def Urgence(self):
+        if self.current_state == self.ARRET_URGENCE:
+            self.get_logger().info(f"Déjà à l'état {self.current_state}")
         # Can transition to Urgence from anywhere except Stop
-        if self.current_state != self.STOP:
+        elif self.current_state != self.STOP:
             self._transition(self.ARRET_URGENCE)
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> ARRET_URGENCE")
-            exit()
+            
 
     def Fin_Urgence(self):
         if self.current_state == self.ARRET_URGENCE:
             self._transition(self.START)
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> START")
-            exit()
+            
 
     def Stopping(self):
         if self.current_state != self.STOP:
@@ -206,7 +260,7 @@ class RobotStateMachine(Node): # Hérite de Node
             exit()
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> STOP")
-            exit()
+            
 
     # --- Callbacks (Logique) ---
     def on_enter_Attente_Commande(self, event):
@@ -222,17 +276,29 @@ class RobotStateMachine(Node): # Hérite de Node
         self.get_logger().info("Mode Suiveur activé")
 
     def on_enter_Start(self, source):
-        if source.id != "":
-            self.get_logger().info(f"Fin {source.id} activé")
+        #if source.id != "":
+        #    self.get_logger().info(f"Fin {source.id} activé")
+        if source.id == self.ARRET_URGENCE:
+            self.get_logger().warn(f"URGENCE fini!")
+            # On active le verrou pour bloquer le joystick
+            msg = Bool()
+            msg.data = False
+            self.lock_manual_pub.publish(msg)
         self.get_logger().info("Mode Start activé")
 
     def on_enter_Stop(self, event):
         self.get_logger().info("Mode Stop activé")
 
     def on_enter_Arret_Urgence(self, source):
-        if source.id == self.AUTONOME:
-            self.get_logger().warn(f"Réinitialisation de Nav2 !")
+        #if source.id == self.AUTONOME:
+        #    self.get_logger().warn(f"Réinitialisation de Nav2 !")
+
         self.get_logger().warn(f"URGENCE depuis {source.id} !")
+        # On active le verrou pour bloquer le joystick
+        msg = Bool()
+        msg.data = True
+        self.lock_manual_pub.publish(msg)
+
 
 def main(args=None):
     rclpy.init(args=args)
