@@ -25,7 +25,9 @@ class RobotStateMachine(Node): # Hérite de Node
         # Nouveau publisher pour renvoyer la vitesse traitée
         self.cmd_vel_publisher = self.create_publisher(TwistStamped, 'cmd_vel_state_mach', 10)
 
-        self.lock_manual_pub = self.create_publisher(Bool, '/emergency_stop', 10)
+        self.lock_emergency_stop = self.create_publisher(Bool, '/emergency_stop', 10)
+
+        self.lock_autonome = self.create_publisher(Bool, '/block_autonome', 10)
         
         # Timer pour publier l'état toutes les secondes
         self.timer = self.create_timer(1.0, self.publish_current_state)
@@ -33,11 +35,11 @@ class RobotStateMachine(Node): # Hérite de Node
         # Stocke l'état des boutons du message précédent (ex: 10 boutons par défaut)
         self.last_buttons_state = [0] * 20 
 
-        self.subscription_cmd = self.create_subscription(
+        """self.subscription_cmd = self.create_subscription(
             String,
             'robot_command',
             self.listener_callback,
-            10)
+            10)"""
 
         # Nouvel abonnement pour l'urgence venant du PLC
         self.subscription_emergency = self.create_subscription(
@@ -67,7 +69,7 @@ class RobotStateMachine(Node): # Hérite de Node
         self.get_logger().info("Machine d'État en attente de commandes sur /robot_command...")
         self.get_logger().info("Machine d'État en attente de commandes sur /emergency_stop...")
 
-    def listener_callback(self, msg):
+    """def listener_callback(self, msg):
         command = msg.data.lower()
         self.get_logger().info(f"Commande reçue : {command}")
 
@@ -93,7 +95,7 @@ class RobotStateMachine(Node): # Hérite de Node
         elif command == "stopping":
             self.Stopping()
         else:
-            self.get_logger().warn(f"Commande inconnue : {command}")
+            self.get_logger().warn(f"Commande inconnue : {command}")"""
 
     def emergency_callback(self, msg):
         if msg.data == True:
@@ -147,13 +149,13 @@ class RobotStateMachine(Node): # Hérite de Node
             self.Follower()
 
         # Détection du Bouton X (Index 2)
-        if msg.buttons[3] == 1 and self.last_buttons_state[3] == 0:
-            self.get_logger().info("Bouton Y pressé (Front montant) !")
+        if msg.buttons[8] == 1 and self.last_buttons_state[8] == 0:
+            self.get_logger().info("Bouton Xbox pressé (Front montant) !")
             self.Urgence()
 
         # Détection du Bouton X (Index 2)
-        if msg.buttons[5] == 1 and self.last_buttons_state[5] == 0:
-            self.get_logger().info("Bouton RB pressé (Front montant) !")
+        if msg.buttons[7] == 1 and self.last_buttons_state[7] == 0:
+            self.get_logger().info("Bouton LB pressé (Front montant) !")
             self.Fin_Urgence()
 
         # TRÈS IMPORTANT : Mettre à jour l'état précédent pour le prochain message
@@ -268,12 +270,21 @@ class RobotStateMachine(Node): # Hérite de Node
 
     def on_enter_Manuel(self, event):
         self.get_logger().info("Mode on_enter_Manuel activé")
+        msg = Bool()
+        msg.data = True
+        self.lock_autonome.publish(msg)
 
     def on_enter_Autonome(self, event):
         self.get_logger().info("Mode AUTONOME activé")
+        msg = Bool()
+        msg.data = False
+        self.lock_autonome.publish(msg)
 
     def on_enter_Suiveur(self, event):
         self.get_logger().info("Mode Suiveur activé")
+        msg = Bool()
+        msg.data = True
+        self.lock_autonome.publish(msg)
 
     def on_enter_Start(self, source):
         #if source.id != "":
@@ -283,7 +294,7 @@ class RobotStateMachine(Node): # Hérite de Node
             # On active le verrou pour bloquer le joystick
             msg = Bool()
             msg.data = False
-            self.lock_manual_pub.publish(msg)
+            self.lock_emergency_stop.publish(msg)
         self.get_logger().info("Mode Start activé")
 
     def on_enter_Stop(self, event):
@@ -297,7 +308,7 @@ class RobotStateMachine(Node): # Hérite de Node
         # On active le verrou pour bloquer le joystick
         msg = Bool()
         msg.data = True
-        self.lock_manual_pub.publish(msg)
+        self.lock_emergency_stop.publish(msg)
 
 
 def main(args=None):

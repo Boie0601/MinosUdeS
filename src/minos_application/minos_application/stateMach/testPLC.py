@@ -25,9 +25,9 @@ def start_mock_plc():
             while True:
                 # --- 1. ENVOI VERS ROS (Simule le retour capteur du PLC) ---
                 # Format: Left_RPM (float), Right_RPM (float), Emergency (float)
-                v_l_out, v_r_out, emergency = 0, 0, 0
-                payload_to_ros = struct.pack("<fff", v_l_out, v_r_out, emergency)
-                conn.sendall(payload_to_ros)
+                #v_l_out, v_r_out, emergency = 0, 0, 0
+                #payload_to_ros = struct.pack("<fff", v_l_out, v_r_out, emergency)
+                #conn.sendall(payload_to_ros)
 
                 # --- 2. LECTURE DEPUIS ROS (Lit les commandes envoyées par ROS) ---
                 try:
