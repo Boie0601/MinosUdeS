@@ -95,7 +95,7 @@ def generate_launch_description():
         default_value=PathJoinSubstitution([
             FindPackageShare('minos_navigation'),
             'config',
-            'nav2_params_stamped.yaml'
+            'nav2_params.yaml'
         ]),
         description='Full path to the ROS2 parameters file to use for all launched nodes',
     )

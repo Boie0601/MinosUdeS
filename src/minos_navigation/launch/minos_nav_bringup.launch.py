@@ -13,7 +13,7 @@ def generate_launch_description():
     use_rviz = LaunchConfiguration('use_rviz')
 
     # Package paths
-    minos_sim_pkg = get_package_share_directory('minos_simulation_nav2')
+    minos_sim_pkg = get_package_share_directory('minos_description')
     minos_nav_pkg = get_package_share_directory('minos_navigation')
     slam_toolbox_pkg = get_package_share_directory('slam_toolbox')
     rtabmap_pkg = get_package_share_directory('rtabmap_launch')
