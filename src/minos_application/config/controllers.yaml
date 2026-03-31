@@ -11,11 +11,11 @@ controller_manager:
 diff_cont:
   ros__parameters:
     # Use Jazzy parameter names
-    left_wheel_names: ["roue_1_joint"]
-    right_wheel_names: ["roue_2_joint"]
+    left_wheel_names: ["roue_droite_joint"]
+    right_wheel_names: ["roue_gauche_joint"]
 
     # Kinematics (floats)
-    wheel_separation: 0.40
+    wheel_separation: 0.334
     wheel_radius: 0.05
 
     # Frames
@@ -25,7 +25,7 @@ diff_cont:
     enable_odom_tf: false
 
     # Behavior (floats/bools)
-    use_stamped_vel: true # true => subscribes to /cmd_vel (stamped)
+    use_stamped_vel: false # true => subscribes to /cmd_vel (stamped)
     cmd_vel_timeout: 0.25 # seconds
     publish_rate: 50.0 # Hz
     velocity_rolling_window_size: 10
@@ -34,12 +34,12 @@ diff_cont:
     linear:
       x:
         has_velocity_limits: true
-        max_velocity: 0.8
+        max_velocity: 1.0
         has_acceleration_limits: true
-        max_acceleration: 0.8
+        max_acceleration: 0.4
     angular:
       z:
         has_velocity_limits: true
         max_velocity: 2.0
         has_acceleration_limits: true
-        max_acceleration: 2.0
+        max_acceleration: 1.0

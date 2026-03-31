@@ -50,7 +50,7 @@ def generate_launch_description():
     # --- World args ---
     world_arg = DeclareLaunchArgument(
         "world",
-        default_value="-v 3 empty.sdf",  # GUI + verbose (paused by default)
+        default_value="-r -v 3 empty.sdf",  # GUI + verbose (paused by default) -v 3 -r empty.sdf' for headless+unpaused)
         description="Gazebo args/world (e.g. 'empty.sdf', '-v 3 empty.sdf', or '-v 3 -r empty.sdf' for headless+unpaused)",
     )
     world_name_arg = DeclareLaunchArgument(
@@ -141,6 +141,12 @@ def generate_launch_description():
             "robot_description",
             "-allow_renaming",
             "true",
+            "-x",
+            "0.0",
+            "-y",
+            "0.0",
+            "-z",
+            "1.0",  # <-- spawn 1 meter higher
         ],
         output="screen",
     )

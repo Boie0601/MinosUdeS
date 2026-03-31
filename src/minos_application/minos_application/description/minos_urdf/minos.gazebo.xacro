@@ -11,8 +11,8 @@
                 name="gz::sim::systems::DiffDrive"
             >
         <!-- Joints from your URDF -->
-        <left_joint>roue_1_joint</left_joint>
-        <right_joint>roue_2_joint</right_joint>
+        <left_joint>roue_droite_joint</left_joint>
+        <right_joint>roue_gauche_joint</right_joint>
 
         <!-- Geometry -->
         <wheel_radius>0.05</wheel_radius>
@@ -137,8 +137,8 @@
                 name="gz::sim::systems::JointStatePublisher"
             >
         <topic>joint_states</topic>
-        <joint_name>roue_1_joint</joint_name>
-        <joint_name>roue_2_joint</joint_name>
+        <joint_name>roue_droite_joint</joint_name>
+        <joint_name>roue_gauche_joint</joint_name>
       </plugin>
     </gazebo>
 

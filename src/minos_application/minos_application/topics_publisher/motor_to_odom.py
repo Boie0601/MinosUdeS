@@ -53,8 +53,8 @@ class MotorStateToOdom(Node):
 
         # ---- Joint State ----
         self.motor_position_is_motor_side = True
-        self.left_wheel_joint_name = "roue_1_joint"
-        self.right_wheel_joint_name = "roue_2_joint"
+        self.left_wheel_joint_name = "roue_gauche_joint"
+        self.right_wheel_joint_name = "roue_droite_joint"
 
         self.left_joint_sign = 1.0
         self.right_joint_sign = 1.0
