@@ -15,8 +15,8 @@
         <right_joint>roue_gauche_joint</right_joint>
 
         <!-- Geometry -->
-        <wheel_radius>0.05</wheel_radius>
-        <wheel_separation>0.4</wheel_separation>
+        <wheel_radius>0.0475</wheel_radius>
+        <wheel_separation>0.334</wheel_separation>
 
         <!-- Command & outputs -->
         <topic>/cmd_vel</topic>
