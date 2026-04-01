@@ -62,11 +62,11 @@ class MotorStateToOdom(Node):
         self.left_joint_pos = 0.0
         self.right_joint_pos = 0.0
         # ---- ROS interfaces ----
-        self.sub = self.create_subscription(
+        self.sub_left_wheel = self.create_subscription(
             MotorState, left_motor_state_topic, self.left_motor_state_callback, 20
         )
 
-        self.sub = self.create_subscription(
+        self.sub_right_wheel = self.create_subscription(
             MotorState, right_motor_state_topic, self.right_motor_state_callback, 20
         )
 
@@ -84,9 +84,13 @@ class MotorStateToOdom(Node):
 
     def left_motor_state_callback(self, msg: MotorState):
         self.left_state = msg
+        self.get_logger().info(
+            f"Moteur GAUCHE - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
 
     def right_motor_state_callback(self, msg: MotorState):
         self.right_state = msg
+        self.get_logger().info(
+            f"Moteur DROIT  - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
 
     def erpm_to_wheel_linear_speed(self, spd_erpm: float) -> float:
         """

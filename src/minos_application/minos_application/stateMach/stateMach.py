@@ -4,6 +4,7 @@ from std_msgs.msg import String
 from std_msgs.msg import Bool
 from geometry_msgs.msg import TwistStamped
 from sensor_msgs.msg import Joy
+from minos_interfaces.msg import MotorState
 
 
 class RobotStateMachine(Node): # Hérite de Node
@@ -28,6 +29,10 @@ class RobotStateMachine(Node): # Hérite de Node
         self.lock_emergency_stop = self.create_publisher(Bool, '/emergency_stop', 10)
 
         self.lock_autonome = self.create_publisher(Bool, '/block_autonome', 10)
+
+        self.pub_left_motor = self.create_publisher(MotorState, 'motor_left_state', 10)
+
+        self.pub_right_motor = self.create_publisher(MotorState, 'motor_right_state', 10)
         
         # Timer pour publier l'état toutes les secondes
         self.timer = self.create_timer(1.0, self.publish_current_state)
@@ -65,6 +70,20 @@ class RobotStateMachine(Node): # Hérite de Node
             '/joy',
             self.joy_callback,
             10)
+        
+        self.sub_left_wheel = self.create_subscription(
+            MotorState,
+            'motor_left_state_mach',
+            self.left_motor_state_callback,
+            10
+        )
+
+        self.sub_right_wheel = self.create_subscription(
+            MotorState,
+            'motor_right_state_mach',
+            self.right_motor_state_callback,
+            10
+        )
         
         self.get_logger().info("Machine d'État en attente de commandes sur /robot_command...")
         self.get_logger().info("Machine d'État en attente de commandes sur /emergency_stop...")
@@ -110,6 +129,10 @@ class RobotStateMachine(Node): # Hérite de Node
         if self.current_state == self.ARRET_URGENCE:
             self.get_logger().error(
                 f" Commande de vitesse non envoyé, état d'urgence active")
+            
+        elif self.current_state == self.AUTONOME:
+            self.pub_left_motor.publish(v_l)
+            self.pub_right_motor.publish(v_r)
             
         else:
             # 1. Extraction des données
@@ -166,6 +189,18 @@ class RobotStateMachine(Node): # Hérite de Node
         msg = String()
         msg.data = self.current_state
         self.publisher_.publish(msg)
+
+    def left_motor_state_callback(self, msg: MotorState):
+        if self.current_state == self.AUTONOME:
+            self.pub_left_motor.publish(msg)
+            self.get_logger().info(
+                f"Moteur GAUCHE - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
+
+    def right_motor_state_callback(self, msg: MotorState):
+        if self.current_state == self.AUTONOME:
+            self.pub_right_motor.publish(msg)
+            self.get_logger().info(
+                f"Moteur DROIT  - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
     
     def _transition(self, to_state):
         source_id = self.current_state
