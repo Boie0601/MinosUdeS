@@ -4,18 +4,16 @@ import sys
 import termios
 import tty
 from typing import Optional
-from std_msgs.msg import String
 
 import rclpy  # pyright: ignore[reportMissingImports]
 from geometry_msgs.msg import (  # pyright: ignore[reportMissingImports]
     Twist,
-    TwistStamped,
 )
 from rclpy.node import Node  # pyright: ignore[reportMissingImports]
 
 LINEAR_SPEED = 1.0  # m/s
 # À CONFIRMER ON VEUT QUOI
-ANGULAR_SPEED = 0.3  # rad/s
+ANGULAR_SPEED = 0.5  # rad/s
 
 
 class KeyController(Node):
@@ -26,19 +24,10 @@ class KeyController(Node):
         KeyController.node_instance = self
 
         # Publish TwistStamped as the tutorial's bridge expects
-        self.publisher = self.create_publisher(TwistStamped, "/cmd_vel", 1)
+        self.publisher = self.create_publisher(Twist, "/cmd_vel", 1)
 
         self.command_message = Twist()
         self.create_timer(0.1, self.publish_command)
-
-        # Nouvel abonnement pour l'urgence venant du PLC
-        self.subscription_robot_state = self.create_subscription(
-            String,
-            'robot_state',
-            self.robot_state_callback,
-            10)
-        
-        self.robot_state = ""
 
         # Prepare terminal in raw mode (no Enter needed)
         try:
@@ -55,10 +44,6 @@ class KeyController(Node):
         self.get_logger().info(
             "W: Forward, S: Backward, A: Turn Left, D: Turn Right, SPACE: Stop"
         )
-    
-    def robot_state_callback(self, msg):
-        self.robot_state = msg.data    
-        #print(f"{self.robot_state}")
 
     def clip_speed(self, cmd: Twist) -> Twist:
         cmd.linear.x = min(max(cmd.linear.x, -LINEAR_SPEED), LINEAR_SPEED)

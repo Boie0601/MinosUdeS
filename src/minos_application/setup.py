@@ -59,13 +59,23 @@ setup(
                 os.path.join(
                     package_name, "description", "minos_urdf", "minos.gazebo.xacro"
                 ),
-                os.path.join(package_name, "description", "minos_urdf", "config.json"),
+                # os.path.join(package_name, "description", "minos_urdf", "config.json"),
             ],
         ),
         (
             os.path.join("share", package_name, "description", "minos_urdf", "assets"),
             glob(
                 os.path.join(package_name, "description", "minos_urdf", "assets", "*")
+            ),
+        ),
+        (
+            os.path.join(
+                "share", package_name, "description", "minos_urdf", "meshes_urdf"
+            ),
+            glob(
+                os.path.join(
+                    package_name, "description", "minos_urdf", "meshes_urdf", "*"
+                )
             ),
         ),
     ],
