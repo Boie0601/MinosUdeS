@@ -3,7 +3,7 @@ import struct
 import time
 
 HOST = "127.0.0.1"
-PORT = 65432
+PORT = 8080
 
 def start_mock_plc():
     # Configuration de la socket serveur
@@ -23,18 +23,18 @@ def start_mock_plc():
 
         try:
             while True:
-                # --- 1. ENVOI VERS ROS (Simule le retour capteur du PLC) ---
-                # Format: Left_RPM (float), Right_RPM (float), Emergency (float)
-                can_id_left, pos_deg_left, pos_rad_left, spd_erpm_left, cur_a_left, temp_c_left, emergency_left = 1, 10.34, 3.65, 12.98, 13.76, 1, 0
-                can_id_right, pos_deg_right, pos_rad_right, spd_erpm_right, cur_a_right, temp_c_right, emergency_right = 2, 20.34, 23.65, 22.98, 23.76, 2, 0
-                               
-                format_string = "=IffffhBIffffhB" 
+                # --- 1. ENVOI VERS ROS ---
+                can_id_l, pos_deg_l, pos_rad_l, spd_erpm_l, temp_c_l, err_l = 1, 1034, 365, 1298, 25, 0
+                can_id_r, pos_deg_r, pos_rad_r, spd_erpm_r, temp_c_r, err_r = 2, 2034, 2365, 2298, 28, 0
 
-                payload = struct.pack(format_string,
-                    int(can_id_left), float(pos_deg_left), float(pos_rad_left), float(spd_erpm_left), float(cur_a_left), int(temp_c_left), int(emergency_left),
-                    int(can_id_right), float(pos_deg_right), float(pos_rad_right), float(spd_erpm_right), float(cur_a_right), int(temp_c_right), int(emergency_right)
+                # Note : Assure-toi que les valeurs sont des entiers (int)
+                payload_to_ros = struct.pack(
+                    "=IiiihHIiiihH",
+                    can_id_l, int(pos_deg_l), int(pos_rad_l), int(spd_erpm_l), int(temp_c_l), int(err_l),
+                    can_id_r, int(pos_deg_r), int(pos_rad_r), int(spd_erpm_r), int(temp_c_r), int(err_r)
                 )
-                conn.sendall(payload)
+                conn.sendall(payload_to_ros)
+
 
 
                 # --- 2. LECTURE DEPUIS ROS (Lit les commandes envoyées par ROS) ---

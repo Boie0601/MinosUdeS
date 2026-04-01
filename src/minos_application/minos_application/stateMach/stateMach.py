@@ -130,10 +130,6 @@ class RobotStateMachine(Node): # Hérite de Node
             self.get_logger().error(
                 f" Commande de vitesse non envoyé, état d'urgence active")
             
-        elif self.current_state == self.AUTONOME:
-            self.pub_left_motor.publish(v_l)
-            self.pub_right_motor.publish(v_r)
-            
         else:
             # 1. Extraction des données
             lin_x = msg.twist.linear.x
