@@ -11,8 +11,8 @@
                 name="gz::sim::systems::DiffDrive"
             >
         <!-- Joints from your URDF -->
-        <left_joint>roue_droite_joint</left_joint>
-        <right_joint>roue_gauche_joint</right_joint>
+        <left_joint>roue_gauche_joint</left_joint>
+        <right_joint>roue_droite_joint</right_joint>
 
         <!-- Geometry -->
         <wheel_radius>0.0475</wheel_radius>
@@ -28,6 +28,9 @@
         <!-- Limits -->
         <max_linear_velocity>1.0</max_linear_velocity>
         <max_angular_velocity>2.0</max_angular_velocity>
+
+        <max_linear_acceleration>1.5</max_linear_acceleration>
+        <max_angular_acceleration>1.5</max_angular_acceleration>
       </plugin>
     </gazebo>
 

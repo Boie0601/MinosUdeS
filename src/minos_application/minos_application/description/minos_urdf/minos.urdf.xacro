@@ -379,7 +379,7 @@
             </material>
         </visual>
     </link>
-    <link name="INTERFACE_RPLIDAR_A2M12">
+    <link name="lidar_link">
         <inertial>
             <mass value="0.000255676" />
             <origin xyz="-0.025 -0.075 0.0100989" rpy="0 -0 0" />
@@ -406,7 +406,7 @@
             </material>
         </visual>
     </link>
-    <link name="Intel_D415_part">
+    <link name="camera_link">
         <inertial>
             <mass value="3.72377e-05" />
             <origin xyz="0.00064948 -0.000414914 -0.0112722" rpy="0 -0 0" />
@@ -589,7 +589,7 @@
       </geometry>
     </collision>
 
-    <visual>
+        <visual>
             <origin xyz="-0.154175 0 0.07" rpy="0 -0 0" />
             <geometry>
                 <mesh
@@ -616,6 +616,7 @@
                 izz="1.34952e-05"
             />
         </inertial>
+
 
         <collision>
             <origin xyz="0.02 0 0" rpy="0 1.5708 0" />
@@ -733,6 +734,7 @@
             />
         </inertial>
 
+
         <collision>
             <origin xyz="0.01 -0.038 0.0095" rpy="0 1.5708 0" />
             <geometry>
@@ -837,12 +839,14 @@
                 izz="2.79999e-05"
             />
         </inertial>
+
         <collision>
             <origin xyz="-0.01 -0.038 -0.044" rpy="0 1.5708 0" />
             <geometry>
               <cylinder length="0.03" radius="0.02464" />
             </geometry>
           </collision>
+
         <visual>
             <origin xyz="-0.0119063 -0.0381 -0.04445" rpy="0 -0 0" />
             <geometry>
@@ -1022,7 +1026,7 @@
     <link name="base_link">
         <inertial>
             <mass value="25.0109" />
-            <origin xyz="1.35425e-09 0.00162264 0.0450666" rpy="0 -0 0" />
+            <origin xyz="1.35425e-09 0.00157826 0.0450666" rpy="0 -0 0" />
             <inertia
                 ixx="0.981845"
                 ixy="-4.99109e-09"
@@ -1041,7 +1045,7 @@
         </collision>
 
         <visual>
-            <origin xyz="0 0 0" rpy="0 -0 0" />
+            <origin xyz="-2.90833e-17 -4.4371e-05 0" rpy="0 -0 0" />
             <geometry>
                 <mesh
                     filename="package://minos_application/description/minos_urdf/meshes_urdf/110.gltf"
@@ -1054,6 +1058,7 @@
             </material>
         </visual>
     </link>
+    <!-- <link name="root" /> -->
     <joint name="Fastened 10_0" type="fixed">
         <origin xyz="0.028 -0.013 0.0056" rpy="0 -1.5708 4.71239" />
         <axis xyz="-2.44929e-16 0 1" />
@@ -1061,7 +1066,10 @@
         <child link="PLAQUE_ROUL" />
     </joint>
     <joint name="Fastened 11_0" type="fixed">
-        <origin xyz="-0.06 0 -3.46945e-17" rpy="1.5708 3.33067e-16 1.5708" />
+        <origin
+            xyz="-0.06 2.77556e-17 -6.93889e-18"
+            rpy="1.5708 3.33067e-16 1.5708"
+        />
         <axis xyz="-3.40363e-16 1 0" />
         <parent link="PLAQUE_ROUL" />
         <child link="Bearing_block_KP001_12mm_1" />
@@ -1073,37 +1081,49 @@
         <child link="SK12_Vertical_Rail_Holder" />
     </joint>
     <joint name="Fastened 13_0" type="fixed">
-        <origin xyz="0 -0.032 -0.01165" rpy="-1.5708 -0 -1.5708" />
+        <origin xyz="1.38778e-17 -0.032 -0.01165" rpy="-1.5708 -0 -1.5708" />
         <axis xyz="0 -1 0" />
         <parent link="ESPACEUR_SUSPENSION" />
         <child link="SK12_Vertical_Rail_Holder_1" />
     </joint>
     <joint name="Fastened 14_0" type="fixed">
-        <origin xyz="0 0 0.0161" rpy="-7.29696e-30 -3.94957e-16 -1.5708" />
+        <origin
+            xyz="2.77556e-17 -6.93889e-18 0.0161"
+            rpy="2.77556e-17 -3.67201e-16 -1.5708"
+        />
         <axis xyz="0 0 1" />
         <parent link="Bearing_block_KP001_12mm" />
         <child link="4143N31_Rotary_Shaft" />
     </joint>
     <joint name="Fastened 15_0" type="fixed">
-        <origin xyz="-0.016 0.023 0.007" rpy="1.50028e-16 -0 3.14159" />
+        <origin
+            xyz="-0.016 0.023 0.007"
+            rpy="1.50028e-16 -4.93038e-32 3.14159"
+        />
         <axis xyz="0 -1.50028e-16 -1" />
         <parent link="SK12_Vertical_Rail_Holder" />
         <child link="Bearing_block_KP001_12mm" />
     </joint>
     <joint name="Fastened 16_0" type="fixed">
-        <origin xyz="0.059 0.032 0.01165" rpy="1.5708 -4.44089e-16 1.5708" />
+        <origin xyz="0.059 0.032 0.01165" rpy="1.5708 -4.996e-16 1.5708" />
         <axis xyz="0 -1 0" />
         <parent link="ESPACEUR_SUSPENSION_1" />
         <child link="SK12_Vertical_Rail_Holder_2" />
     </joint>
     <joint name="Fastened 17_0" type="fixed">
-        <origin xyz="0 0.032 0.01165" rpy="1.5708 -1.33227e-15 1.5708" />
+        <origin
+            xyz="2.77556e-17 0.032 0.01165"
+            rpy="1.5708 -1.33227e-15 1.5708"
+        />
         <axis xyz="0 -1 0" />
         <parent link="ESPACEUR_SUSPENSION_1" />
         <child link="SK12_Vertical_Rail_Holder_3" />
     </joint>
     <joint name="Fastened 18_0" type="fixed">
-        <origin xyz="0 0 0.01235" rpy="3.14159 4.89859e-16 3.14159" />
+        <origin
+            xyz="1.11022e-16 4.16334e-17 0.01235"
+            rpy="3.14159 4.89859e-16 -3.14159"
+        />
         <axis xyz="-2.44929e-16 0 -1" />
         <parent link="PLAQUE_ROUL_1" />
         <child link="SUSPENSION_DROITE" />
@@ -1116,8 +1136,8 @@
     </joint>
     <joint name="Fastened 1_0" type="fixed">
         <origin
-            xyz="2.79578e-17 0.257 0.15"
-            rpy="-1.22465e-16 -1.22465e-16 1.49976e-32"
+            xyz="1.16142e-17 0.256956 0.15"
+            rpy="-1.22465e-16 -1.22465e-16 -3.33067e-16"
         />
         <axis xyz="1.22465e-16 -1.85061e-32 1" />
         <parent link="base_link" />
@@ -1125,29 +1145,32 @@
     </joint>
     <joint name="Fastened 1_1" type="fixed">
         <origin
-            xyz="-0.00414035 -0.0541403 0.025"
-            rpy="1.5708 2.22045e-16 1.5708"
+            xyz="-0.00414035 -0.0541404 0.025"
+            rpy="1.5708 1.11022e-16 1.5708"
         />
         <axis xyz="0 -1 0" />
-        <parent link="INTERFACE_RPLIDAR_A2M12" />
+        <parent link="lidar_link" />
         <child link="RPLIDAR_A2M12" />
     </joint>
     <joint name="Fastened 1_2" type="fixed">
-        <origin xyz="0.025 0.015 0.01" rpy="3.14159 -5.90103e-31 3.14159" />
+        <origin xyz="0.025 0.015 0.01" rpy="3.14159 -5.76235e-31 3.14159" />
         <axis xyz="0 0 1" />
         <parent link="Interface_Intel_D415" />
-        <child link="Intel_D415_part" />
+        <child link="camera_link" />
     </joint>
     <joint name="Fastened 20_0" type="fixed">
-        <origin xyz="-0.06 0 -2.08167e-17" rpy="-1.5708 -3.33067e-16 -1.5708" />
+        <origin
+            xyz="-0.06 -1.38778e-17 -2.77556e-17"
+            rpy="-1.5708 -3.33067e-16 -1.5708"
+        />
         <axis xyz="-3.40363e-16 1 0" />
         <parent link="PLAQUE_ROUL_1" />
         <child link="Bearing_block_KP001_12mm_3" />
     </joint>
     <joint name="Fastened 21_0" type="fixed">
         <origin
-            xyz="-1.38778e-17 -6.93889e-18 0.0161"
-            rpy="-3.14159 9.86076e-32 -1.5708"
+            xyz="1.38778e-17 6.93889e-18 0.0161"
+            rpy="-3.14159 6.4634e-32 -1.5708"
         />
         <axis xyz="0 0 -1" />
         <parent link="Bearing_block_KP001_12mm_2" />
@@ -1156,32 +1179,38 @@
     <joint name="Fastened 22_0" type="fixed">
         <origin
             xyz="-0.016 0.023 0.007"
-            rpy="1.50028e-16 -2.38258e-44 -3.14159"
+            rpy="1.50028e-16 -8.32667e-17 3.14159"
         />
         <axis xyz="0 1.50028e-16 1" />
         <parent link="SK12_Vertical_Rail_Holder_2" />
         <child link="Bearing_block_KP001_12mm_2" />
     </joint>
     <joint name="Fastened 23_0" type="fixed">
-        <origin xyz="-0.106 0.084 0" rpy="3.14159 -0 3.14159" />
+        <origin xyz="-0.106 0.0839556 0" rpy="3.14159 -0 3.14159" />
         <axis xyz="0 0 -1" />
         <parent link="base_link" />
         <child link="ESPACEUR_SUSPENSION_1" />
     </joint>
     <joint name="Fastened 24_0" type="fixed">
-        <origin xyz="0.106 0.116 0" rpy="0 -0 0" />
+        <origin xyz="0.106 0.115956 0" rpy="0 0 -3.33067e-16" />
         <axis xyz="0 0 1" />
         <parent link="base_link" />
         <child link="ESPACEUR_SUSPENSION" />
     </joint>
     <joint name="Fastened 25_0" type="fixed">
-        <origin xyz="0 0 -0.06565" rpy="1.5708 -0 0" />
+        <origin
+            xyz="5.55112e-17 -5.55112e-17 -0.06565"
+            rpy="1.5708 -5.47382e-48 -4.93038e-32"
+        />
         <axis xyz="0 1 0" />
         <parent link="BLOC_ROUE_AVANT_1" />
         <child link="Roue_folles_3" />
     </joint>
     <joint name="Fastened 26_0" type="fixed">
-        <origin xyz="-0.0238125 0 0.06565" rpy="-1.5708 -0 3.14159" />
+        <origin
+            xyz="-0.0238125 -2.77556e-17 0.06565"
+            rpy="-1.5708 -5.47382e-48 -3.14159"
+        />
         <axis xyz="0 1 0" />
         <parent link="BLOC_ROUE_AVANT" />
         <child link="Roue_folles_1" />
@@ -1189,7 +1218,7 @@
     <joint name="Fastened 27_0" type="fixed">
         <origin
             xyz="-0.00609375 0.154988 -0.00635"
-            rpy="1.5708 2.44929e-16 -2.46519e-32"
+            rpy="1.5708 2.44929e-16 -4.93038e-32"
         />
         <axis xyz="0 1 0" />
         <parent link="SUSPENSION_DROITE" />
@@ -1198,7 +1227,7 @@
     <joint name="Fastened 28_0" type="fixed">
         <origin
             xyz="-0.0177188 0.0450125 -0.00635"
-            rpy="1.5708 -2.44929e-16 2.46519e-32"
+            rpy="1.5708 -2.44929e-16 -4.93038e-32"
         />
         <axis xyz="0 1 0" />
         <parent link="SUSPENSION_GAUCHE" />
@@ -1211,10 +1240,13 @@
         />
         <axis xyz="0 0 -1" />
         <parent link="CAPOT" />
-        <child link="INTERFACE_RPLIDAR_A2M12" />
+        <child link="lidar_link" />
     </joint>
     <joint name="Fastened 2_0" type="fixed">
-        <origin xyz="0.21335 -0.393325 0.003175" rpy="0 -0 0" />
+        <origin
+            xyz="0.21335 -0.393325 0.003175"
+            rpy="-2.46519e-32 -2.46519e-32 -4.93038e-32"
+        />
         <axis xyz="0 0 1" />
         <parent link="CAPOT" />
         <child link="INTERFACE_GAUCHE" />
@@ -1222,89 +1254,117 @@
     <joint name="Fastened 30_0" type="fixed">
         <origin
             xyz="0.025 -0.510325 0.003175"
-            rpy="-5.57133e-30 2.46519e-32 3.14159"
+            rpy="-5.52203e-30 7.39557e-32 3.14159"
         />
         <axis xyz="0 0 -1" />
         <parent link="CAPOT" />
         <child link="Interface_Intel_D415" />
     </joint>
     <joint name="Fastened 3_0" type="fixed">
-        <origin xyz="0.21335 -0.127325 0.003175" rpy="0 -0 0" />
+        <origin
+            xyz="0.21335 -0.127325 0.003175"
+            rpy="-2.46519e-32 -2.46519e-32 -4.93038e-32"
+        />
         <axis xyz="0 0 1" />
         <parent link="CAPOT" />
         <child link="INTERFACE_GAUCHE2" />
     </joint>
     <joint name="Fastened 4_0" type="fixed">
-        <origin xyz="-0.21335 -0.175325 0.003175" rpy="0 -0 0" />
+        <origin
+            xyz="-0.21335 -0.175325 0.003175"
+            rpy="-2.46519e-32 -2.46519e-32 -4.93038e-32"
+        />
         <axis xyz="0 0 -1" />
         <parent link="CAPOT" />
         <child link="INTERFACE_DROIT" />
     </joint>
     <joint name="Fastened 5_0" type="fixed">
-        <origin xyz="0.185094 -0.226987 0" rpy="0 -0 0" />
+        <origin xyz="0.185094 -0.227032 0" rpy="0 0 -3.33067e-16" />
         <axis xyz="0 0 1" />
         <parent link="base_link" />
         <child link="BLOC_ROUE_AVANT_1" />
     </joint>
     <joint name="Fastened 6_0" type="fixed">
-        <origin xyz="-0.185094 -0.226987 0" rpy="3.14159 -0 3.14159" />
+        <origin xyz="-0.185094 -0.227032 0" rpy="3.14159 -0 3.14159" />
         <axis xyz="0 0 -1" />
         <parent link="base_link" />
         <child link="BLOC_ROUE_AVANT" />
     </joint>
     <joint name="Fastened 7 (1)_0" type="fixed">
-        <origin xyz="0.028 -8.67362e-19 -1.38778e-17" rpy="0 -0 0" />
+        <origin
+            xyz="0.028 8.67362e-19 0"
+            rpy="6.93889e-18 2.59258e-49 -7.47261e-32"
+        />
         <axis xyz="-1 0 0" />
         <parent link="ROUE_PNEU_1" />
         <child link="ROUE_JOINT_EXT_1" />
     </joint>
     <joint name="Fastened 7_0" type="fixed">
-        <origin xyz="0.028 0 -6.93889e-18" rpy="0 1.2326e-32 0" />
+        <origin
+            xyz="0.028 6.93889e-18 -1.38778e-17"
+            rpy="-2.77556e-17 -6.16298e-33 4.62223e-32"
+        />
         <axis xyz="-1 0 0" />
         <parent link="ROUE_PNEU" />
         <child link="ROUE_JOINT_EXT" />
     </joint>
     <joint name="Fastened 8 (1)_0" type="fixed">
-        <origin xyz="0.003175 0 0" rpy="0 -0 0" />
+        <origin
+            xyz="0.003175 8.67362e-19 0"
+            rpy="6.93889e-18 2.59258e-49 -7.47261e-32"
+        />
         <axis xyz="1 0 0" />
         <parent link="ROUE_JOINT_INT" />
         <child link="ROUE_PNEU_1" />
     </joint>
     <joint name="Fastened 8_0" type="fixed">
         <origin
-            xyz="0.003175 -2.77556e-17 6.93889e-18"
-            rpy="-1.13212e-48 1.83697e-16 -1.2326e-32"
+            xyz="0.003175 -4.16334e-17 3.46945e-17"
+            rpy="1.94289e-16 1.22655e-16 4.53335e-17"
         />
         <axis xyz="1 0 0" />
         <parent link="ROUE_JOINT_INT_1" />
         <child link="ROUE_PNEU" />
     </joint>
     <joint name="Fastened 9_0" type="fixed">
-        <origin xyz="0 0 -0.01235" rpy="0 -0 0" />
+        <origin xyz="2.77556e-17 0 -0.01235" rpy="0 0 -4.93038e-32" />
         <axis xyz="-2.44929e-16 0 1" />
         <parent link="PLAQUE_ROUL" />
         <child link="SUSPENSION_GAUCHE" />
     </joint>
+    <!-- <joint name="Fixe 1_0" type="fixed">
+        <origin xyz="-1.14519e-18 -2.64278e-17 0" rpy="0 -0 1.5708" />
+        <axis xyz="0 0 -1" />
+        <parent link="root" />
+        <child link="base_link" />
+    </joint> -->
 
     <link name="base_footprint" />
 
     <joint name="base_footprint_to_base_link_joint" type="fixed">
-        <origin xyz="0 0 0.13" rpy="0 0 0" />
+        <origin xyz="0 0 0.13" rpy="0 0 1.5708" />
         <parent link="base_footprint" />
         <child link="base_link" />
     </joint>
 
     <joint name="roue_droite_joint" type="continuous">
-        <origin xyz="0.02765 -0.072 -0.02135" rpy="0 0 -3.14159" />
+        <origin
+            xyz="0.02765 -0.072 -0.02135"
+            rpy="0.0710723 -1.87863e-16 3.14159"
+        />
         <axis xyz="-1 0 0" />
         <parent link="SUSPENSION_DROITE" />
         <child link="ROUE_JOINT_INT" />
+        <limit effort="3.0" velocity="100.0" />
     </joint>
-
     <joint name="roue_gauche_joint" type="continuous">
-        <origin xyz="-0.02765 -0.128 -0.02135" rpy="0 0 0" />
+        <origin
+            xyz="-0.02765 -0.128 -0.02135"
+            rpy="2.43648 -6.68442e-17 -3.62506e-17"
+        />
         <axis xyz="1 0 0" />
         <parent link="SUSPENSION_GAUCHE" />
         <child link="ROUE_JOINT_INT_1" />
+        <limit effort="3.0" velocity="100.0" />
     </joint>
 </robot>
