@@ -51,7 +51,7 @@ class KeyController(Node):
         return cmd
 
     def publish_command(self):
-        if self.robot_state == "Arret_Urgence":
+        """if self.robot_state == "Arret_Urgence":
             # 1. On vide la commande stockée pour repartir de zéro
             self.command_message.linear.x = 0.0
             self.command_message.angular.z = 0.0
@@ -63,39 +63,39 @@ class KeyController(Node):
             print(f"Can't publish speed commands, emergency stop active mod done")
             return
         
-        else:
-            last_key_pressed = ""
-            if select.select([sys.stdin], [], [], 0)[0]:
-                key = sys.stdin.read(1)
-                last_key_pressed = key
-                if key == "\x03":  # Ctrl+C
-                    rclpy.shutdown()
-                    return
-
-            cmd = self.command_message
-            if last_key_pressed == "w":
-                cmd.linear.x += LINEAR_SPEED
-            elif last_key_pressed == "s":
-                cmd.linear.x -= LINEAR_SPEED
-            elif last_key_pressed == "a":
-                cmd.angular.z += ANGULAR_SPEED
-            elif last_key_pressed == "d":
-                cmd.angular.z -= ANGULAR_SPEED
-            elif last_key_pressed == " ":
-                cmd.linear.x = 0.0
-                cmd.angular.z = 0.0
-            else:
+        else:"""
+        last_key_pressed = ""
+        if select.select([sys.stdin], [], [], 0)[0]:
+            key = sys.stdin.read(1)
+            last_key_pressed = key
+            if key == "\x03":  # Ctrl+C
+                rclpy.shutdown()
                 return
 
-            cmd = self.clip_speed(cmd)
+        cmd = self.command_message
+        if last_key_pressed == "w":
+            cmd.linear.x += LINEAR_SPEED
+        elif last_key_pressed == "s":
+            cmd.linear.x -= LINEAR_SPEED
+        elif last_key_pressed == "a":
+            cmd.angular.z += ANGULAR_SPEED
+        elif last_key_pressed == "d":
+            cmd.angular.z -= ANGULAR_SPEED
+        elif last_key_pressed == " ":
+            cmd.linear.x = 0.0
+            cmd.angular.z = 0.0
+        else:
+            return
 
-            # Wrap into TwistStamped and publish
-            ts = TwistStamped()
-            ts.header.stamp = self.get_clock().now().to_msg()
-            ts.header.frame_id = "base_link"  # set to your control frame if different
-            ts.twist = cmd
-            self.publisher.publish(ts)
-            self.get_logger().info(f"Touche : {last_key_pressed}")
+        cmd = self.clip_speed(cmd)
+
+        # Wrap into TwistStamped and publish
+        ts = Twist()
+        #ts.header.stamp = self.get_clock().now().to_msg()
+        #ts.header.frame_id = "base_link"  # set to your control frame if different
+        #ts.twist = cmd
+        self.publisher.publish(ts)
+        self.get_logger().info(f"Touche : {last_key_pressed}")
 
     def destroy_node(self):
         try:

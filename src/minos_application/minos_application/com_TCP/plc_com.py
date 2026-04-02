@@ -23,8 +23,8 @@ from minos_application.config.constants import (
 )
 
 
-HOST = "127.0.0.1"  # Address IP du serveur
-PORT = 8080  # Port du serveur
+HOST = "192.168.0.2"  # Mets l'IP exacte de ton bridge br0
+PORT = 2000
 
 distance_entre_roues = 0.4  # m
 rayon_roue = 0.05  # m
@@ -39,30 +39,11 @@ class PlcCommunication(Node):
     def __init__(self):
         super().__init__("cmd_vel_twiststamped_subscriber")
 
-        # -------- Parameters -------- (Inchangé)
-        self.declare_parameter("topic", "/cmd_vel_state_mach")
-        self.declare_parameter("reliability", "reliable")
-        self.declare_parameter("depth", 10)
-        self.declare_parameter("log_throttle_sec", 0.2)
-        self.declare_parameter("silent", False)
-
-        topic = self.get_parameter("topic").get_parameter_value().string_value
-        reliability_str = self.get_parameter("reliability").get_parameter_value().string_value
-        depth = self.get_parameter("depth").get_parameter_value().integer_value
-        self.log_throttle_sec = self.get_parameter("log_throttle_sec").get_parameter_value().double_value
-        self.silent = self.get_parameter("silent").get_parameter_value().bool_value
-
-        reliability = (
-            ReliabilityPolicy.BEST_EFFORT
-            if reliability_str.lower() in ("best_effort", "besteffort", "best-effort")
-            else ReliabilityPolicy.RELIABLE
-        )
-
-        # -------- QoS -------- (Inchangé)
+        # QoS simple
         qos = QoSProfile(
             history=HistoryPolicy.KEEP_LAST,
-            depth=int(depth),
-            reliability=reliability,
+            depth=10,
+            reliability=ReliabilityPolicy.RELIABLE,
             durability=DurabilityPolicy.VOLATILE,
         )
 
@@ -73,11 +54,10 @@ class PlcCommunication(Node):
         self.pub_right_motor = self.create_publisher(MotorState, 'motor_right_state_mach', 10)
 
         # -------- Subscriber -------- (Inchangé)
-        self.sub = self.create_subscription(TwistStamped, topic, self.twist_callback, qos)
+        self.sub = self.create_subscription(Twist, "/cmd_vel", self.twist_callback, qos)
 
         self.get_logger().info(
-            f"Subscribed to {topic} (geometry_msgs/TwistStamped) | "
-            f"QoS reliability={reliability_str}, depth={depth}"
+            f"Subscribed to {"/cmd_vel"} (geometry_msgs/TwistStamped)"
         )
 
         # For throttled logging
@@ -105,7 +85,7 @@ class PlcCommunication(Node):
 
         # -------- Timer --------
         # On garde le timer à 0.01s (100Hz) pour la fonction communication
-        self.timer = self.create_timer(0.01, self.communication)
+        self.timer = self.create_timer(0.005, self.communication)
 
         self.get_logger().info("PlcCommunication node started as SERVER.")
 
@@ -117,14 +97,14 @@ class PlcCommunication(Node):
         erpm = int(round(mech_rpm * POLE_PAIRS))
         return max(-100_000, min(100_000, erpm))
 
-    def twist_callback(self, msg: TwistStamped):
+    def twist_callback(self, msg: Twist):
         # 1. Vérification de la connexion
-        if self.conn is None:
-            return
+        #if self.conn is None:
+        #    return
 
         # 2. EXTRACTION CORRECTE : accéder à .twist
-        lin = msg.twist.linear
-        ang = msg.twist.angular
+        lin = msg.linear 
+        ang = msg.angular
 
         # --- La suite de tes calculs reste la même ---
         v_left_ms = lin.x - ang.z * distance_entre_roues / 2
@@ -137,6 +117,10 @@ class PlcCommunication(Node):
         # Conversion en ERPM
         v_left_erpm = self.mech_rpm_to_erpm(v_left_rpm)
         v_right_erpm = self.mech_rpm_to_erpm(v_right_rpm)
+        v_left_erpm = 10
+        v_right_erpm = 5
+
+        self.get_logger().info(f"Message envoye: {v_left_erpm}, {v_right_erpm}")
 
         # 2. Préparation du payload (Attention au format ">ii" vs "<ii")
         # Ton simulateur utilise "=" ou "<" d'habitude, vérifie la cohérence !
@@ -160,51 +144,52 @@ class PlcCommunication(Node):
 
 
     def communication(self):
-        # --- 1) Si personne n'est connecté, on essaie d'accepter un client ---
+        # --- 1) Garde ce bloc pour accepter la connexion ---
         if self.conn is None:
             try:
                 readable, _, _ = select.select([self.serv_sock], [], [], 0.0)
                 if readable:
                     self.conn, addr = self.serv_sock.accept()
                     self.conn.setblocking(False)
-                    self.get_logger().info(f"Client connecté : {addr}")
-                else:
-                    return # Toujours personne
+                    self.get_logger().info(f"--- PLC CONNECTÉ : {addr} ---")
+                return 
             except Exception as e:
                 self.get_logger().error(f"Erreur accept : {e}")
                 return
 
-        # --- 2) Poll de la connexion active ---
+        # --- 2) REMPLACE LE RESTE (le select de lecture) PAR CECI ---
         try:
-            readable, _, exceptional = select.select([self.conn], [], [self.conn], 0.0)
-        except (ValueError, OSError):
-            self.cleanup_conn()
-            return
-
-        if exceptional:
-            self.get_logger().error("Exception sur la connexion client")
-            self.cleanup_conn()
-            return
+            # On essaie de lire tout ce qui arrive (jusqu'à 1024 octets)
+            chunk = self.conn.recv(1024)
             
-        if not readable:
-            return
-
-        # --- 3) Réception des données ---
-        try:
-            chunk = self.conn.recv(4096)
-            if not chunk:
-                self.get_logger().warn("Le client s'est déconnecté")
-                self.cleanup_conn()
+            if chunk:
+                # SI ON REÇOIT QUELQUE CHOSE, ON LE LOGGE EN HEXADÉCIMAL
+                self.get_logger().info(f"DONNÉES REÇUES ({len(chunk)} octets) : {chunk.hex()}")
+                self.rx_buffer.extend(chunk)
+            else:
+                # Si chunk est vide, le PLC a fermé la connexion
+                self.get_logger().warn("Le PLC s'est déconnecté.")
+                self.conn.close()
+                self.conn = None
                 return
-            self.rx_buffer.extend(chunk)
-        except (BlockingIOError, ConnectionResetError):
+
+        except BlockingIOError:
+            # C'est normal : aucune donnée n'est arrivée à cet instant précis
+            #self.get_logger().error(f"Rien")
+            pass
+        except Exception as e:
+            self.get_logger().error(f"Erreur lecture : {e}")
+            self.conn = None
             return
 
-        # --- 4) Analyse du buffer (MSG_SIZE = 40) ---
-        MSG_SIZE = 40
+        # --- 3) Ton analyse de buffer (MSG_SIZE) peut rester ici ---
+        MSG_SIZE = 40 # Ou 118 selon ce qu'on a vu dans tcpdump
         while len(self.rx_buffer) >= MSG_SIZE:
+            # ... (ton code de struct.unpack habituel) ...
             msg = bytes(self.rx_buffer[:MSG_SIZE])
             del self.rx_buffer[:MSG_SIZE]
+            self.get_logger().info("Un message complet a été traité !")
+
 
             # On garde ton unpack exact
             data = struct.unpack("=IiiihHIiiihH", msg)
@@ -237,7 +222,7 @@ class PlcCommunication(Node):
 
             self.pub_twist.publish(twist_msg)
 
-           # Moteur Gauche (Index 0 à 5)
+            # Moteur Gauche (Index 0 à 5)
             msg_l = MotorState()
             msg_l.stamp = self.get_clock().now().to_msg()
             msg_l.can_id = int(data[0])
@@ -258,6 +243,10 @@ class PlcCommunication(Node):
             msg_r.temp_c = int(data[10])
             msg_r.err = int(data[11])
             self.pub_right_motor.publish(msg_r)
+
+
+            self.get_logger().info(f"Message recu droit: {msg_r.stamp}, {msg_r.can_id}")
+            self.get_logger().info(f"Message recu gauche: {msg_l.stamp}, {msg_l.can_id}")
             
             # --- AJOUT POUR LE LOG ---
             #self.get_logger().info(
