@@ -3,6 +3,7 @@ import math
 import select
 import socket
 import struct
+import threading
 
 import rclpy
 from geometry_msgs.msg import Twist, TwistStamped
@@ -23,8 +24,8 @@ from minos_application.config.constants import (
 )
 
 
-#HOST = "192.168.0.2"  # Mets l'IP exacte de ton bridge br0
-HOST = "0.0.0.0"  # Mets l'IP exacte de ton bridge br0
+HOST = "192.168.0.2"  # Mets l'IP exacte de ton bridge br0
+#HOST = "0.0.0.0"  # Mets l'IP exacte de ton bridge br0
 PORT = 2000
 
 distance_entre_roues = 0.4  # m
@@ -87,9 +88,21 @@ class PlcCommunication(Node):
 
         # -------- Timer --------
         # On garde le timer à 0.01s (100Hz) pour la fonction communication
-        self.timer = self.create_timer(0.005, self.communication)
+        #self.timer = self.create_timer(0.005, self.communication)
 
-        self.get_logger().info("PlcCommunication node started as SERVER.")
+        # 1. On garde le serveur socket non-bloquant pour l'acceptation
+        self.serv_sock.setblocking(False)
+        self.conn = None
+        self.rx_buffer = bytearray()
+
+        # 2. AU LIEU DU TIMER : On lance un thread de lecture en arrière-plan
+        self.stop_thread = False
+        self.comm_thread = threading.Thread(target=self.tcp_receiver_loop, daemon=True)
+        self.comm_thread.start()
+
+        self.get_logger().info("Thread de réception PLC démarré.")
+
+        #self.get_logger().info("PlcCommunication node started as SERVER.")
 
     def mech_rpm_to_erpm(self, mech_rpm: float) -> int:
         """
@@ -128,9 +141,24 @@ class PlcCommunication(Node):
         # Ton simulateur utilise "=" ou "<" d'habitude, vérifie la cohérence !
         payload = struct.pack(">ii", int(v_left_erpm), int(v_right_erpm))
 
+
         try:
+            # 3. ENVOI RÉEL (Vérifie si la connexion existe)
+            if self.conn:
+                self.conn.sendall(payload)
+                # Log limité pour ne pas ralentir le système
+                # self.get_logger().info(f"Commandes envoyées: L={v_left_erpm} R={v_right_erpm}", throttle_duration_sec=0.1)
+            else:
+                self.get_logger().warn("Envoi impossible : PLC non connecté", throttle_duration_sec=2.0)
+
+        except Exception as e:
+            self.get_logger().error(f"Erreur envoi vers automate: {e}")
+            self.conn = None
+            
+        """try:
             # 3. Envoi via la connexion active du serveur
             self.conn.sendall(payload)
+            self.get_logger().error(f"EILEEEE")
             
             # Log optionnel
             # self.get_logger().info(f"Commandes envoyées: L={v_left_erpm} R={v_right_erpm}")
@@ -142,10 +170,124 @@ class PlcCommunication(Node):
                 self.cleanup_conn()
             else:
                 self.conn.close()
+                self.conn = None"""
+
+    def tcp_receiver_loop(self):
+        """Boucle tournant dans un thread séparé pour lire le TCP à haute fréquence."""
+        MSG_SIZE = 40
+
+        while rclpy.ok() and not self.stop_thread:
+            # --- ÉTAPE A : Gérer la connexion si elle n'existe pas ---
+            if self.conn is None:
+                try:
+                    # On attend une connexion (timeout court pour pouvoir quitter proprement)
+                    readable, _, _ = select.select([self.serv_sock], [], [], 0.1)
+                    if readable:
+                        self.conn, addr = self.serv_sock.accept()
+                        # IMPORTANT : Ici on met la connexion en mode BLOQUANT pour le thread
+                        self.conn.setblocking(True) 
+                        self.conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                        self.get_logger().info(f"--- PLC CONNECTÉ (Thread) : {addr} ---")
+                except Exception as e:
+                    continue
+                continue
+
+            # --- ÉTAPE B : Lecture bloquante (Réactivité maximale) ---
+            try:
+                # Le thread va "freezer" ici jusqu'à ce que le PLC envoie un paquet
+                # C'est BEAUCOUP plus rapide qu'un timer
+                chunk = self.conn.recv(4096) 
+                
+                if not chunk:
+                    self.get_logger().warn("Le PLC s'est déconnecté.")
+                    self.conn.close()
+                    self.conn = None
+                    continue
+
+                self.rx_buffer.extend(chunk)
+
+                # --- ÉTAPE C : Traitement des paquets complets ---
+                while len(self.rx_buffer) >= MSG_SIZE:
+                    msg = bytes(self.rx_buffer[:MSG_SIZE])
+                    del self.rx_buffer[:MSG_SIZE]
+                    
+                    # On appelle la fonction de décodage (à isoler si possible)
+                    self.process_plc_data(msg)
+
+            except Exception as e:
+                self.get_logger().error(f"Erreur thread lecture : {e}")
+                if self.conn: self.conn.close()
                 self.conn = None
+    
+    def process_plc_data(self, msg):
+        """Décodage et publication des données du PLC (Thread-safe)"""
+        try:
+            # 1. Décodage des 40 octets
+            # Format: > (Big Endian), I (Unsigned Int), i (Int), h (Short), H (Unsigned Short)
+            data = struct.unpack(">IiiihHIiiihH", msg)
+            
+            # Extraction des données clés
+            spd_left = data[3]
+            emergency_left = data[5]
+            spd_right = data[9]
+            emergency_right = data[11]
+
+            # 2. Publication de l'état d'urgence
+            msg_stop = Bool()
+            msg_stop.data = (emergency_left == 1 or emergency_right == 1)
+            self.pub_emergency.publish(msg_stop)
+
+            if msg_stop.data:
+                # On log l'erreur max 1 fois par seconde pour ne pas saturer l'IPC
+                self.get_logger().error("ARRÊT D'URGENCE ACTIF !", throttle_duration_sec=1.0)
+
+            # 3. Publication de la vitesse (Rétroaction Twist)
+            twist_msg = TwistStamped()
+            twist_msg.header.stamp = self.get_clock().now().to_msg()
+            twist_msg.header.frame_id = "base_link"
+
+            # Conversion RPM -> m/s (Assure-toi que spd_left est bien en RPM)
+            v_l = (spd_left / RAD_S_TO_RPM) * rayon_roue
+            v_r = (spd_right / RAD_S_TO_RPM) * rayon_roue
+
+            twist_msg.twist.linear.x = (v_l + v_r) / 2.0
+            twist_msg.twist.angular.z = (v_r - v_l) / distance_entre_roues
+
+            self.pub_twist.publish(twist_msg)
+
+            # 4. Détails Moteur Gauche (Index 0 à 5)
+            msg_l = MotorState()
+            msg_l.stamp = self.get_clock().now().to_msg()
+            msg_l.can_id = data[0]
+            msg_l.pos_deg = data[1]
+            msg_l.pos_rad = data[2]
+            msg_l.spd_erpm = data[3]
+            msg_l.temp_c = data[4]
+            msg_l.err = data[5]
+            self.pub_left_motor.publish(msg_l)
+
+            # 5. Détails Moteur Droit (Index 6 à 11)
+            msg_r = MotorState()
+            msg_r.stamp = self.get_clock().now().to_msg()
+            msg_r.can_id = data[6]
+            msg_r.pos_deg = data[7]
+            msg_r.pos_rad = data[8]
+            msg_r.spd_erpm = data[9]
+            msg_r.temp_c = data[10]
+            msg_r.err = data[11]
+            self.pub_right_motor.publish(msg_r)
+
+            
+            self.get_logger().info(f"Message recu droit: {msg_r.can_id}, {msg_r.pos_deg}, {msg_r.pos_rad}, {msg_r.spd_erpm}, {msg_r.temp_c}, {msg_r.err}")
+            self.get_logger().info(f"Message recu gauche: {msg_l.can_id}, {msg_l.pos_deg}, {msg_l.pos_rad}, {msg_l.spd_erpm}, {msg_l.temp_c}, {msg_l.err}")
+            
+            
+        except Exception as e:
+            self.get_logger().error(f"Erreur lors du traitement des données PLC : {e}")
 
 
-    def communication(self):
+
+    """def communication(self):
         # --- 1) Garde ce bloc pour accepter la connexion ---
         if self.conn is None:
             try:
@@ -190,7 +332,7 @@ class PlcCommunication(Node):
 
         # 3. SYNCHRONISATION (La boucle while arrive ici)
         MSG_SIZE = 40
-        
+
         # Tant qu'on a au moins 40 octets (ou 80, ou 120...)
         while len(self.rx_buffer) >= MSG_SIZE:
             # On extrait les 40 premiers
@@ -256,8 +398,8 @@ class PlcCommunication(Node):
             self.pub_right_motor.publish(msg_r)
 
 
-            #self.get_logger().info(f"Message recu droit: {msg_r.can_id}, {msg_r.pos_deg}, {msg_r.pos_rad}, {msg_r.spd_erpm}, {msg_r.temp_c}, {msg_r.err}")
-            #self.get_logger().info(f"Message recu gauche: {msg_l.can_id}, {msg_l.pos_deg}, {msg_l.pos_rad}, {msg_l.spd_erpm}, {msg_l.temp_c}, {msg_l.err}")
+            self.get_logger().info(f"Message recu droit: {msg_r.can_id}, {msg_r.pos_deg}, {msg_r.pos_rad}, {msg_r.spd_erpm}, {msg_r.temp_c}, {msg_r.err}")
+            self.get_logger().info(f"Message recu gauche: {msg_l.can_id}, {msg_l.pos_deg}, {msg_l.pos_rad}, {msg_l.spd_erpm}, {msg_l.temp_c}, {msg_l.err}")
             
             # --- AJOUT POUR LE LOG ---
             #self.get_logger().info(
@@ -268,7 +410,7 @@ class PlcCommunication(Node):
             #except Exception as e:
             #    self.get_logger().error(f"Erreur unpack : {e}")
             #    self.rx_buffer.clear() # On vide tout en cas d'erreur de format
-            #    break
+            #    break"""
 
     def cleanup_conn(self):
         """Ferme la connexion client sans couper le serveur."""
