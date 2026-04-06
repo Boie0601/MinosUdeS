@@ -23,7 +23,8 @@ from minos_application.config.constants import (
 )
 
 
-HOST = "192.168.0.2"  # Mets l'IP exacte de ton bridge br0
+#HOST = "192.168.0.2"  # Mets l'IP exacte de ton bridge br0
+HOST = "0.0.0.0"  # Mets l'IP exacte de ton bridge br0
 PORT = 2000
 
 distance_entre_roues = 0.4  # m
@@ -54,7 +55,8 @@ class PlcCommunication(Node):
         self.pub_right_motor = self.create_publisher(MotorState, 'motor_right_state_mach', 10)
 
         # -------- Subscriber -------- (Inchangé)
-        self.sub = self.create_subscription(Twist, "/cmd_vel", self.twist_callback, qos)
+        #self.sub = self.create_subscription(Twist, "/cmd_vel", self.twist_callback, qos)
+        self.sub = self.create_subscription(Twist, "/cmd_vel_state_mach", self.twist_callback, qos)
 
         self.get_logger().info(
             f"Subscribed to {"/cmd_vel"} (geometry_msgs/TwistStamped)"
@@ -117,8 +119,8 @@ class PlcCommunication(Node):
         # Conversion en ERPM
         v_left_erpm = self.mech_rpm_to_erpm(v_left_rpm)
         v_right_erpm = self.mech_rpm_to_erpm(v_right_rpm)
-        v_left_erpm = 10
-        v_right_erpm = 5
+        #v_left_erpm = 10
+        #v_right_erpm = 5
 
         self.get_logger().info(f"Message envoye: {v_left_erpm}, {v_right_erpm}")
 

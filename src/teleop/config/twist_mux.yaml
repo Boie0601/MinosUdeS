@@ -1,6 +1,6 @@
 twist_mux:
   ros__parameters:
-    use_stamped: True
+    use_stamped: False
     topics:
       joystick:
         topic: /cmd_vel_joy

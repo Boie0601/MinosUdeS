@@ -10,6 +10,7 @@ from geometry_msgs.msg import (  # pyright: ignore[reportMissingImports]
     Twist,
 )
 from rclpy.node import Node  # pyright: ignore[reportMissingImports]
+from std_msgs.msg import String
 
 LINEAR_SPEED = 1.0  # m/s
 # À CONFIRMER ON VEUT QUOI
@@ -25,6 +26,15 @@ class KeyController(Node):
 
         # Publish TwistStamped as the tutorial's bridge expects
         self.publisher = self.create_publisher(Twist, "/cmd_vel", 1)
+
+        # Nouvel abonnement pour l'urgence venant du PLC
+        self.subscription_robot_state = self.create_subscription(
+            String,
+            'robot_state',
+            self.robot_state_callback,
+            10)
+        
+        self.robot_state = ""
 
         self.command_message = Twist()
         self.create_timer(0.1, self.publish_command)
@@ -50,8 +60,12 @@ class KeyController(Node):
         cmd.angular.z = min(max(cmd.angular.z, -ANGULAR_SPEED), ANGULAR_SPEED)
         return cmd
 
+    def robot_state_callback(self, msg):
+        self.robot_state = msg.data    
+        #print(f"{self.robot_state}")
+
     def publish_command(self):
-        """if self.robot_state == "Arret_Urgence":
+        if self.robot_state == "Arret_Urgence":
             # 1. On vide la commande stockée pour repartir de zéro
             self.command_message.linear.x = 0.0
             self.command_message.angular.z = 0.0
@@ -63,39 +77,39 @@ class KeyController(Node):
             print(f"Can't publish speed commands, emergency stop active mod done")
             return
         
-        else:"""
-        last_key_pressed = ""
-        if select.select([sys.stdin], [], [], 0)[0]:
-            key = sys.stdin.read(1)
-            last_key_pressed = key
-            if key == "\x03":  # Ctrl+C
-                rclpy.shutdown()
+        else:
+            last_key_pressed = ""
+            if select.select([sys.stdin], [], [], 0)[0]:
+                key = sys.stdin.read(1)
+                last_key_pressed = key
+                if key == "\x03":  # Ctrl+C
+                    rclpy.shutdown()
+                    return
+
+            cmd = self.command_message
+            if last_key_pressed == "w":
+                cmd.linear.x += LINEAR_SPEED
+            elif last_key_pressed == "s":
+                cmd.linear.x -= LINEAR_SPEED
+            elif last_key_pressed == "a":
+                cmd.angular.z += ANGULAR_SPEED
+            elif last_key_pressed == "d":
+                cmd.angular.z -= ANGULAR_SPEED
+            elif last_key_pressed == " ":
+                cmd.linear.x = 0.0
+                cmd.angular.z = 0.0
+            else:
                 return
 
-        cmd = self.command_message
-        if last_key_pressed == "w":
-            cmd.linear.x += LINEAR_SPEED
-        elif last_key_pressed == "s":
-            cmd.linear.x -= LINEAR_SPEED
-        elif last_key_pressed == "a":
-            cmd.angular.z += ANGULAR_SPEED
-        elif last_key_pressed == "d":
-            cmd.angular.z -= ANGULAR_SPEED
-        elif last_key_pressed == " ":
-            cmd.linear.x = 0.0
-            cmd.angular.z = 0.0
-        else:
-            return
+            cmd = self.clip_speed(cmd)
 
-        cmd = self.clip_speed(cmd)
-
-        # Wrap into TwistStamped and publish
-        ts = Twist()
-        #ts.header.stamp = self.get_clock().now().to_msg()
-        #ts.header.frame_id = "base_link"  # set to your control frame if different
-        #ts.twist = cmd
-        self.publisher.publish(ts)
-        self.get_logger().info(f"Touche : {last_key_pressed}")
+            # Wrap into TwistStamped and publish
+            #ts = Twist()
+            #ts.header.stamp = self.get_clock().now().to_msg()
+            #ts.header.frame_id = "base_link"  # set to your control frame if different
+            #ts.twist = cmd
+            self.publisher.publish(cmd)
+            self.get_logger().info(f"Touche : {last_key_pressed}")
 
     def destroy_node(self):
         try:

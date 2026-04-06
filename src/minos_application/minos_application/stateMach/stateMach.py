@@ -2,7 +2,7 @@ import rclpy
 from rclpy.node import Node
 from std_msgs.msg import String
 from std_msgs.msg import Bool
-from geometry_msgs.msg import TwistStamped
+from geometry_msgs.msg import TwistStamped, Twist
 from sensor_msgs.msg import Joy
 from minos_interfaces.msg import MotorState
 
@@ -24,7 +24,8 @@ class RobotStateMachine(Node): # Hérite de Node
         # Publisher pour informer les autres nœuds de l'état actuel
         self.publisher_ = self.create_publisher(String, 'robot_state', 10)
         # Nouveau publisher pour renvoyer la vitesse traitée
-        self.cmd_vel_publisher = self.create_publisher(TwistStamped, 'cmd_vel_state_mach', 10)
+        #self.cmd_vel_publisher = self.create_publisher(TwistStamped, 'cmd_vel_state_mach', 10)
+        self.cmd_vel_publisher = self.create_publisher(Twist, 'cmd_vel_state_mach', 10)
 
         self.lock_emergency_stop = self.create_publisher(Bool, '/emergency_stop', 10)
 
@@ -60,7 +61,7 @@ class RobotStateMachine(Node): # Hérite de Node
             self.twist_callback,
             10)"""
         self.subscription_twist = self.create_subscription(
-            TwistStamped,
+            Twist,
             '/cmd_vel',
             self.twist_callback,
             10)
@@ -126,26 +127,29 @@ class RobotStateMachine(Node): # Hérite de Node
                 print(f"robot state{msg.data}")
 
     def twist_callback(self, msg):
+        self.get_logger().error(
+                f" Entre")
         if self.current_state == self.ARRET_URGENCE:
             self.get_logger().error(
                 f" Commande de vitesse non envoyé, état d'urgence active")
             
         else:
-            # 1. Extraction des données
-            lin_x = msg.twist.linear.x
-            ang_z = msg.twist.angular.z
+            # 1. Extraction directe (Twist n'a pas de champ .twist)
+            lin_x = msg.linear.x
+            ang_z = msg.angular.z
 
             # 3. RENVOI (PUBLISH) sur le nouveau topic
             # On peut renvoyer le même message ou en créer un nouveau
-            new_msg = TwistStamped()
-            new_msg.header.stamp = self.get_clock().now().to_msg()
-            new_msg.header.frame_id = "base_link"
-            new_msg.twist.linear.x = lin_x
-            new_msg.twist.angular.z = ang_z
+            #new_msg = TwistStamped()
+            new_msg = Twist()
+            #new_msg.header.stamp = self.get_clock().now().to_msg()
+            #new_msg.header.frame_id = "base_link"
+            new_msg.linear.x = lin_x
+            new_msg.angular.z = ang_z
             
             self.cmd_vel_publisher.publish(new_msg)
             self.get_logger().info(
-                f" Envoi -> Lin: {new_msg.twist.linear.x:.2f} m/s | Ang: {new_msg.twist.angular.z:.2f} rad/s")
+                f" Envoi -> Lin: {new_msg.linear.x:.2f} m/s | Ang: {new_msg.angular.z:.2f} rad/s")
             
     def joy_callback(self, msg):
         # On s'assure que la liste est assez grande pour éviter les erreurs d'index
