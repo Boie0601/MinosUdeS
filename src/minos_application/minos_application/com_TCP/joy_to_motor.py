@@ -5,7 +5,7 @@ from typing import Optional, TypedDict
 
 import can
 import rclpy
-from geometry_msgs.msg import TwistStamped
+from geometry_msgs.msg import Twist, TwistStamped
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.time import Time
@@ -42,13 +42,13 @@ def mech_rpm_to_erpm(mech_rpm: float) -> int:
     return max(-100_000, min(100_000, erpm))
 
 
-class CmdVelTwistStampedSubscriber(Node):
+class CmdVelTwistSubscriber(Node):
     """
-    Subscribes to a cmd_vel topic publishing geometry_msgs/TwistStamped.
+    Subscribes to a cmd_vel topic publishing geometry_msgs/Twist.
     """
 
     def __init__(self):
-        super().__init__("cmd_vel_twiststamped_subscriber")
+        super().__init__("cmd_vel_Twist_subscriber")
 
         # -------- Parameters --------
         self.declare_parameter("topic", "/cmd_vel")
@@ -80,10 +80,10 @@ class CmdVelTwistStampedSubscriber(Node):
         )
 
         # -------- Subscriber --------
-        self.sub = self.create_subscription(TwistStamped, topic, self._callback, qos)
+        self.sub = self.create_subscription(Twist, topic, self._callback, qos)
 
         self.get_logger().info(
-            f"Subscribed to {topic} (geometry_msgs/TwistStamped) | "
+            f"Subscribed to {topic} (geometry_msgs/Twist) | "
             f"QoS reliability={reliability_str}, depth={depth}"
         )
 
@@ -110,16 +110,12 @@ class CmdVelTwistStampedSubscriber(Node):
         self.send_timer = self.create_timer(0.02, self.send_can_message)
         self.read_timer = self.create_timer(0.01, self.read_can_message)
 
-    def _callback(self, msg: TwistStamped):
+    def _callback(self, msg: Twist):
         # If you want to consume the values (e.g., drive robot), do it here.
-        lin = msg.twist.linear
-        ang = msg.twist.angular
-
-        stamp = msg.header.stamp
-        frame = msg.header.frame_id
+        lin = msg.linear
+        ang = msg.angular
 
         self.get_logger().info(
-            f"[{stamp.sec}.{stamp.nanosec:09d}] frame='{frame}' "
             f"lin(x,y,z)=({lin.x:.3f}, {lin.y:.3f}, {lin.z:.3f}) "
             f"ang(x,y,z)=({ang.x:.3f}, {ang.y:.3f}, {ang.z:.3f})"
         )
@@ -259,7 +255,7 @@ class CmdVelTwistStampedSubscriber(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-    node = CmdVelTwistStampedSubscriber()
+    node = CmdVelTwistSubscriber()
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
