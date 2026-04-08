@@ -31,9 +31,9 @@ class RobotStateMachine(Node): # Hérite de Node
 
         self.lock_autonome = self.create_publisher(Bool, '/block_autonome', 10)
 
-        self.pub_left_motor = self.create_publisher(MotorState, 'motor_left_state', 10)
+        """self.pub_left_motor = self.create_publisher(MotorState, 'motor_left_state', 10)
 
-        self.pub_right_motor = self.create_publisher(MotorState, 'motor_right_state', 10)
+        self.pub_right_motor = self.create_publisher(MotorState, 'motor_right_state', 10)"""
         
         # Timer pour publier l'état toutes les secondes
         self.timer = self.create_timer(1.0, self.publish_current_state)
@@ -190,7 +190,7 @@ class RobotStateMachine(Node): # Hérite de Node
         msg.data = self.current_state
         self.publisher_.publish(msg)
 
-    def left_motor_state_callback(self, msg: MotorState):
+    """def left_motor_state_callback(self, msg: MotorState):
         if self.current_state == self.AUTONOME:
             self.pub_left_motor.publish(msg)
             self.get_logger().info(
@@ -200,7 +200,7 @@ class RobotStateMachine(Node): # Hérite de Node
         if self.current_state == self.AUTONOME:
             self.pub_right_motor.publish(msg)
             self.get_logger().info(
-                f"Moteur DROIT  - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
+                f"Moteur DROIT  - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")"""
     
     def _transition(self, to_state):
         source_id = self.current_state
