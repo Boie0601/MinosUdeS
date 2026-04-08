@@ -72,7 +72,7 @@ class RobotStateMachine(Node): # Hérite de Node
             self.joy_callback,
             10)
         
-        self.sub_left_wheel = self.create_subscription(
+        """self.sub_left_wheel = self.create_subscription(
             MotorState,
             'motor_left_state_mach',
             self.left_motor_state_callback,
@@ -84,7 +84,7 @@ class RobotStateMachine(Node): # Hérite de Node
             'motor_right_state_mach',
             self.right_motor_state_callback,
             10
-        )
+        )"""
         
         self.get_logger().info("Machine d'État en attente de commandes sur /robot_command...")
         self.get_logger().info("Machine d'État en attente de commandes sur /emergency_stop...")
