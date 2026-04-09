@@ -78,6 +78,15 @@ class PlcCommunication(Node):
 
         self.get_logger().info(f"Serveur PLC prêt sur {HOST}:{PORT}. Thread de réception lancé.")
 
+        """# Variable pour stocker la dernière commande reçue de ROS
+        self.last_payload = struct.pack(">ii", 0, 0) 
+
+        # Création d'un timer pour envoyer au PLC à une fréquence fixe (ex: 20Hz = 0.05s)
+        self.send_freq = 0.05  # 20 Hz
+        self.send_timer = self.create_timer(self.send_freq, self.send_to_plc)
+
+        self.get_logger().info(f"Envoi au PLC configuré à {1/self.send_freq} Hz")"""
+
 
     def mech_rpm_to_erpm(self, mech_rpm: float) -> int:
         """
@@ -127,6 +136,46 @@ class PlcCommunication(Node):
         except Exception as e:
             self.get_logger().error(f"Erreur envoi PLC : {e}")
             self.conn = None # La boucle de réception gérera la reconnexion
+
+    """def twist_callback(self, msg: Twist):
+        # 1. Calculs (inchangés)
+        lin = msg.linear 
+        ang = msg.angular
+        v_left_ms = lin.x - ang.z * distance_entre_roues / 2
+        v_right_ms = lin.x + ang.z * distance_entre_roues / 2
+        v_left_rpm = (v_left_ms / rayon_roue) * RAD_S_TO_RPM
+        v_right_rpm = (v_right_ms / rayon_roue) * RAD_S_TO_RPM
+        v_left_erpm = self.mech_rpm_to_erpm(v_left_rpm)
+        v_right_erpm = self.mech_rpm_to_erpm(v_right_rpm)
+
+        # 2. On met à jour le payload que le timer utilisera
+        with self.lock:
+            self.last_payload = struct.pack(">ii", int(v_left_erpm), int(v_right_erpm))"""
+
+
+    #def send_to_plc(self):
+        """Fonction appelée par le timer pour envoyer la dernière commande au PLC"""
+        """connection = self.conn
+        if connection is None:
+            return
+
+        try:
+            # On récupère le dernier payload calculé
+            with self.lock:
+                payload_to_send = self.last_payload
+
+            # Envoi physique
+            connection.sendall(payload_to_send)
+            verif = struct.unpack(">ii", payload_to_send)
+            self.get_logger().info(f"Valeurs re-décodées: L={verif[0]}, R={verif[1]}")
+            
+            # Log optionnel (throttled pour ne pas polluer)
+            # self.get_logger().info(f"Envoi périodique au PLC", throttle_duration_sec=1.0)
+            
+        except Exception as e:
+            self.get_logger().error(f"Erreur envoi périodique PLC : {e}")
+            with self.lock:
+                self.conn = None"""
 
     def tcp_receiver_loop(self):
         MSG_SIZE = 40
