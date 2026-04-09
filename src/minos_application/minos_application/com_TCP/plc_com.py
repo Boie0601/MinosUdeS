@@ -24,8 +24,8 @@ from minos_application.config.constants import (
 )
 
 
-#HOST = "192.168.0.2"  # Mets l'IP exacte de ton bridge br0
-HOST = "0.0.0.0"  # Mets l'IP exacte de ton bridge br0
+HOST = "192.168.0.2"  # Mets l'IP exacte de ton bridge br0
+#HOST = "0.0.0.0"  # Mets l'IP exacte de ton bridge br0
 PORT = 2000
 
 distance_entre_roues = 0.4  # m
@@ -89,7 +89,8 @@ class PlcCommunication(Node):
 
     def twist_callback(self, msg: Twist):
         """ Envoie des données au PLC dès qu'un message ROS arrive """
-        if self.conn is None:
+        connection = self.conn
+        if connection is None:
             return
 
         # 2. EXTRACTION CORRECTE : accéder à .twist
@@ -118,8 +119,11 @@ class PlcCommunication(Node):
 
 
         try:
-            with self.lock: # On sécurise l'accès à la socket
-                self.conn.sendall(payload)
+            #with self.lock: # On sécurise l'accès à la socket
+            connection.sendall(payload)
+            # Ou pour re-décoder et vérifier les valeurs
+            verif = struct.unpack(">ii", payload)
+            self.get_logger().info(f"Valeurs re-décodées: L={verif[0]}, R={verif[1]}")
         except Exception as e:
             self.get_logger().error(f"Erreur envoi PLC : {e}")
             self.conn = None # La boucle de réception gérera la reconnexion
@@ -135,6 +139,7 @@ class PlcCommunication(Node):
                         # On accepte la connexion
                         new_conn, addr = self.serv_sock.accept() 
                         new_conn.setblocking(True) 
+                        new_conn.settimeout(0.01) 
                         new_conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
                         
                         with self.lock:
@@ -160,6 +165,9 @@ class PlcCommunication(Node):
                     msg = bytes(self.rx_buffer[:MSG_SIZE])
                     del self.rx_buffer[:MSG_SIZE]
                     self.process_plc_data(msg)
+
+            except socket.timeout:
+                continue
 
             except Exception as e:
                 self.get_logger().error(f"Erreur thread lecture : {e}")

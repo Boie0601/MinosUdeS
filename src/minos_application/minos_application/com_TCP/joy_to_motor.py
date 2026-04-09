@@ -24,10 +24,10 @@ from minos_interfaces.msg import MotorState as MotorStateMsg
 
 
 class MotorStateData(TypedDict):
-    pos_deg: float
-    pos_rad: float
-    spd_erpm: float
-    cur_a: float
+    pos_deg: int
+    pos_rad: int
+    spd_erpm: int
+    cur_a: int
     temp_c: int
     err: int
     stamp: Time
@@ -239,10 +239,10 @@ class CmdVelTwistSubscriber(Node):
                     message.arbitration_id, state, self.motor_right_state_pub
                 )
 
-            self.get_logger().info(
-                f"CAN 0x{message.arbitration_id:X} pos={pos_deg:.1f}° ({pos_rad:.3f} rad) "
-                f"spd={spd_erpm:.1f} eRPM cur={cur_a:.2f} A temp={temp_c}C err={err}"
-            )
+            # self.get_logger().info(
+            #     f"CAN 0x{message.arbitration_id:X} pos={pos_deg:.1f}° ({pos_rad:.3f} rad) "
+            #     f"spd={spd_erpm:.1f} eRPM cur={cur_a:.2f} A temp={temp_c}C err={err}"
+            # )
 
     def destroy_node(self):
         if self.bus is not None:
