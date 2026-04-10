@@ -61,7 +61,6 @@ class PlcCommunication(Node):
             durability=DurabilityPolicy.VOLATILE,
         )
 
-        self.pub_twist = self.create_publisher(TwistStamped, 'cmd_vel_fb', 10)
         self.pub_emergency = self.create_publisher(Bool, 'emergency_stop', 10)
         self.pub_left_motor = self.create_publisher(MotorState, 'motor_left_state', 10)
         self.pub_right_motor = self.create_publisher(MotorState, 'motor_right_state', 10)
@@ -128,8 +127,8 @@ class PlcCommunication(Node):
         v_right_ms = lin.x + ang.z * distance_entre_roues / 2
 
         # rad/s -> RPM
-        v_left_rpm = (v_left_ms / rayon_roue) * RAD_S_TO_RPM
-        v_right_rpm = (v_right_ms / rayon_roue) * RAD_S_TO_RPM
+        v_left_rpm = (v_left_ms / rayon_roue) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION
+        v_right_rpm = (v_right_ms / rayon_roue) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION
 
         # Conversion en ERPM
         v_left_erpm = self.mech_rpm_to_erpm(v_left_rpm)
@@ -228,27 +227,13 @@ class PlcCommunication(Node):
                 # On log l'erreur max 1 fois par seconde pour ne pas saturer l'IPC
                 self.get_logger().error("ARRÊT D'URGENCE ACTIF !", throttle_duration_sec=1.0)
 
-            # 3. Publication de la vitesse (Rétroaction Twist)
-            twist_msg = TwistStamped()
-            twist_msg.header.stamp = self.get_clock().now().to_msg()
-            twist_msg.header.frame_id = "base_link"
-
-            # Conversion RPM -> m/s (Assure-toi que spd_left est bien en RPM)
-            v_l = (spd_left / RAD_S_TO_RPM) * rayon_roue
-            v_r = (spd_right / RAD_S_TO_RPM) * rayon_roue
-
-            twist_msg.twist.linear.x = (v_l + v_r) / 2.0
-            twist_msg.twist.angular.z = (v_r - v_l) / distance_entre_roues
-
-            self.pub_twist.publish(twist_msg)
-
             # 4. Détails Moteur Gauche (Index 0 à 5)
             msg_l = MotorState()
             msg_l.stamp = self.get_clock().now().to_msg()
             msg_l.can_id = data[0]
             msg_l.pos_deg = data[1]
             msg_l.pos_rad = data[2]
-            msg_l.spd_erpm = data[3]
+            msg_l.spd_erpm = data[3] * LEFT_MOTOR_DIRECTION
             msg_l.temp_c = data[4]
             msg_l.err = data[5]
             self.pub_left_motor.publish(msg_l)
@@ -259,7 +244,7 @@ class PlcCommunication(Node):
             msg_r.can_id = data[6]
             msg_r.pos_deg = data[7]
             msg_r.pos_rad = data[8]
-            msg_r.spd_erpm = data[9]
+            msg_r.spd_erpm = data[9] * RIGHT_MOTOR_DIRECTION
             msg_r.temp_c = data[10]
             msg_r.err = data[11]
             self.pub_right_motor.publish(msg_r)

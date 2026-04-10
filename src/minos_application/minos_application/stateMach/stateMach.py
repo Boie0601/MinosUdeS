@@ -55,11 +55,6 @@ class RobotStateMachine(Node): # Hérite de Node
             10)
         
         # Nouvel abonnement pour l'urgence venant du PLC
-        """self.subscription_twist = self.create_subscription(
-            TwistStamped,
-            'cmd_vel_fb',
-            self.twist_callback,
-            10)"""
         self.subscription_twist = self.create_subscription(
             Twist,
             '/cmd_vel',
