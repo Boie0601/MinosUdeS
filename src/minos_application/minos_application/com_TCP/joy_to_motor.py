@@ -16,9 +16,11 @@ from minos_application.config.constants import (
     DRIVE_BASE_ID,
     DRIVE_LEFT_ID,
     DRIVE_RIGHT_ID,
+    LEFT_MOTOR_DIRECTION,
     POLE_PAIRS,
     RAD_S_TO_RPM,
     RAYON_ROUE,
+    RIGHT_MOTOR_DIRECTION,
 )
 from minos_interfaces.msg import MotorState as MotorStateMsg
 
@@ -130,8 +132,8 @@ class CmdVelTwistSubscriber(Node):
         v_right_rads = v_right_ms / RAYON_ROUE
 
         # RPM
-        v_left_rpm = v_left_rads * RAD_S_TO_RPM
-        v_right_rpm = v_right_rads * RAD_S_TO_RPM
+        v_left_rpm = v_left_rads * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION
+        v_right_rpm = v_right_rads * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION
 
         self.v_left_erpm = mech_rpm_to_erpm(mech_rpm=v_left_rpm)
         self.v_right_erpm = mech_rpm_to_erpm(mech_rpm=v_right_rpm)
@@ -147,10 +149,10 @@ class CmdVelTwistSubscriber(Node):
         msg = MotorStateMsg()
         msg.stamp = state["stamp"].to_msg()
         msg.can_id = can_id
-        msg.pos_deg = float(state["pos_deg"])
-        msg.pos_rad = float(state["pos_rad"])
-        msg.spd_erpm = float(state["spd_erpm"])
-        msg.cur_a = float(state["cur_a"])
+        msg.pos_deg = int(state["pos_deg"])
+        msg.pos_rad = int(state["pos_rad"])
+        msg.spd_erpm = int(state["spd_erpm"])
+        msg.cur_a = int(state["cur_a"])
         msg.temp_c = int(state["temp_c"])
         msg.err = int(state["err"])
 
@@ -229,20 +231,22 @@ class CmdVelTwistSubscriber(Node):
             }
 
             if message.arbitration_id == DRIVE_BASE_ID + DRIVE_LEFT_ID:
+                state["spd_erpm"] *= LEFT_MOTOR_DIRECTION
                 self.left_motor_state = state
                 self.publish_motor_state(
                     message.arbitration_id, state, self.motor_left_state_pub
                 )
             elif message.arbitration_id == DRIVE_BASE_ID + DRIVE_RIGHT_ID:
+                state["spd_erpm"] *= RIGHT_MOTOR_DIRECTION
                 self.right_motor_state = state
                 self.publish_motor_state(
                     message.arbitration_id, state, self.motor_right_state_pub
                 )
 
-            # self.get_logger().info(
-            #     f"CAN 0x{message.arbitration_id:X} pos={pos_deg:.1f}° ({pos_rad:.3f} rad) "
-            #     f"spd={spd_erpm:.1f} eRPM cur={cur_a:.2f} A temp={temp_c}C err={err}"
-            # )
+            self.get_logger().info(
+                f"CAN 0x{message.arbitration_id:X} pos={pos_deg:.1f}° ({pos_rad:.3f} rad) "
+                f"spd={spd_erpm:.1f} eRPM cur={cur_a:.2f} A temp={temp_c}C err={err}"
+            )
 
     def destroy_node(self):
         if self.bus is not None:

@@ -14,7 +14,7 @@ from std_msgs.msg import String
 
 LINEAR_SPEED = 1.0  # m/s
 # À CONFIRMER ON VEUT QUOI
-ANGULAR_SPEED = 0.5  # rad/s
+ANGULAR_SPEED = 6.0  # rad/s
 
 
 class KeyController(Node):
