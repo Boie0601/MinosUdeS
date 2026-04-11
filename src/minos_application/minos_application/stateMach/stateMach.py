@@ -5,13 +5,13 @@ from std_msgs.msg import Bool
 from geometry_msgs.msg import TwistStamped, Twist
 from sensor_msgs.msg import Joy
 from minos_interfaces.msg import MotorState
+from rclpy.qos import QoSProfile, DurabilityPolicy
 
 
 class RobotStateMachine(Node): # Hérite de Node
     # Constantes d'état
     START = "Start"
     ARRET_URGENCE = "Arret_Urgence"
-    ATTENTE_COMMANDE = "Attente_Commande"
     AUTONOME = "Autonome"
     MANUEL = "Manuel"
     SUIVEUR = "Suiveur"
@@ -30,22 +30,12 @@ class RobotStateMachine(Node): # Hérite de Node
         self.lock_emergency_stop = self.create_publisher(Bool, '/emergency_stop', 10)
 
         self.lock_autonome = self.create_publisher(Bool, '/block_autonome', 10)
-
-        """self.pub_left_motor = self.create_publisher(MotorState, 'motor_left_state', 10)
-
-        self.pub_right_motor = self.create_publisher(MotorState, 'motor_right_state', 10)"""
         
         # Timer pour publier l'état toutes les secondes
         self.timer = self.create_timer(1.0, self.publish_current_state)
 
         # Stocke l'état des boutons du message précédent (ex: 10 boutons par défaut)
         self.last_buttons_state = [0] * 20 
-
-        """self.subscription_cmd = self.create_subscription(
-            String,
-            'robot_command',
-            self.listener_callback,
-            10)"""
 
         # Nouvel abonnement pour l'urgence venant du PLC
         self.subscription_emergency = self.create_subscription(
@@ -67,50 +57,23 @@ class RobotStateMachine(Node): # Hérite de Node
             self.joy_callback,
             10)
         
-        """self.sub_left_wheel = self.create_subscription(
-            MotorState,
-            'motor_left_state_mach',
-            self.left_motor_state_callback,
-            10
-        )
+        self.subscription_joy = self.create_subscription(
+            String,
+            '/key_state',
+            self.key_state_callback,
+            10)
+        
+        qos_profile = QoSProfile(depth=1)
+        qos_profile.durability = DurabilityPolicy.TRANSIENT_LOCAL
 
-        self.sub_right_wheel = self.create_subscription(
-            MotorState,
-            'motor_right_state_mach',
-            self.right_motor_state_callback,
-            10
-        )"""
+        self.subscription_teleop = self.create_subscription(
+            Bool,
+            '/teleop_active',
+            self.teleop_active_callback,
+            qos_profile) 
         
         self.get_logger().info("Machine d'État en attente de commandes sur /robot_command...")
         self.get_logger().info("Machine d'État en attente de commandes sur /emergency_stop...")
-
-    """def listener_callback(self, msg):
-        command = msg.data.lower()
-        self.get_logger().info(f"Commande reçue : {command}")
-
-        # Logique pour mapper les messages reçus à tes fonctions
-        if command == "auto":
-            self.Auto()
-        elif command == "joy":
-            self.Joy()
-        elif command == "follower":
-            self.Follower()
-        elif command == "joy_auto":
-            self.Joy_Auto()
-        elif command == "joy_man":
-            self.Joy_Man()
-        elif command == "joy_follower":
-            self.Joy_Follower()
-        elif command == "fin":
-            self.Fin()
-        elif command == "urgence":
-            self.Urgence()
-        elif command == "fin_urgence":
-            self.Fin_Urgence()
-        elif command == "stopping":
-            self.Stopping()
-        else:
-            self.get_logger().warn(f"Commande inconnue : {command}")"""
 
     def emergency_callback(self, msg):
         if msg.data == True:
@@ -179,24 +142,42 @@ class RobotStateMachine(Node): # Hérite de Node
         # TRÈS IMPORTANT : Mettre à jour l'état précédent pour le prochain message
         self.last_buttons_state = list(msg.buttons)
 
+    def key_state_callback(self, msg):
+        self.get_logger().info("Ce que tu essaie!")
+        if msg.data == "Manuel": 
+            self.get_logger().info("Bouton A pressé (Front montant) !")
+            self.Joy()
+
+        if msg.data == "Autonome": 
+            self.get_logger().info("Bouton A pressé (Front montant) !")
+            self.Auto()
+
+        if msg.data == "Follower": 
+            self.get_logger().info("Bouton X pressé (Front montant) !")
+            self.Follower()
+
+        if msg.data == "Urgence": 
+            self.get_logger().info("Bouton Xbox pressé (Front montant) !")
+            self.Urgence()
+
+        if msg.data == "Fin": 
+            self.get_logger().info("Bouton LB pressé (Front montant) !")
+            self.Fin_Urgence()
+
 
     def publish_current_state(self):
         msg = String()
         msg.data = self.current_state
         self.publisher_.publish(msg)
-
-    """def left_motor_state_callback(self, msg: MotorState):
-        if self.current_state == self.AUTONOME:
-            self.pub_left_motor.publish(msg)
-            self.get_logger().info(
-                f"Moteur GAUCHE - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
-
-    def right_motor_state_callback(self, msg: MotorState):
-        if self.current_state == self.AUTONOME:
-            self.pub_right_motor.publish(msg)
-            self.get_logger().info(
-                f"Moteur DROIT  - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")"""
     
+    # 2. Le callback qui change l'état
+    def teleop_active_callback(self, msg):
+        if self.current_state == self.START:
+            if msg.data is True:
+                self.get_logger().info("Signal Teleop reçu ! Passage en mode Joy.")
+                # On vérifie qu'on n'est pas déjà en urgence avant de changer
+                self.Joy() # Appelle ta fonction de transition vers l'état Manuel
+
     def _transition(self, to_state):
         source_id = self.current_state
         self.current_state = to_state
@@ -227,7 +208,7 @@ class RobotStateMachine(Node): # Hérite de Node
         if self.current_state == self.START or self.current_state == self.SUIVEUR or self.current_state == self.AUTONOME:
             self._transition(self.MANUEL)
         else:
-            self.get_logger().error(f"Transition impossible: {self.current_state} -> ATTENTE_COMMANDE")
+            self.get_logger().error(f"Transition impossible: {self.current_state} -> MANUEL")
             
 
     def Follower(self):
@@ -235,29 +216,6 @@ class RobotStateMachine(Node): # Hérite de Node
             self._transition(self.SUIVEUR)
         elif self.current_state == self.SUIVEUR: 
             self.get_logger().info(f"Déjà à l'état {self.current_state}")
-        else:
-            self.get_logger().error(f"Transition impossible: {self.current_state} -> SUIVEUR")
-            
-
-    def Joy_Auto(self):
-        if self.current_state == self.ATTENTE_COMMANDE or self.current_state == self.SUIVEUR or self.current_state == self.MANUEL:
-            self._transition(self.AUTONOME)
-        else:
-            self.get_logger().error(f"Transition impossible: {self.current_state} -> AUTONOME")
-            
-
-    def Joy_Man(self):
-        if self.current_state == self.ATTENTE_COMMANDE or self.current_state == self.SUIVEUR or self.current_state == self.AUTONOME:
-            self._transition(self.MANUEL)
-        elif self.current_state == self.MANUEL: 
-            self.get_logger().info(f"Déjà à l'état {self.current_state}")
-        else:
-            self.get_logger().error(f"Transition impossible: {self.current_state} -> MANUEL")
-            
-
-    def Joy_Follower(self):
-        if self.current_state == self.ATTENTE_COMMANDE or self.current_state == self.AUTONOME or self.current_state == self.MANUEL:
-            self._transition(self.SUIVEUR)
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> SUIVEUR")
             
@@ -293,10 +251,6 @@ class RobotStateMachine(Node): # Hérite de Node
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> STOP")
             
-
-    # --- Callbacks (Logique) ---
-    def on_enter_Attente_Commande(self, event):
-        self.get_logger().info("Mode Attente_Commande( activé")
 
     def on_enter_Manuel(self, event):
         self.get_logger().info("Mode on_enter_Manuel activé")

@@ -10,7 +10,8 @@ from geometry_msgs.msg import (  # pyright: ignore[reportMissingImports]
     Twist,
 )
 from rclpy.node import Node  # pyright: ignore[reportMissingImports]
-from std_msgs.msg import String
+from std_msgs.msg import String, Bool  # Ajout de Bool
+from rclpy.qos import QoSProfile, DurabilityPolicy # Pour le Transient Local
 
 LINEAR_SPEED = 1.0  # m/s
 # À CONFIRMER ON VEUT QUOI
@@ -26,6 +27,20 @@ class KeyController(Node):
 
         # Publish TwistStamped as the tutorial's bridge expects
         self.publisher = self.create_publisher(Twist, "/cmd_vel", 1)
+
+        # Publish TwistStamped as the tutorial's bridge expects
+        self.publisher_state = self.create_publisher(String, "/key_state", 1)
+
+        # QoS pour que le message soit conservé (Transient Local)
+        latch_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+
+        # 1. Publisher pour notifier la State Machine
+        self.status_pub = self.create_publisher(Bool, '/teleop_active', latch_qos)
+        
+        # On envoie immédiatement "True" au démarrage
+        status_msg = Bool()
+        status_msg.data = True
+        self.status_pub.publish(status_msg)
 
         # Nouvel abonnement pour l'urgence venant du PLC
         self.subscription_robot_state = self.create_subscription(
@@ -65,6 +80,29 @@ class KeyController(Node):
         #print(f"{self.robot_state}")
 
     def publish_command(self):
+
+        last_key_pressed = ""
+        if select.select([sys.stdin], [], [], 0)[0]:
+                key = sys.stdin.read(1)
+                last_key_pressed = key
+                if key == "\x03":  # Ctrl+C
+                    rclpy.shutdown()
+                    return
+
+        if last_key_pressed in ["p", "o", "i", "u", "y"]:
+                mapping = {
+                    "p": "Manuel",
+                    "o": "Autonome",
+                    "i": "Follower",
+                    "u": "Urgence",
+                    "y": "Fin"
+                }
+                self.get_logger().info(f"Touche : {last_key_pressed}")
+                msg = String()
+                msg.data = mapping[last_key_pressed]
+                self.publisher_state.publish(msg)
+                return
+    
         if self.robot_state == "Arret_Urgence":
             # 1. On vide la commande stockée pour repartir de zéro
             self.command_message.linear.x = 0.0
@@ -78,14 +116,6 @@ class KeyController(Node):
             return
         
         else:
-            last_key_pressed = ""
-            if select.select([sys.stdin], [], [], 0)[0]:
-                key = sys.stdin.read(1)
-                last_key_pressed = key
-                if key == "\x03":  # Ctrl+C
-                    rclpy.shutdown()
-                    return
-
             cmd = self.command_message
             if last_key_pressed == "w":
                 cmd.linear.x += LINEAR_SPEED
@@ -113,6 +143,9 @@ class KeyController(Node):
 
     def destroy_node(self):
         try:
+            msg = Bool()
+            msg.data = False
+            self.status_pub.publish(msg)
             termios.tcsetattr(sys.stdin, termios.TCSADRAIN, self.settings)
         except Exception:
             pass
