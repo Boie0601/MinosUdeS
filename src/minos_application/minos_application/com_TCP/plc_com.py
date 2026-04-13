@@ -18,9 +18,11 @@ from minos_application.config.constants import (
     DRIVE_BASE_ID,
     DRIVE_LEFT_ID,
     DRIVE_RIGHT_ID,
+    LEFT_MOTOR_DIRECTION,
     POLE_PAIRS,
     RAD_S_TO_RPM,
     RAYON_ROUE,
+    RIGHT_MOTOR_DIRECTION,
 )
 
 
@@ -52,6 +54,7 @@ class PlcCommunication(Node):
         self.lock = threading.Lock()
         self.rx_buffer = bytearray()
         self.stop_thread = False
+        self.msg_stop_last = Bool()
 
         # 2. QoS et Publishers / Subscribers
         qos = QoSProfile(
@@ -221,7 +224,10 @@ class PlcCommunication(Node):
             # 2. Publication de l'état d'urgence
             msg_stop = Bool()
             msg_stop.data = (emergency_left == 1 or emergency_right == 1)
-            self.pub_emergency.publish(msg_stop)
+            if msg_stop.data != self.msg_stop_last:
+                self.pub_emergency.publish(msg_stop)
+            msg_stop_last = msg_stop.data
+            #self.get_logger().info(f"last stop: {msg_stop_last} , stop {msg_stop.data}")
 
             if msg_stop.data:
                 # On log l'erreur max 1 fois par seconde pour ne pas saturer l'IPC
@@ -250,8 +256,8 @@ class PlcCommunication(Node):
             self.pub_right_motor.publish(msg_r)
 
             
-            self.get_logger().info(f"Message recu droit: {msg_r.can_id}, {msg_r.pos_deg}, {msg_r.pos_rad}, {msg_r.spd_erpm}, {msg_r.temp_c}, {msg_r.err}")
-            self.get_logger().info(f"Message recu gauche: {msg_l.can_id}, {msg_l.pos_deg}, {msg_l.pos_rad}, {msg_l.spd_erpm}, {msg_l.temp_c}, {msg_l.err}")
+            #self.get_logger().info(f"Message recu droit: {msg_r.can_id}, {msg_r.pos_deg}, {msg_r.pos_rad}, {msg_r.spd_erpm}, {msg_r.temp_c}, {msg_r.err}")
+            #self.get_logger().info(f"Message recu gauche: {msg_l.can_id}, {msg_l.pos_deg}, {msg_l.pos_rad}, {msg_l.spd_erpm}, {msg_l.temp_c}, {msg_l.err}")
             
             
         except Exception as e:
