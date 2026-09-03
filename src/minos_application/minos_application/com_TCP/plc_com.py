@@ -212,6 +212,7 @@ class PlcCommunication(Node):
         try:
             # 1. Décodage des 40 octets
             # Format: > (Big Endian), I (Unsigned Int), i (Int), h (Short), H (Unsigned Short)
+            #Va falloir mettre ca pour car_a data = struct.unpack(">IiiihhHIiiihhH", msg)
             data = struct.unpack(">IiiihHIiiihH", msg)
             
             # Extraction des données clés
