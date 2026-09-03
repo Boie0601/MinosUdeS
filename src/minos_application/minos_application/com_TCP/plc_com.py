@@ -18,9 +18,11 @@ from minos_application.config.constants import (
     DRIVE_BASE_ID,
     DRIVE_LEFT_ID,
     DRIVE_RIGHT_ID,
+    LEFT_MOTOR_DIRECTION,
     POLE_PAIRS,
     RAD_S_TO_RPM,
     RAYON_ROUE,
+    RIGHT_MOTOR_DIRECTION,
 )
 
 
