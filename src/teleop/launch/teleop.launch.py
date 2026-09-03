@@ -34,8 +34,8 @@ def generate_launch_description():
     cmd=[
         'ros2', 'topic', 'pub', 
         '--once', 
-        '--qos-durability', 'transient_local', # <--- AJOUTE CECI
-        '/teleop_active', 
+        '--qos-durability', 'transient_local', 
+        '/manuel_active', 
         'std_msgs/msg/Bool', 
         '{data: true}'
     ],

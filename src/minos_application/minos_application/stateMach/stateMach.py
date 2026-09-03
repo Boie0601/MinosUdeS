@@ -18,33 +18,26 @@ class RobotStateMachine(Node): # Hérite de Node
     STOP = "Stop"
 
     def __init__(self):
-        super().__init__('robot_state_machine') # Initialise le nœud ROS 2
+        super().__init__('robot_state_machine')
         self.current_state = self.START
         
-        # Publisher pour informer les autres nœuds de l'état actuel
         self.publisher_ = self.create_publisher(String, 'robot_state', 10)
-        # Nouveau publisher pour renvoyer la vitesse traitée
-        #self.cmd_vel_publisher = self.create_publisher(TwistStamped, 'cmd_vel_state_mach', 10)
         self.cmd_vel_publisher = self.create_publisher(Twist, 'cmd_vel_state_mach', 10)
-
         self.lock_emergency_stop = self.create_publisher(Bool, '/emergency_stop', 10)
-
         self.lock_autonome = self.create_publisher(Bool, '/block_autonome', 10)
         
-        # Timer pour publier l'état toutes les secondes
+        #Pour publier l'état de la machine à été a un fréquence voulu
         self.timer = self.create_timer(1.0, self.publish_current_state)
 
-        # Stocke l'état des boutons du message précédent (ex: 10 boutons par défaut)
+        # Pour ne pas répéter le même bouton de manette plusieurs fois
         self.last_buttons_state = [0] * 20 
 
-        # Nouvel abonnement pour l'urgence venant du PLC
         self.subscription_emergency = self.create_subscription(
             Bool,
             'emergency_stop',
             self.emergency_callback,
             10)
         
-        # Nouvel abonnement pour l'urgence venant du PLC
         self.subscription_twist = self.create_subscription(
             Twist,
             '/cmd_vel',
@@ -66,10 +59,10 @@ class RobotStateMachine(Node): # Hérite de Node
         qos_profile = QoSProfile(depth=1)
         qos_profile.durability = DurabilityPolicy.TRANSIENT_LOCAL
 
-        self.subscription_teleop = self.create_subscription(
+        self.subscription_manuel = self.create_subscription(
             Bool,
-            '/teleop_active',
-            self.teleop_active_callback,
+            '/manuel_active',
+            self.manuel_active_callback,
             qos_profile) 
         
         self.get_logger().info("Machine d'État en attente de commandes sur /robot_command...")
@@ -85,23 +78,15 @@ class RobotStateMachine(Node): # Hérite de Node
                 print(f"robot state{msg.data}")
 
     def twist_callback(self, msg):
-        self.get_logger().error(
-                f" Entre")
         if self.current_state == self.ARRET_URGENCE:
             self.get_logger().error(
                 f" Commande de vitesse non envoyé, état d'urgence active")
             
         else:
-            # 1. Extraction directe (Twist n'a pas de champ .twist)
             lin_x = msg.linear.x
             ang_z = msg.angular.z
 
-            # 3. RENVOI (PUBLISH) sur le nouveau topic
-            # On peut renvoyer le même message ou en créer un nouveau
-            #new_msg = TwistStamped()
             new_msg = Twist()
-            #new_msg.header.stamp = self.get_clock().now().to_msg()
-            #new_msg.header.frame_id = "base_link"
             new_msg.linear.x = lin_x
             new_msg.angular.z = ang_z
             
@@ -110,58 +95,51 @@ class RobotStateMachine(Node): # Hérite de Node
                 f" Envoi -> Lin: {new_msg.linear.x:.2f} m/s | Ang: {new_msg.angular.z:.2f} rad/s")
             
     def joy_callback(self, msg):
-        # On s'assure que la liste est assez grande pour éviter les erreurs d'index
         if len(self.last_buttons_state) < len(msg.buttons):
             self.last_buttons_state = [0] * len(msg.buttons)
 
-        # Détection du Bouton A (Index 0)
         if msg.buttons[0] == 1 and self.last_buttons_state[0] == 0:
-            self.get_logger().info("Bouton A pressé (Front montant) !")
+            self.get_logger().info("Bouton A")
             self.Auto()
 
-        # Détection du Bouton B (Index 1)
         if msg.buttons[1] == 1 and self.last_buttons_state[1] == 0:
-            self.get_logger().info("Bouton B pressé (Front montant) !")
+            self.get_logger().info("Bouton B")
             self.Joy()
 
-        # Détection du Bouton X (Index 2)
         if msg.buttons[2] == 1 and self.last_buttons_state[2] == 0:
-            self.get_logger().info("Bouton X pressé (Front montant) !")
+            self.get_logger().info("Bouton X")
             self.Follower()
 
-        # Détection du Bouton X (Index 2)
         if msg.buttons[8] == 1 and self.last_buttons_state[8] == 0:
-            self.get_logger().info("Bouton Xbox pressé (Front montant) !")
+            self.get_logger().info("Bouton Xbox (Logo)")
             self.Urgence()
 
-        # Détection du Bouton X (Index 2)
         if msg.buttons[7] == 1 and self.last_buttons_state[7] == 0:
-            self.get_logger().info("Bouton LB pressé (Front montant) !")
+            self.get_logger().info("Bouton Start")
             self.Fin_Urgence()
 
-        # TRÈS IMPORTANT : Mettre à jour l'état précédent pour le prochain message
+        # Mets à jour l'état précédent pour le prochain message
         self.last_buttons_state = list(msg.buttons)
 
     def key_state_callback(self, msg):
-        self.get_logger().info("Ce que tu essaie!")
         if msg.data == "Manuel": 
-            self.get_logger().info("Bouton A pressé (Front montant) !")
+            self.get_logger().info("Bouton p")
             self.Joy()
 
         if msg.data == "Autonome": 
-            self.get_logger().info("Bouton A pressé (Front montant) !")
+            self.get_logger().info("Bouton o")
             self.Auto()
 
         if msg.data == "Follower": 
-            self.get_logger().info("Bouton X pressé (Front montant) !")
+            self.get_logger().info("Bouton i")
             self.Follower()
 
         if msg.data == "Urgence": 
-            self.get_logger().info("Bouton Xbox pressé (Front montant) !")
+            self.get_logger().info("Bouton u")
             self.Urgence()
 
         if msg.data == "Fin": 
-            self.get_logger().info("Bouton LB pressé (Front montant) !")
+            self.get_logger().info("Bouton y")
             self.Fin_Urgence()
 
 
@@ -170,13 +148,11 @@ class RobotStateMachine(Node): # Hérite de Node
         msg.data = self.current_state
         self.publisher_.publish(msg)
     
-    # 2. Le callback qui change l'état
-    def teleop_active_callback(self, msg):
+    def manuel_active_callback(self, msg):
         if self.current_state == self.START:
             if msg.data is True:
-                self.get_logger().info("Signal Teleop reçu ! Passage en mode Joy.")
-                # On vérifie qu'on n'est pas déjà en urgence avant de changer
-                self.Joy() # Appelle ta fonction de transition vers l'état Manuel
+                self.get_logger().info("Signal manuel reçu.")
+                self.Joy()
 
     def _transition(self, to_state):
         source_id = self.current_state

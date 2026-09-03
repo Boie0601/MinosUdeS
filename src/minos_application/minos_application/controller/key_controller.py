@@ -34,10 +34,10 @@ class KeyController(Node):
         # QoS pour que le message soit conservé (Transient Local)
         latch_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
-        # 1. Publisher pour notifier la State Machine
-        self.status_pub = self.create_publisher(Bool, '/teleop_active', latch_qos)
-        
-        # On envoie immédiatement "True" au démarrage
+        # 1. Publisher pour notifier la State Machine 
+        self.status_pub = self.create_publisher(Bool, '/manuel_active', latch_qos)
+
+        # On envoie immédiatement "True" au démarrage       
         status_msg = Bool()
         status_msg.data = True
         self.status_pub.publish(status_msg)
@@ -69,6 +69,13 @@ class KeyController(Node):
         self.get_logger().info(
             "W: Forward, S: Backward, A: Turn Left, D: Turn Right, SPACE: Stop"
         )
+        self.get_logger().info(
+            "Pour changer l'état de la machine à état utilisez:"
+        )
+        self.get_logger().info(
+            "P: Manuel, O: Automatique, I: Follower, U: Urgence, Y: Fin urgence"
+        )
+
 
     def clip_speed(self, cmd: Twist) -> Twist:
         cmd.linear.x = min(max(cmd.linear.x, -LINEAR_SPEED), LINEAR_SPEED)
@@ -107,12 +114,12 @@ class KeyController(Node):
             # 1. On vide la commande stockée pour repartir de zéro
             self.command_message.linear.x = 0.0
             self.command_message.angular.z = 0.0
-            
+
             # 2. On vide le tampon du clavier pour ignorer les touches 
-            # pressées pendant l'urgence
+            # pressées pendant l'urgence            
             while select.select([sys.stdin], [], [], 0)[0]:
                 sys.stdin.read(1)
-            print(f"Can't publish speed commands, emergency stop active mod done")
+            print(f"États d'urgnece activé, les commandes de vitesse ne sont pas envoyées.")
             return
         
         else:
