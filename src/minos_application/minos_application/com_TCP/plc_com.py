@@ -256,8 +256,8 @@ class PlcCommunication(Node):
             self.pub_right_motor.publish(msg_r)
 
             
-            self.get_logger().info(f"Message recu droit: {msg_r.can_id}, {msg_r.pos_deg}, {msg_r.pos_rad}, {msg_r.spd_erpm}, {msg_r.temp_c}, {msg_r.err}")
-            self.get_logger().info(f"Message recu gauche: {msg_l.can_id}, {msg_l.pos_deg}, {msg_l.pos_rad}, {msg_l.spd_erpm}, {msg_l.temp_c}, {msg_l.err}")
+            self.get_logger().info(f"Message recu droit: {msg_r.can_id}, {msg_r.pos_deg}, {msg_r.pos_rad}, {msg_r.spd_erpm}, {msg_r.cur_a}, {msg_r.temp_c}, {msg_r.err}")
+            self.get_logger().info(f"Message recu gauche: {msg_l.can_id}, {msg_l.pos_deg}, {msg_l.pos_rad}, {msg_l.spd_erpm}, {msg_l.cur_a}, {msg_l.temp_c}, {msg_l.err}")
             
             
         except Exception as e:
