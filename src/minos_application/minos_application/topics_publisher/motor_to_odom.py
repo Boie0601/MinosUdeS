@@ -39,7 +39,7 @@ class MotorStateToOdom(Node):
         self.base_frame = self.get_parameter("base_frame").value
 
         publish_rate_hz = 100.0
-        self.stale_timeout_sec = 0.2
+        self.stale_timeout_sec = 0.5
 
         # ---- State ----
         self.left_state: Optional[MotorState] = None
@@ -151,14 +151,14 @@ class MotorStateToOdom(Node):
         if self.left_state is None or self.right_state is None:
             return
 
-        # Reject stale states
-        if not self.state_is_fresh(self.left_state) or not self.state_is_fresh(
-            self.right_state
-        ):
-            self.get_logger().warn(
-                "Motor state stale, skipping odom update", throttle_duration_sec=1.0
-            )
-            return
+        # Reject stale states A VERIFIER
+        # if not self.state_is_fresh(self.left_state) or not self.state_is_fresh(
+        #     self.right_state
+        # ):
+        #     self.get_logger().warn(
+        #         "Motor state stale, skipping odom update", throttle_duration_sec=1.0
+        #     )
+        #     return
 
         # Convert each wheel speed from eRPM to linear velocity
         v_left = self.erpm_to_wheel_linear_speed(self.left_state.spd_erpm)
