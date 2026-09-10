@@ -1,9 +1,0 @@
--Ignorer les warning lors du colcon build pour le package newKinect_ws pas important
--Rouler le launch file d'exemple: ros2 launch rtabmap_exemples kinect_xbox_360.launch.py
-
--Le clone du repo ne peut pas etre push sur github manuellement fait: 
-Dans le dossier src/:
-git clone https://github.com/fadlio/kinect_ros2
-et ensuite au root du package:
-rosdep install --from-paths src --ignore-src -r -y
-et ignorer les warning :)
