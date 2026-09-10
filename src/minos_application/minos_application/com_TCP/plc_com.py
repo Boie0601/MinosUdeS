@@ -213,7 +213,8 @@ class PlcCommunication(Node):
             # 1. Décodage des 40 octets
             # Format: > (Big Endian), I (Unsigned Int), i (Int), h (Short), H (Unsigned Short)
             #Va falloir mettre ca pour car_a data = struct.unpack(">IiiihhHIiiihhH", msg)
-            data = struct.unpack(">IiiihHIiiihH", msg)
+            #data = struct.unpack(">IiiihHIiiihH", msg)
+            data = struct.unpack(">IiiihhHIiiihhH", msg)
             
             # Extraction des données clés
             spd_left = data[3]
@@ -237,19 +238,21 @@ class PlcCommunication(Node):
             msg_l.pos_deg = data[1]
             msg_l.pos_rad = data[2]
             msg_l.spd_erpm = data[3] * LEFT_MOTOR_DIRECTION
-            msg_l.temp_c = data[4]
-            msg_l.err = data[5]
+            msg_l.cur_a = data[4]
+            msg_l.temp_c = data[5]
+            msg_l.err = data[6]
             self.pub_left_motor.publish(msg_l)
 
             # 5. Détails Moteur Droit (Index 6 à 11)
             msg_r = MotorState()
             msg_r.stamp = self.get_clock().now().to_msg()
-            msg_r.can_id = data[6]
-            msg_r.pos_deg = data[7]
-            msg_r.pos_rad = data[8]
-            msg_r.spd_erpm = data[9] * RIGHT_MOTOR_DIRECTION
-            msg_r.temp_c = data[10]
-            msg_r.err = data[11]
+            msg_r.can_id = data[7]
+            msg_r.pos_deg = data[8]
+            msg_r.pos_rad = data[9]
+            msg_r.spd_erpm = data[10] * RIGHT_MOTOR_DIRECTION
+            msg_r.cur_a = data[11]
+            msg_r.temp_c = data[12]
+            msg_r.err = data[13]
             self.pub_right_motor.publish(msg_r)
 
             
