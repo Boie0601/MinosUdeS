@@ -8,6 +8,8 @@ import rclpy
 from geometry_msgs.msg import TwistStamped
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
+from std_msgs.msg import Bool
+
 
 HOST = "127.0.0.1"  # Address IP du serveur
 PORT = 65432  # Port du serveur
@@ -26,7 +28,7 @@ class PlcCommunication(Node):
         super().__init__("cmd_vel_twiststamped_subscriber")
 
         # -------- Parameters --------
-        self.declare_parameter("topic", "/cmd_vel")
+        self.declare_parameter("topic", "/cmd_vel_state_mach")
         self.declare_parameter("reliability", "reliable")  # or "best_effort"
         self.declare_parameter("depth", 10)
         self.declare_parameter("log_throttle_sec", 0.2)  # log at most every N seconds
@@ -56,10 +58,22 @@ class PlcCommunication(Node):
             durability=DurabilityPolicy.VOLATILE,
         )
 
+        # -------- Publisher ---------
+        self.pub_twist = self.create_publisher(TwistStamped, 'cmd_vel_fb', 10)
+        self.pub_emergency = self.create_publisher(Bool, 'emergency_stop', 10)
+
         # -------- Subscriber --------
         self.sub = self.create_subscription(
             TwistStamped, topic, self.twist_callback, qos
         )
+        """# Dans le __init__, remplace les ~20 lignes de paramètres par :
+        topic = 'cmd_vel'
+        self.sub = self.create_subscription(
+            TwistStamped, 
+            'cmd_vel', 
+            self.twist_callback, 
+            10) # 10 est la profondeur de la file d'attente (depth)"""
+
 
         self.get_logger().info(
             f"Subscribed to {topic} (geometry_msgs/TwistStamped) | "
@@ -73,6 +87,7 @@ class PlcCommunication(Node):
         # Connection
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.connect((HOST, PORT))
+        self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.sock.setblocking(False)
 
         self.rx_buffer = bytearray()
@@ -94,11 +109,11 @@ class PlcCommunication(Node):
         stamp = msg.header.stamp
         frame = msg.header.frame_id
 
-        self.get_logger().info(
-            f"[{stamp.sec}.{stamp.nanosec:09d}] frame='{frame}' "
-            f"lin(x,y,z)=({lin.x:.3f}, {lin.y:.3f}, {lin.z:.3f}) "
-            f"ang(x,y,z)=({ang.x:.3f}, {ang.y:.3f}, {ang.z:.3f})"
-        )
+        #self.get_logger().info(
+        #    f"[{stamp.sec}.{stamp.nanosec:09d}] frame='{frame}' "
+        #    f"lin(x,y,z)=({lin.x:.3f}, {lin.y:.3f}, {lin.z:.3f}) "
+        #    f"ang(x,y,z)=({ang.x:.3f}, {ang.y:.3f}, {ang.z:.3f})"
+        #)
 
         # Speed of each wheel
         # m/s
@@ -112,43 +127,71 @@ class PlcCommunication(Node):
         # RPM
         v_left_rpm = v_left_rads * RAD_S_TO_RPM
         v_right_rpm = v_right_rads * RAD_S_TO_RPM
-
         self.send_and_receive(self.sock, v_left_rpm, v_right_rpm)
+
+        self.get_logger().info(
+            f"Envoie vers plc = Roue G=({v_left_rpm}) Roue D=({v_right_rpm})"
+        )
 
     def send_and_receive(self, sock, v_left: float, v_right: float) -> None:
         payload = struct.pack("<ff", v_left, v_right)
         sock.sendall(payload)
 
     def communication(self):
-        # A VERIFIER
-
         # 1) poll non-blocking
         readable, _, exceptional = select.select([self.sock], [], [self.sock], 0.0)
-        if exceptional:
-            self.get_logger().error("Socket exception")
-            return
-        if not readable:
+        if exceptional or not readable:
             return
 
         # 2) recv
         try:
             chunk = self.sock.recv(4096)
             if not chunk:
-                self.get_logger().warn("Server disconnected")
+                self.get_logger().warn("Serveur déconnecté")
                 self.sock.close()
                 return
             self.rx_buffer.extend(chunk)
         except BlockingIOError:
             return
 
-        # 3) parse fixed 8-byte messages (<ff)
-        MSG_SIZE = 8
+        # 3) parse 12-byte messages (<fff) -> left, right, emergency
+        MSG_SIZE = 12 
         while len(self.rx_buffer) >= MSG_SIZE:
             msg = bytes(self.rx_buffer[:MSG_SIZE])
             del self.rx_buffer[:MSG_SIZE]
 
-            left, right = struct.unpack("<ff", msg)
-            self.get_logger().info(f"RX left={left:.2f} right={right:.2f}")
+            # Dépaquetage des 3 floats
+            left_rpm, right_rpm, emergency_val = struct.unpack("<fff", msg)
+
+            # --- PUBLICATION DE L'ÉTAT D'URGENCE ---
+            msg_stop = Bool()
+            # On considère une urgence si la valeur est > 0.5 (ex: 1.0)
+            msg_stop.data = True if emergency_val == 1 else False
+            self.pub_emergency.publish(msg_stop)
+
+            if msg_stop.data:
+                self.get_logger().error("ARRÊT D'URGENCE ACTIF !")
+
+            # --- PUBLICATION DE LA VITESSE (RÉTROACTION) ---
+            twist_msg = TwistStamped()
+            twist_msg.header.stamp = self.get_clock().now().to_msg()
+            twist_msg.header.frame_id = "base_link"
+
+            # Conversion RPM -> m/s
+            v_l = (left_rpm / RAD_S_TO_RPM) * rayon_roue
+            v_r = (right_rpm / RAD_S_TO_RPM) * rayon_roue
+
+            twist_msg.twist.linear.x = (v_l + v_r) / 2.0
+            twist_msg.twist.angular.z = (v_r - v_l) / distance_entre_roues
+
+            self.pub_twist.publish(twist_msg)
+            
+            # --- AJOUT POUR LE LOG ---
+            #self.get_logger().info(
+            #    f"PUBLISH Feedback -> Lin: {twist_msg.twist.linear.x:.2f} m/s, "
+            #    f"Ang: {twist_msg.twist.angular.z:.2f} rad/s"
+            #)
+
 
 
 def main(args=None):

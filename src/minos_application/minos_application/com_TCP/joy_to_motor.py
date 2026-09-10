@@ -10,19 +10,17 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.time import Time
 
+from minos_application.config.constants import (
+    CAN_PACKET_SET_RPM,
+    DISTANCE_ENTRE_ROUES,
+    DRIVE_BASE_ID,
+    DRIVE_LEFT_ID,
+    DRIVE_RIGHT_ID,
+    POLE_PAIRS,
+    RAD_S_TO_RPM,
+    RAYON_ROUE,
+)
 from minos_interfaces.msg import MotorState as MotorStateMsg
-
-distance_entre_roues = 0.4  # m
-rayon_roue = 0.05  # m
-RAD_S_TO_RPM = 60 / (2 * math.pi)
-
-DRIVE_RIGHT_ID = 1
-DRIVE_LEFT_ID = 2
-
-DRIVE_BASE_ID = 0x2900
-
-CHANNEL = "can0"  # adapt to your interface, e.g., "pcan", "socketcan", "ixxat"
-CAN_PACKET_SET_RPM = 3  # speed mode selector from the manual
 
 
 class MotorStateData(TypedDict):
@@ -35,12 +33,12 @@ class MotorStateData(TypedDict):
     stamp: Time
 
 
-def mech_rpm_to_erpm(mech_rpm: float, pole_pairs: int) -> int:
+def mech_rpm_to_erpm(mech_rpm: float) -> int:
     """
     ERPM = mechanical_rpm * pole_pairs
     Returns an int ERPM suitable for the driver (clamped to [-100000, 100000]).
     """
-    erpm = int(round(mech_rpm * pole_pairs))
+    erpm = int(round(mech_rpm * POLE_PAIRS))
     return max(-100_000, min(100_000, erpm))
 
 
@@ -94,7 +92,13 @@ class CmdVelTwistStampedSubscriber(Node):
 
         self.left_motor_state: Optional[MotorStateData] = None
         self.right_motor_state: Optional[MotorStateData] = None
-        self.motor_state_pub = self.create_publisher(MotorStateMsg, "/motor_state", 20)
+
+        self.motor_left_state_pub = self.create_publisher(
+            MotorStateMsg, "/motor_left_state", 20
+        )
+        self.motor_right_state_pub = self.create_publisher(
+            MotorStateMsg, "/motor_right_state", 20
+        )
 
         self.bus = None
         try:
@@ -122,19 +126,19 @@ class CmdVelTwistStampedSubscriber(Node):
 
         # Speed of each wheel
         # m/s
-        v_left_ms = lin.x - ang.z * distance_entre_roues / 2
-        v_right_ms = lin.x + ang.z * distance_entre_roues / 2
+        v_left_ms = lin.x - ang.z * DISTANCE_ENTRE_ROUES / 2
+        v_right_ms = lin.x + ang.z * DISTANCE_ENTRE_ROUES / 2
 
         # rad/s
-        v_left_rads = v_left_ms / rayon_roue
-        v_right_rads = v_right_ms / rayon_roue
+        v_left_rads = v_left_ms / RAYON_ROUE
+        v_right_rads = v_right_ms / RAYON_ROUE
 
         # RPM
         v_left_rpm = v_left_rads * RAD_S_TO_RPM
         v_right_rpm = v_right_rads * RAD_S_TO_RPM
 
-        self.v_left_erpm = mech_rpm_to_erpm(mech_rpm=v_left_rpm, pole_pairs=14)
-        self.v_right_erpm = mech_rpm_to_erpm(mech_rpm=v_right_rpm, pole_pairs=14)
+        self.v_left_erpm = mech_rpm_to_erpm(mech_rpm=v_left_rpm)
+        self.v_right_erpm = mech_rpm_to_erpm(mech_rpm=v_right_rpm)
 
         # v_left_rpm_int32 = int(np.int32(v_left_rpm))
         # v_right_rpm_int32 = int(np.int32(v_right_rpm))
@@ -143,7 +147,7 @@ class CmdVelTwistStampedSubscriber(Node):
         # self.send_can_message(v_left_erpm, DRIVE_LEFT_ID)
         # self.send_can_message(v_right_rpm, drive_right_id) # mettre le bus aussi i guess
 
-    def publish_motor_state(self, can_id: int, state: MotorStateData):
+    def publish_motor_state(self, can_id: int, state: MotorStateData, motor_state_pub):
         msg = MotorStateMsg()
         msg.stamp = state["stamp"].to_msg()
         msg.can_id = can_id
@@ -153,7 +157,8 @@ class CmdVelTwistStampedSubscriber(Node):
         msg.cur_a = float(state["cur_a"])
         msg.temp_c = int(state["temp_c"])
         msg.err = int(state["err"])
-        self.motor_state_pub.publish(msg)
+
+        motor_state_pub.publish(msg)
 
     def send_can_message(self):
         if self.bus is None:
@@ -179,11 +184,13 @@ class CmdVelTwistStampedSubscriber(Node):
         except can.CanError as e:
             print(f"Message send failed: {e}")
 
-        # try:
-        #     self.bus.send(msg_right)
-        #     print(f"Message erpm sent on {DRIVE_RIGHT_ID} with erpm {self.v_right_erpm}")
-        # except can.CanError as e:
-        #     print(f"Message send failed: {e}")
+        try:
+            self.bus.send(msg_right)
+            print(
+                f"Message erpm sent on {DRIVE_RIGHT_ID} with erpm {self.v_right_erpm}"
+            )
+        except can.CanError as e:
+            print(f"Message send failed: {e}")
 
     def read_can_message(self):
         if self.bus is None:
@@ -227,10 +234,14 @@ class CmdVelTwistStampedSubscriber(Node):
 
             if message.arbitration_id == DRIVE_BASE_ID + DRIVE_LEFT_ID:
                 self.left_motor_state = state
-                self.publish_motor_state(message.arbitration_id, state)
+                self.publish_motor_state(
+                    message.arbitration_id, state, self.motor_left_state_pub
+                )
             elif message.arbitration_id == DRIVE_BASE_ID + DRIVE_RIGHT_ID:
                 self.right_motor_state = state
-                self.publish_motor_state(message.arbitration_id, state)
+                self.publish_motor_state(
+                    message.arbitration_id, state, self.motor_right_state_pub
+                )
 
             self.get_logger().info(
                 f"CAN 0x{message.arbitration_id:X} pos={pos_deg:.1f}° ({pos_rad:.3f} rad) "

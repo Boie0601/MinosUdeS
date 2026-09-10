@@ -21,7 +21,6 @@ def generate_launch_description():
     model_path = os.path.join(
         pkg_share, "description", "minos_urdf", "minos_robot.xacro"
     )
-    controllers_yaml = os.path.join(pkg_share, "config", "controllers.yaml")
 
     sim_arg = DeclareLaunchArgument(
         "sim",
@@ -67,31 +66,6 @@ def generate_launch_description():
         output="screen",
     )
 
-    control_node = Node(
-        package="controller_manager",
-        executable="ros2_control_node",
-        parameters=[{"use_sim_time": False}, robot_description_param, controllers_yaml],
-        output="screen",
-    )
-
-    jsb = Node(
-        package="controller_manager",
-        executable="spawner",
-        arguments=[
-            "joint_state_broadcaster",
-            "--controller-manager",
-            "/controller_manager",
-        ],
-        output="screen",
-    )
-
-    diff = Node(
-        package="controller_manager",
-        executable="spawner",
-        arguments=["diff_cont", "--controller-manager", "/controller_manager"],
-        output="screen",
-    )
-
     # NEW: RViz node (optional)
     rviz2 = Node(
         package="rviz2",
@@ -103,15 +77,24 @@ def generate_launch_description():
         parameters=[{"use_sim_time": False}],
     )
 
+    robot_localization_node = Node(
+        package="robot_localization",
+        executable="ekf_node",
+        name="ekf_filter_node",
+        output="screen",
+        parameters=[
+            os.path.join(pkg_share, "config/ekf.yaml"),
+            {"use_sim_time": False},
+        ],
+    )
+
     return LaunchDescription(
         [
             sim_arg,
             rviz_arg,
-            rviz_config_arg,  # NEW
+            rviz_config_arg,
             rsp,
-            control_node,
-            jsb,
-            diff,
-            rviz2,  # NEW
+            rviz2,
+            # robot_localization_node,
         ]
     )
