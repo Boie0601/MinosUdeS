@@ -72,7 +72,7 @@
       <origin xyz="2.42861e-17 -1.73472e-17 -0.1" rpy="0 -0 0" />
       <geometry>
         <mesh
-                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/corps.stl"
+                    filename="package://minos_description/description/minos_urdf/assets/corps.stl"
                 />
       </geometry>
       <material name="corps_material">
@@ -118,7 +118,7 @@
       <origin xyz="0 0 0" rpy="1.5708 -2.05433e-33 0" />
       <geometry>
         <mesh
-                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/roue.stl"
+                    filename="package://minos_description/description/minos_urdf/assets/roue.stl"
                 />
       </geometry>
       <material name="roue_material">
@@ -162,7 +162,7 @@
       <origin xyz="6.16298e-33 0 0" rpy="-1.5708 2.55307e-34 0" />
       <geometry>
         <mesh
-                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/roue.stl"
+                    filename="package://minos_description/description/minos_urdf/assets/roue.stl"
                 />
       </geometry>
       <material name="roue_2_material">
@@ -198,7 +198,7 @@
         <origin xyz="0.0 0.0 0.0" rpy="0 1.4303e-18 0" />
         <geometry>
         <mesh
-                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/roue_folles.stl"
+                    filename="package://minos_description/description/minos_urdf/assets/roue_folles.stl"
                 />
         </geometry>
         <material name="roue_folles_material">
@@ -232,7 +232,7 @@
         <origin xyz="0.0 0.0 0.0" rpy="0 0 0" />
         <geometry>
         <mesh
-                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/roue_folles.stl"
+                    filename="package://minos_description/description/minos_urdf/assets/roue_folles.stl"
                 />
         </geometry>
         <material name="roue_folles_2_material">
@@ -254,7 +254,7 @@
     <origin xyz="0.0 0.0 -0.01" rpy="1.5708 -8.60423e-16 -3.14159" />
     <geometry>
         <mesh
-                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/lidar_1.stl"
+                    filename="package://minos_description/description/minos_urdf/assets/lidar_1.stl"
                 />
     </geometry>
     <material name="lidar_1_material">
@@ -266,7 +266,7 @@
     <origin xyz="0.0 0.0 -0.03" rpy="1.5708 2.22045e-16 -2.5327e-16" />
     <geometry>
         <mesh
-                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/lidar_2.stl"
+                    filename="package://minos_description/description/minos_urdf/assets/lidar_2.stl"
                 />
     </geometry>
     <material name="lidar_2_material">
@@ -288,7 +288,7 @@
     <origin xyz="-0.062 0.0 0.0" rpy="0 -0 1.5708" />
     <geometry>
         <mesh
-                    filename="package://minos_simulation_nav2/description/minos_urdf/assets/depth_cam_d455___intel_realsense_v2.stl"
+                    filename="package://minos_description/description/minos_urdf/assets/depth_cam_d455___intel_realsense_v2.stl"
                 />
     </geometry>
     <material name="depth_cam_d455___intel_realsense_v2_material">

@@ -22,11 +22,11 @@ from ros_gz_sim.actions import GzServer
 
 
 def generate_launch_description():
-    pkg_share = get_package_share_directory("minos_simulation_nav2")
+    pkg_share = get_package_share_directory("minos_description")
 
     # This is the key: Gazebo resolves model://<name>/... by searching folders
     # that contain <name> as a subfolder.
-    # pkg_share = .../install/.../share/minos_simulation_nav2
+    # pkg_share = .../install/.../share/minos_description
     # share_parent = .../install/.../share
 
     world_filename = [LaunchConfiguration("world"), TextSubstitution(text=".sdf")]
@@ -162,16 +162,7 @@ def generate_launch_description():
     #     name="joint_state_publisher",
     # )
 
-    robot_localization_node = Node(
-        package="robot_localization",
-        executable="ekf_node",
-        name="ekf_filter_node",
-        output="screen",
-        parameters=[
-            os.path.join(pkg_share, "config/ekf.yaml"),
-            {"use_sim_time": LaunchConfiguration("use_sim_time")},
-        ],
-    )
+
 
     return LaunchDescription(
         [
@@ -209,6 +200,5 @@ def generate_launch_description():
             ros_gz_bridge,
             spawn_entity,
             # joint_state_publisher_node,
-            robot_localization_node,
         ]
     )

@@ -9,8 +9,8 @@ from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
-    pkg_share = FindPackageShare(package="minos_simulation_nav2").find(
-        "minos_simulation_nav2"
+    pkg_share = FindPackageShare(package="minos_description").find(
+        "minos_description"
     )
     default_model_path = os.path.join(
         pkg_share, "src", "description", "minos_urdf", "robot.urdf"

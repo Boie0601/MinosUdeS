@@ -12,14 +12,12 @@ setup(
     install_requires=["setuptools"],
     zip_safe=True,
     author="Simon Lamontagne",
-    description="Nav2 sim package with keyboard controller",
+    description="Robot description and Gazebo simulation assets for Minos",
     license="Apache-2.0",
     tests_require=["pytest"],
     entry_points={
         "console_scripts": [
-            "key_controller = minos_simulation_nav2.controller.key_controller:main",
-            "first_controller = minos_simulation_nav2.controller.first_controller:main",
-            "walls_detector = minos_simulation_nav2.detection.walls_detection:main",
+            "key_controller = minos_description.controller.key_controller:main",
         ],
     },
     data_files=[

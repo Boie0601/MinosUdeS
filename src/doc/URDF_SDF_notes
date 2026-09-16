@@ -10,7 +10,7 @@ Comment transferer notre robot en URDF:
         Faut que ca fit avec les nom dans le assets folder
         remplacer: package://assets
         par
-        package://minos_simulation_nav2/src/description/minos_urdf/assets
+        package://minos_description/src/description/minos_urdf/assets
         
         Remplacer <link name="corps"> et <parent link="corps" />
         et

@@ -18,7 +18,7 @@ from ros_gz_sim.actions import GzServer
 
 
 def generate_launch_description():
-    pkg_share = get_package_share_directory("minos_simulation_nav2")
+    pkg_share = get_package_share_directory("minos_description")
 
     # Resolve model:// by adding the parent "share" folder into GZ_SIM_RESOURCE_PATH
     share_parent = os.path.dirname(pkg_share)
