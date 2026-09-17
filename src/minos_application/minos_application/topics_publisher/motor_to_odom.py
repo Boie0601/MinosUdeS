@@ -151,7 +151,7 @@ class MotorStateToOdom(Node):
         if self.left_state is None or self.right_state is None:
             return
 
-        # Reject stale states A VERIFIER
+        # Reject stale states
         # if not self.state_is_fresh(self.left_state) or not self.state_is_fresh(
         #     self.right_state
         # ):

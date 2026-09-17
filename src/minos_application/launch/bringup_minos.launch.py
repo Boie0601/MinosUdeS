@@ -88,6 +88,32 @@ def generate_launch_description():
         ],
     )
 
+    motor_to_odom_node = Node(
+        package="minos_application",
+        executable="motor_to_odom",
+        name="motor_to_odom",
+        output="screen",
+        parameters=[{"use_sim_time": False}],
+    )
+
+    state_machin_node = Node(
+        package="minos_application",
+        executable="state_machine",
+        name="state_machine",
+        output="screen",
+        parameters=[{"use_sim_time": False}],
+    )
+
+    # Equivalent to:
+    # ros2 run minos_application plc_com
+    plc_com_node = Node(
+        package="minos_application",
+        executable="plc_com",
+        name="plc_com",
+        output="screen",
+        parameters=[{"use_sim_time": False}],
+    )
+
     return LaunchDescription(
         [
             sim_arg,
@@ -95,6 +121,9 @@ def generate_launch_description():
             rviz_config_arg,
             rsp,
             rviz2,
+            motor_to_odom_node,
+            state_machin_node,
+            plc_com_node,
             # robot_localization_node,
         ]
     )
