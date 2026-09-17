@@ -69,11 +69,11 @@ def generate_launch_description():
         ),
 
         # TM151 AHRS
-        # inc(
-        #     'tm_imu',
-        #     'tm_imu.launch.py',
-        #     condition=IfCondition(imu)
-        # ),
+        inc(
+            'tm_imu',
+            'imu.launch.py',
+            condition=IfCondition(imu)
+        ),
 
         # PLC / motors:
         # /cmd_vel -> PLC
