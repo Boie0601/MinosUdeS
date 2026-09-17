@@ -129,8 +129,8 @@ fi
 open_terminal "MINOS - motor_to_odom" \
     "ros2 run minos_application motor_to_odom --ros-args -r __node:=motor_to_odom -p use_sim_time:=false"
 
-open_terminal "MINOS - state_machin" \
-    "ros2 run minos_application state_machin --ros-args -r __node:=state_machin -p use_sim_time:=false"
+open_terminal "MINOS - state_machine" \
+    "ros2 run minos_application state_machine --ros-args -r __node:=state_machine -p use_sim_time:=false"
 
 open_terminal "MINOS - plc_com" \
     "ros2 run minos_application plc_com --ros-args -r __node:=plc_com -p use_sim_time:=false"

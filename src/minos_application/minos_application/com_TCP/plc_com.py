@@ -143,11 +143,11 @@ class PlcCommunication(Node):
         self.v_left_ms += ACC_MAX * delta_time
         self.v_right_ms += ACC_MAX * delta_time
 
-        if abs(self.v_left_ms) > abs(v_left_ms_des):
-            self.v_left_ms = v_left_ms_des
+        # if abs(self.v_left_ms) > abs(v_left_ms_des):
+        self.v_left_ms = v_left_ms_des
 
-        if abs(self.v_right_ms) > abs(v_right_ms_des):
-            self.v_right_ms = v_right_ms_des
+        # if abs(self.v_right_ms) > abs(v_right_ms_des):
+        self.v_right_ms = v_right_ms_des
 
         # rad/s -> RPM
         v_left_rpm = (self.v_left_ms / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION
