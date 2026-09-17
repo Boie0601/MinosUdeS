@@ -4,6 +4,7 @@ import select
 import socket
 import struct
 import threading
+import time
 
 import rclpy
 from geometry_msgs.msg import Twist, TwistStamped
@@ -34,9 +35,7 @@ HOST_send = "192.168.0.2"  # Mets l'IP exacte de ton bridge br0
 #HOST = "0.0.0.0"  # Mets l'IP exacte de ton bridge br0
 PORT_send = 2000
 
-distance_entre_roues = 0.4  # m
-rayon_roue = 0.05  # m
-RAD_S_TO_RPM = 60 / (2 * math.pi)
+ACC_MAX = 0.5
 
 
 class PlcCommunication(Node):
@@ -54,6 +53,12 @@ class PlcCommunication(Node):
         self.lock = threading.Lock()
         self.rx_buffer = bytearray()
         self.stop_thread = False
+
+        self.previous_cmd_time = time.monotonic()
+        # Accélération maximale en m/s²
+
+        self.v_left_ms = 0.0
+        self.v_right_ms = 0.0
 
         # 2. QoS et Publishers / Subscribers
         qos = QoSProfile(
@@ -74,8 +79,8 @@ class PlcCommunication(Node):
         self.serv_sock_recv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.serv_sock_recv.bind((HOST_recv, PORT_recv))
         self.serv_sock_recv.listen(1)
-        
-        # On le met en non-bloquant pour que le thread puisse faire un select() 
+
+        # On le met en non-bloquant pour que le thread puisse faire un select()
         # sans rester figé si personne ne se connecte
         self.serv_sock_recv.setblocking(False)
 
@@ -84,8 +89,8 @@ class PlcCommunication(Node):
         self.serv_sock_send.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.serv_sock_send.bind((HOST_send, PORT_send))
         self.serv_sock_send.listen(1)
-        
-        # On le met en non-bloquant pour que le thread puisse faire un select() 
+
+        # On le met en non-bloquant pour que le thread puisse faire un select()
         # sans rester figé si personne ne se connecte
         self.serv_sock_send.setblocking(False)
 
@@ -97,7 +102,7 @@ class PlcCommunication(Node):
         self.get_logger().info(f"Serveur PLC prêt sur {HOST_send}:{PORT_send}. Thread d'envoi lancé.")
 
         """# Variable pour stocker la dernière commande reçue de ROS
-        self.last_payload = struct.pack(">ii", 0, 0) 
+        self.last_payload = struct.pack(">ii", 0, 0)
 
         # Création d'un timer pour envoyer au PLC à une fréquence fixe (ex: 20Hz = 0.05s)
         self.send_freq = 0.05  # 20 Hz
@@ -120,17 +125,33 @@ class PlcCommunication(Node):
         if connection is None:
             return
 
+        # Temps écoulé depuis le dernier appel du callback
+        current_time = time.monotonic()
+        delta_time = current_time - self.previous_cmd_time
+        self.previous_cmd_time = current_time
+        # Évite un saut important après une pause de communication
+        delta_time = max(0.0, min(delta_time, 0.1))
+
         # 2. EXTRACTION CORRECTE : accéder à .twist
-        lin = msg.linear 
+        lin = msg.linear
         ang = msg.angular
 
         # --- La suite de tes calculs reste la même ---
-        v_left_ms = lin.x - ang.z * distance_entre_roues / 2
-        v_right_ms = lin.x + ang.z * distance_entre_roues / 2
+        v_left_ms_des = lin.x - ang.z * DISTANCE_ENTRE_ROUES / 2
+        v_right_ms_des = lin.x + ang.z * DISTANCE_ENTRE_ROUES / 2
+
+        self.v_left_ms += ACC_MAX * delta_time
+        self.v_right_ms += ACC_MAX * delta_time
+
+        if abs(self.v_left_ms) > abs(v_left_ms_des):
+            self.v_left_ms = v_left_ms_des
+
+        if abs(self.v_right_ms) > abs(v_right_ms_des):
+            self.v_right_ms = v_right_ms_des
 
         # rad/s -> RPM
-        v_left_rpm = (v_left_ms / rayon_roue) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION
-        v_right_rpm = (v_right_ms / rayon_roue) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION
+        v_left_rpm = (self.v_left_ms / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION
+        v_right_rpm = (self.v_right_ms / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION
 
         # Conversion en ERPM
         v_left_erpm = self.mech_rpm_to_erpm(v_left_rpm)
@@ -164,7 +185,7 @@ class PlcCommunication(Node):
             try:
                 # On surveille les deux serveurs en même temps
                 readable, _, _ = select.select([self.serv_sock_recv, self.serv_sock_send], [], [], 0.05)
-                
+
                 for sock in readable:
                     if sock is self.serv_sock_recv and self.conn_rx is None:
                         # Client se connecte sur 2000 (RÉCEPTION)
@@ -173,7 +194,7 @@ class PlcCommunication(Node):
                         with self.lock:
                             self.conn_rx = new_conn
                         self.get_logger().info(f"--- PLC CONNECTÉ RÉCEPTION (2000) : {addr} ---")
-                    
+
                     elif sock is self.serv_sock_send and self.conn_tx is None:
                         # Client se connecte sur 2005 (ENVOI)
                         new_conn, addr = self.serv_sock_send.accept()
@@ -187,7 +208,7 @@ class PlcCommunication(Node):
             # --- 2. LECTURE DES DONNÉES (Port 2000 uniquement) ---
             if self.conn_rx:
                 try:
-                    chunk = self.conn_rx.recv(4096) 
+                    chunk = self.conn_rx.recv(4096)
                     if not chunk:
                         self.get_logger().warn("Le PLC (Réception) s'est déconnecté.")
                         with self.lock:
@@ -206,7 +227,7 @@ class PlcCommunication(Node):
                     with self.lock:
                         self.conn_rx = None
 
-    
+
     def process_plc_data(self, msg):
         """Décodage et publication des données du PLC (Thread-safe)"""
         try:
@@ -215,7 +236,7 @@ class PlcCommunication(Node):
             #Va falloir mettre ca pour car_a data = struct.unpack(">IiiihhHIiiihhH", msg)
             #data = struct.unpack(">IiiihHIiiihH", msg)
             data = struct.unpack(">hhhhbBhhhhbB", msg)
-            
+
             # Extraction des données clés
             emergency_left = data[5]
             emergency_right = data[11]
@@ -253,11 +274,11 @@ class PlcCommunication(Node):
             msg_r.err = data[11]
             self.pub_right_motor.publish(msg_r)
 
-            
+
             self.get_logger().info(f"Message recu droit: {msg_r.can_id}, {msg_r.pos_deg}, {msg_r.pos_rad}, {msg_r.spd_erpm}, {msg_r.cur_a}, {msg_r.temp_c}, {msg_r.err}")
             self.get_logger().info(f"Message recu gauche: {msg_l.can_id}, {msg_l.pos_deg}, {msg_l.pos_rad}, {msg_l.spd_erpm}, {msg_l.cur_a}, {msg_l.temp_c}, {msg_l.err}")
-            
-            
+
+
         except Exception as e:
             self.get_logger().error(f"Erreur lors du traitement des données PLC : {e}")
 
