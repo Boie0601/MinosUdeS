@@ -217,9 +217,7 @@ class PlcCommunication(Node):
             data = struct.unpack(">hhhhbBhhhhbB", msg)
             
             # Extraction des données clés
-            spd_left = data[3]
             emergency_left = data[5]
-            spd_right = data[9]
             emergency_right = data[11]
 
             # 2. Publication de l'état d'urgence
