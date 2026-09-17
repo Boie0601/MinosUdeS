@@ -2,3 +2,12 @@
 build/
 install/
 log/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# ROS 2
+build/
+install/
+log/
