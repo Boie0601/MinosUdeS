@@ -49,4 +49,9 @@ ros2 run minos_explorer explorer (sinon juste goal dans rviz ca marche aussi)
 Pour la cam realsense:
 ros2 launch realsense2_camera rs_launch.py
 
+NOUVEAUX LAUNCH :
+
+	- Pour la simulation, ros2 launch minos_bringup sim.launch.py
+	- Pour le vrai robot, ros2 launch minos_bringup robot.launch.py (Par défaut, rtabmap, nav2 à off pour le moment, mettre a on avec args dans le launch)
+
 
