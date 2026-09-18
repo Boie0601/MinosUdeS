@@ -20,6 +20,9 @@ def generate_launch_description():
         name="tm_imu",
         output="screen",
         parameters=[config],
+        remappings=[
+                ('/imu_data', '/imu/data'),
+        ]
     )
 
     return LaunchDescription([imu_node])
