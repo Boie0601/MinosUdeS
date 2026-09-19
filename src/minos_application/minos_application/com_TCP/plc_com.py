@@ -55,7 +55,6 @@ class PlcCommunication(Node):
         self.stop_thread = False
 
         self.previous_cmd_time = time.monotonic()
-        # Accélération maximale en m/s²
 
         self.v_left_ms = 0.0
         self.v_right_ms = 0.0
@@ -140,14 +139,23 @@ class PlcCommunication(Node):
         v_left_ms_des = lin.x - ang.z * DISTANCE_ENTRE_ROUES / 2
         v_right_ms_des = lin.x + ang.z * DISTANCE_ENTRE_ROUES / 2
 
-        self.v_left_ms += ACC_MAX * delta_time
-        self.v_right_ms += ACC_MAX * delta_time
+        # +++++++++++++++++++ RAMPE acceleration +++++++++++++++++++
+        max_delta_v = ACC_MAX * delta_time
 
-        # if abs(self.v_left_ms) > abs(v_left_ms_des):
-        self.v_left_ms = v_left_ms_des
+        left_error = v_left_ms_des - self.v_left_ms
+        right_error = v_right_ms_des - self.v_right_ms
 
-        # if abs(self.v_right_ms) > abs(v_right_ms_des):
-        self.v_right_ms = v_right_ms_des
+        if abs(left_error) <= max_delta_v:
+            self.v_left_ms = v_left_ms_des
+        else:
+            self.v_left_ms += math.copysign(max_delta_v, left_error)
+
+        if abs(right_error) <= max_delta_v:
+            self.v_right_ms = v_right_ms_des
+        else:
+            self.v_right_ms += math.copysign(max_delta_v, right_error)
+
+        # +++++++++++++++++++ RAMPE acceleration +++++++++++++++++++
 
         # rad/s -> RPM
         v_left_rpm = (self.v_left_ms / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION
