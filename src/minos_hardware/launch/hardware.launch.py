@@ -10,6 +10,8 @@ def generate_launch_description():
             name='plc_com',
             output='screen',
 
+            # TODO: YO IL MANQUE LA STATE MACHINE!!
+
             # Keep the proven PLC node interface unchanged:
             # plc_com subscribes internally to /cmd_vel_state_mach.
             # The new stack publishes /cmd_vel, so adapt only at launch time.
