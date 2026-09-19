@@ -21,6 +21,7 @@ setup(
         'console_scripts': [
             'plc_com = minos_hardware.plc_com:main',
             'motor_to_odom = minos_hardware.motor_to_odom:main',
+            'state_machine = minos_hardware.stateMach:main',
         ],
     },
 )
