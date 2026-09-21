@@ -117,9 +117,9 @@ def generate_launch_description():
                 'subscribe_scan': 'true',
                 'scan_topic': '/scan',
 
-                'visual_odometry': 'false',
+                'visual_odometry': 'true',
                 'icp_odometry': 'false',
-                'odom_topic': '/odometry/filtered',
+                'odom_topic': '/odom',
 
                 'imu_topic': '/imu/data',
 
@@ -127,7 +127,7 @@ def generate_launch_description():
                 'publish_tf_map': 'true',
 
                 'rviz': 'false',
-                'rtabmap_viz': 'false',
+                'rtabmap_viz': 'true',
             },
             IfCondition(rtabmap)
         ),
