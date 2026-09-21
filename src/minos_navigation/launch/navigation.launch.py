@@ -89,7 +89,7 @@ def generate_launch_description():
         description='Use simulation (Gazebo) clock if true',
     )
 
-    
+
     declare_params_file_cmd = DeclareLaunchArgument(
         'params_file',
         default_value=PathJoinSubstitution([
