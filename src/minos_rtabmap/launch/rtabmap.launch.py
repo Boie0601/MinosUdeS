@@ -308,7 +308,13 @@ def launch_setup(context, *args, **kwargs):
                 "landmark_linear_variance": LaunchConfiguration('tag_linear_variance'),
                 "landmark_angular_variance": LaunchConfiguration('tag_angular_variance'),
                 "Mem/IncrementalMemory": ConditionalText("true", "false", IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' != 'true'"]))._predicate_func(context)).perform(context),
-                "Mem/InitWMWithAllNodes": ConditionalText("true", "false", IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' == 'true'"]))._predicate_func(context)).perform(context)
+                "Mem/InitWMWithAllNodes": ConditionalText("true", "false", IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' == 'true'"]))._predicate_func(context)).perform(context),
+
+# PARAMS POUR LOOP CLOSURE METTRE DANS UN YAML EVENTUELLEMENT!!!!
+                "RGBD/ProximityPathFilteringRadius": "1.5",
+                "RGBD/OptimizeMaxError": "5.0",
+                "Vis/MinInliersDistribution": "0.05",
+                "Rtabmap/LoopThr": "0.08"
             }],
             remappings=[
                 ("map", LaunchConfiguration('map_topic')),
