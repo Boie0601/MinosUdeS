@@ -72,6 +72,12 @@ class PlcCommunication(Node):
         self.pub_right_motor = self.create_publisher(MotorState, 'motor_right_state', 10)
 
         self.sub = self.create_subscription(Twist, "/cmd_vel_state_mach", self.twist_callback, qos)
+        self.lin = None
+        self.ang = None
+
+        freq_send = 20.0  # Hz
+        self.send_freq = 1.0 / freq_send  # Intervalle en secondes
+        self.send_timer = self.create_timer(self.send_freq, self.send_to_plc)
 
         # 3. Configuration Serveur TCP réception PLC
         self.serv_sock_recv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -120,10 +126,17 @@ class PlcCommunication(Node):
 
     def twist_callback(self, msg: Twist):
         """ Envoie des données au PLC dès qu'un message ROS arrive """
+        self.lin = msg.linear
+        self.ang = msg.angular
+
+    def send_to_plc(self):
         connection = self.conn_tx
         if connection is None:
             return
-
+        
+        if self.lin is None or self.ang is None:
+            return  # On n'a pas encore reçu de commande, on ne fait rien
+        
         # Temps écoulé depuis le dernier appel du callback
         current_time = time.monotonic()
         delta_time = current_time - self.previous_cmd_time
@@ -132,8 +145,8 @@ class PlcCommunication(Node):
         delta_time = max(0.0, min(delta_time, 0.1))
 
         # 2. EXTRACTION CORRECTE : accéder à .twist
-        lin = msg.linear
-        ang = msg.angular
+        lin = self.lin
+        ang = self.ang
 
         # --- La suite de tes calculs reste la même ---
         v_left_ms_des = lin.x - ang.z * DISTANCE_ENTRE_ROUES / 2
@@ -161,11 +174,14 @@ class PlcCommunication(Node):
         v_left_rpm = (self.v_left_ms / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION
         v_right_rpm = (self.v_right_ms / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION
 
+
+        # v_left_rpm = (v_left_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION
+        # v_right_rpm = (v_right_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION
+
+
         # Conversion en ERPM
         v_left_erpm = self.mech_rpm_to_erpm(v_left_rpm)
         v_right_erpm = self.mech_rpm_to_erpm(v_right_rpm)
-        #v_left_erpm = 10
-        #v_right_erpm = 5
 
         self.get_logger().info(f"Message envoye: {v_left_erpm}, {v_right_erpm}")
 
@@ -183,6 +199,8 @@ class PlcCommunication(Node):
         except Exception as e:
             self.get_logger().error(f"Erreur envoi PLC : {e}")
             self.conn_tx = None # La boucle de réception gérera la reconnexion
+  
+
 
     def tcp_receiver_loop(self):
         MSG_SIZE = 20
@@ -283,8 +301,8 @@ class PlcCommunication(Node):
             self.pub_right_motor.publish(msg_r)
 
 
-            self.get_logger().info(f"Message recu droit: {msg_r.can_id}, {msg_r.pos_deg}, {msg_r.pos_rad}, {msg_r.spd_erpm}, {msg_r.cur_a}, {msg_r.temp_c}, {msg_r.err}")
-            self.get_logger().info(f"Message recu gauche: {msg_l.can_id}, {msg_l.pos_deg}, {msg_l.pos_rad}, {msg_l.spd_erpm}, {msg_l.cur_a}, {msg_l.temp_c}, {msg_l.err}")
+            # self.get_logger().info(f"Message recu droit: {msg_r.can_id}, {msg_r.pos_deg}, {msg_r.pos_rad}, {msg_r.spd_erpm}, {msg_r.cur_a}, {msg_r.temp_c}, {msg_r.err}")
+            # self.get_logger().info(f"Message recu gauche: {msg_l.can_id}, {msg_l.pos_deg}, {msg_l.pos_rad}, {msg_l.spd_erpm}, {msg_l.cur_a}, {msg_l.temp_c}, {msg_l.err}")
 
 
         except Exception as e:
