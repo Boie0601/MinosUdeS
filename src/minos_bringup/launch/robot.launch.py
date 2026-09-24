@@ -117,7 +117,7 @@ def generate_launch_description():
                 'subscribe_scan': 'true',
                 'scan_topic': '/scan',
 
-                'visual_odometry': 'true',
+                'visual_odometry': 'false',
                 'icp_odometry': 'false',
                 'odom_topic': '/odom',
 

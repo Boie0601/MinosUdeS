@@ -93,8 +93,8 @@ class PlcCommunication(Node):
         self.comm_thread = threading.Thread(target=self.tcp_receiver_loop, daemon=True)
         self.comm_thread.start()
 
-        self.get_logger().info(f"Serveur PLC prêt sur {HOST_recv}:{PORT_recv}. Thread de réception lancé.")
-        self.get_logger().info(f"Serveur PLC prêt sur {HOST_send}:{PORT_send}. Thread d'envoi lancé.")
+        # self.get_logger().info(f"Serveur PLC prêt sur {HOST_recv}:{PORT_recv}. Thread de réception lancé.")
+        # self.get_logger().info(f"Serveur PLC prêt sur {HOST_send}:{PORT_send}. Thread d'envoi lancé.")
 
         """# Variable pour stocker la dernière commande reçue de ROS
         self.last_payload = struct.pack(">ii", 0, 0) 
@@ -103,7 +103,7 @@ class PlcCommunication(Node):
         self.send_freq = 0.05  # 20 Hz
         self.send_timer = self.create_timer(self.send_freq, self.send_to_plc)
 
-        self.get_logger().info(f"Envoi au PLC configuré à {1/self.send_freq} Hz")"""
+        # self.get_logger().info(f"Envoi au PLC configuré à {1/self.send_freq} Hz")"""
 
 
     def mech_rpm_to_erpm(self, mech_rpm: float) -> int:
@@ -138,7 +138,7 @@ class PlcCommunication(Node):
         #v_left_erpm = 10
         #v_right_erpm = 5
 
-        self.get_logger().info(f"Message envoye: {v_left_erpm}, {v_right_erpm}")
+        # self.get_logger().info(f"Message envoye: {v_left_erpm}, {v_right_erpm}")
 
         # 2. Préparation du payload (Attention au format ">ii" vs "<ii")
         # Ton simulateur utilise "=" ou "<" d'habitude, vérifie la cohérence !
@@ -150,9 +150,9 @@ class PlcCommunication(Node):
             connection.sendall(payload)
             # Ou pour re-décoder et vérifier les valeurs
             verif = struct.unpack(">ii", payload)
-            self.get_logger().info(f"Valeurs re-décodées: L={verif[0]}, R={verif[1]}")
+            # self.get_logger().info(f"Valeurs re-décodées: L={verif[0]}, R={verif[1]}")
         except Exception as e:
-            self.get_logger().error(f"Erreur envoi PLC : {e}")
+            # self.get_logger().error(f"Erreur envoi PLC : {e}")
             self.conn_tx = None # La boucle de réception gérera la reconnexion
 
     def tcp_receiver_loop(self):
@@ -172,7 +172,7 @@ class PlcCommunication(Node):
                         new_conn.settimeout(0.01)
                         with self.lock:
                             self.conn_rx = new_conn
-                        self.get_logger().info(f"--- PLC CONNECTÉ RÉCEPTION (2000) : {addr} ---")
+                        # self.get_logger().info(f"--- PLC CONNECTÉ RÉCEPTION (2000) : {addr} ---")
                     
                     elif sock is self.serv_sock_send and self.conn_tx is None:
                         # Client se connecte sur 2005 (ENVOI)
@@ -180,16 +180,17 @@ class PlcCommunication(Node):
                         # Pas besoin de timeout court ici, on ne fait que du sendall
                         with self.lock:
                             self.conn_tx = new_conn
-                        self.get_logger().info(f"--- PLC CONNECTÉ ENVOI (2005) : {addr} ---")
+                        # self.get_logger().info(f"--- PLC CONNECTÉ ENVOI (2005) : {addr} ---")
             except Exception as e:
-                self.get_logger().error(f"Erreur select/accept : {e}")
+                # self.get_logger().error(f"Erreur select/accept : {e}")
+                pass
 
             # --- 2. LECTURE DES DONNÉES (Port 2000 uniquement) ---
             if self.conn_rx:
                 try:
                     chunk = self.conn_rx.recv(4096) 
                     if not chunk:
-                        self.get_logger().warn("Le PLC (Réception) s'est déconnecté.")
+                        # self.get_logger().warn("Le PLC (Réception) s'est déconnecté.")
                         with self.lock:
                             self.conn_rx.close()
                             self.conn_rx = None
@@ -202,7 +203,7 @@ class PlcCommunication(Node):
                 except socket.timeout:
                     pass
                 except Exception as e:
-                    self.get_logger().error(f"Erreur lecture port 2000 : {e}")
+                    # self.get_logger().error(f"Erreur lecture port 2000 : {e}")
                     with self.lock:
                         self.conn_rx = None
 
@@ -227,9 +228,9 @@ class PlcCommunication(Node):
             msg_stop.data = (emergency_left == 1 or emergency_right == 1)
             self.pub_emergency.publish(msg_stop)
 
-            if msg_stop.data:
+            # if msg_stop.data:
                 # On log l'erreur max 1 fois par seconde pour ne pas saturer l'IPC
-                self.get_logger().error("ARRÊT D'URGENCE ACTIF !", throttle_duration_sec=1.0)
+                # self.get_logger().error("ARRÊT D'URGENCE ACTIF !", throttle_duration_sec=1.0)
 
             # 4. Détails Moteur Gauche (Index 0 à 5)
             msg_l = MotorState()
@@ -256,12 +257,13 @@ class PlcCommunication(Node):
             self.pub_right_motor.publish(msg_r)
 
             
-            self.get_logger().info(f"Message recu droit: {msg_r.can_id}, {msg_r.pos_deg}, {msg_r.pos_rad}, {msg_r.spd_erpm}, {msg_r.cur_a}, {msg_r.temp_c}, {msg_r.err}")
-            self.get_logger().info(f"Message recu gauche: {msg_l.can_id}, {msg_l.pos_deg}, {msg_l.pos_rad}, {msg_l.spd_erpm}, {msg_l.cur_a}, {msg_l.temp_c}, {msg_l.err}")
+            # self.get_logger().info(f"Message recu droit: {msg_r.can_id}, {msg_r.pos_deg}, {msg_r.pos_rad}, {msg_r.spd_erpm}, {msg_r.cur_a}, {msg_r.temp_c}, {msg_r.err}")
+            # self.get_logger().info(f"Message recu gauche: {msg_l.can_id}, {msg_l.pos_deg}, {msg_l.pos_rad}, {msg_l.spd_erpm}, {msg_l.cur_a}, {msg_l.temp_c}, {msg_l.err}")
             
             
         except Exception as e:
-            self.get_logger().error(f"Erreur lors du traitement des données PLC : {e}")
+            # self.get_logger().error(f"Erreur lors du traitement des données PLC : {e}")
+            pass
 
 
     def cleanup_conn(self):
@@ -270,7 +272,7 @@ class PlcCommunication(Node):
             self.conn_rx.close()
         self.conn_rx = None
         self.rx_buffer = bytearray()
-        self.get_logger().info("Prêt à recevoir une nouvelle connexion.")
+        # self.get_logger().info("Prêt à recevoir une nouvelle connexion.")
 
 
 def main(args=None):

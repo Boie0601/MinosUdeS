@@ -33,9 +33,5 @@ def generate_launch_description():
             executable='motor_to_odom',
             name='motor_to_odom',
             output='screen',
-            parameters=[{
-                'odom_frame': 'odom',
-                'base_frame': 'base_footprint',
-            }],
         ),
     ])
