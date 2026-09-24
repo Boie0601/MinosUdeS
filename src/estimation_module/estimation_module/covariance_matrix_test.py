@@ -7,6 +7,15 @@ from geometry_msgs.msg import Accel, Pose, Twist, AccelWithCovarianceStamped
 from sensors_msgs.msg impost IMU
 from tf_transformations import euler_from_quaternion
 
+"""
+Ce script permet de calculer les valeurs de covariances pour chaque les variables d'état du robot (x, y, yaw et leurs dérivés).
+
+Le calcul peut se faire pour avoir la covariance pour les capteurs ou de l'EKF.
+
+
+"""
+
+
 class variable_state:
     def __init__(self, ref):
         self.ref = ref
