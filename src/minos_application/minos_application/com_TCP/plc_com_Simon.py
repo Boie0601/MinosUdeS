@@ -9,8 +9,8 @@ from geometry_msgs.msg import TwistStamped
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 
-HOST = "127.0.0.1"  # Address IP du serveur
-PORT = 65432  # Port du serveur
+HOST = "192.168.1.10"  # Address IP du serveur
+PORT = 4840  # Port du serveur
 
 distance_entre_roues = 0.4  # m
 rayon_roue = 0.05  # m

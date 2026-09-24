@@ -4,18 +4,18 @@ import sys
 import termios
 import tty
 from typing import Optional
-from std_msgs.msg import String
 
 import rclpy  # pyright: ignore[reportMissingImports]
 from geometry_msgs.msg import (  # pyright: ignore[reportMissingImports]
     Twist,
-    TwistStamped,
 )
 from rclpy.node import Node  # pyright: ignore[reportMissingImports]
+from std_msgs.msg import String, Bool  # Ajout de Bool
+from rclpy.qos import QoSProfile, DurabilityPolicy # Pour le Transient Local
 
 LINEAR_SPEED = 1.0  # m/s
 # À CONFIRMER ON VEUT QUOI
-ANGULAR_SPEED = 0.3  # rad/s
+ANGULAR_SPEED = 2.0  # rad/s
 
 
 class KeyController(Node):
@@ -26,10 +26,21 @@ class KeyController(Node):
         KeyController.node_instance = self
 
         # Publish TwistStamped as the tutorial's bridge expects
-        self.publisher = self.create_publisher(TwistStamped, "/cmd_vel", 1)
+        self.publisher = self.create_publisher(Twist, "/cmd_vel", 1)
 
-        self.command_message = Twist()
-        self.create_timer(0.1, self.publish_command)
+        # Publish TwistStamped as the tutorial's bridge expects
+        self.publisher_state = self.create_publisher(String, "/key_state", 1)
+
+        # QoS pour que le message soit conservé (Transient Local)
+        latch_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+
+        # 1. Publisher pour notifier la State Machine
+        self.status_pub = self.create_publisher(Bool, '/manuel_active', latch_qos)
+
+        # On envoie immédiatement "True" au démarrage
+        status_msg = Bool()
+        status_msg.data = True
+        self.status_pub.publish(status_msg)
 
         # Nouvel abonnement pour l'urgence venant du PLC
         self.subscription_robot_state = self.create_subscription(
@@ -37,8 +48,11 @@ class KeyController(Node):
             'robot_state',
             self.robot_state_callback,
             10)
-        
+
         self.robot_state = ""
+
+        self.command_message = Twist()
+        self.create_timer(0.1, self.publish_command)
 
         # Prepare terminal in raw mode (no Enter needed)
         try:
@@ -55,38 +69,60 @@ class KeyController(Node):
         self.get_logger().info(
             "W: Forward, S: Backward, A: Turn Left, D: Turn Right, SPACE: Stop"
         )
-    
-    def robot_state_callback(self, msg):
-        self.robot_state = msg.data    
-        #print(f"{self.robot_state}")
+        self.get_logger().info(
+            "Pour changer l'état de la machine à état utilisez:"
+        )
+        self.get_logger().info(
+            "P: Manuel, O: Automatique, I: Follower, U: Urgence, Y: Fin urgence"
+        )
+
 
     def clip_speed(self, cmd: Twist) -> Twist:
         cmd.linear.x = min(max(cmd.linear.x, -LINEAR_SPEED), LINEAR_SPEED)
         cmd.angular.z = min(max(cmd.angular.z, -ANGULAR_SPEED), ANGULAR_SPEED)
         return cmd
 
+    def robot_state_callback(self, msg):
+        self.robot_state = msg.data
+        #print(f"{self.robot_state}")
+
     def publish_command(self):
-        if self.robot_state == "Arret_Urgence":
-            # 1. On vide la commande stockée pour repartir de zéro
-            self.command_message.linear.x = 0.0
-            self.command_message.angular.z = 0.0
-            
-            # 2. On vide le tampon du clavier pour ignorer les touches 
-            # pressées pendant l'urgence
-            while select.select([sys.stdin], [], [], 0)[0]:
-                sys.stdin.read(1)
-            print(f"Can't publish speed commands, emergency stop active mod done")
-            return
-        
-        else:
-            last_key_pressed = ""
-            if select.select([sys.stdin], [], [], 0)[0]:
+
+        last_key_pressed = ""
+        if select.select([sys.stdin], [], [], 0)[0]:
                 key = sys.stdin.read(1)
                 last_key_pressed = key
                 if key == "\x03":  # Ctrl+C
                     rclpy.shutdown()
                     return
 
+        if last_key_pressed in ["p", "o", "i", "u", "y"]:
+                mapping = {
+                    "p": "Manuel",
+                    "o": "Autonome",
+                    "i": "Follower",
+                    "u": "Urgence",
+                    "y": "Fin"
+                }
+                self.get_logger().info(f"Touche : {last_key_pressed}")
+                msg = String()
+                msg.data = mapping[last_key_pressed]
+                self.publisher_state.publish(msg)
+                return
+
+        if self.robot_state == "Arret_Urgence":
+            # 1. On vide la commande stockée pour repartir de zéro
+            self.command_message.linear.x = 0.0
+            self.command_message.angular.z = 0.0
+
+            # 2. On vide le tampon du clavier pour ignorer les touches
+            # pressées pendant l'urgence
+            while select.select([sys.stdin], [], [], 0)[0]:
+                sys.stdin.read(1)
+            print(f"États d'urgnece activé, les commandes de vitesse ne sont pas envoyées.")
+            return
+
+        else:
             cmd = self.command_message
             if last_key_pressed == "w":
                 cmd.linear.x += LINEAR_SPEED
@@ -105,15 +141,18 @@ class KeyController(Node):
             cmd = self.clip_speed(cmd)
 
             # Wrap into TwistStamped and publish
-            ts = TwistStamped()
-            ts.header.stamp = self.get_clock().now().to_msg()
-            ts.header.frame_id = "base_link"  # set to your control frame if different
-            ts.twist = cmd
-            self.publisher.publish(ts)
+            #ts = Twist()
+            #ts.header.stamp = self.get_clock().now().to_msg()
+            #ts.header.frame_id = "base_link"  # set to your control frame if different
+            #ts.twist = cmd
+            self.publisher.publish(cmd)
             self.get_logger().info(f"Touche : {last_key_pressed}")
 
     def destroy_node(self):
         try:
+            msg = Bool()
+            msg.data = False
+            self.status_pub.publish(msg)
             termios.tcsetattr(sys.stdin, termios.TCSADRAIN, self.settings)
         except Exception:
             pass

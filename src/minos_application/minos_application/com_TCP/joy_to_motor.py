@@ -5,7 +5,7 @@ from typing import Optional, TypedDict
 
 import can
 import rclpy
-from geometry_msgs.msg import TwistStamped
+from geometry_msgs.msg import Twist, TwistStamped
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.time import Time
@@ -16,18 +16,20 @@ from minos_application.config.constants import (
     DRIVE_BASE_ID,
     DRIVE_LEFT_ID,
     DRIVE_RIGHT_ID,
+    LEFT_MOTOR_DIRECTION,
     POLE_PAIRS,
     RAD_S_TO_RPM,
     RAYON_ROUE,
+    RIGHT_MOTOR_DIRECTION,
 )
 from minos_interfaces.msg import MotorState as MotorStateMsg
 
 
 class MotorStateData(TypedDict):
-    pos_deg: float
-    pos_rad: float
-    spd_erpm: float
-    cur_a: float
+    pos_deg: int
+    pos_rad: int
+    spd_erpm: int
+    cur_a: int
     temp_c: int
     err: int
     stamp: Time
@@ -42,13 +44,13 @@ def mech_rpm_to_erpm(mech_rpm: float) -> int:
     return max(-100_000, min(100_000, erpm))
 
 
-class CmdVelTwistStampedSubscriber(Node):
+class CmdVelTwistSubscriber(Node):
     """
-    Subscribes to a cmd_vel topic publishing geometry_msgs/TwistStamped.
+    Subscribes to a cmd_vel topic publishing geometry_msgs/Twist.
     """
 
     def __init__(self):
-        super().__init__("cmd_vel_twiststamped_subscriber")
+        super().__init__("cmd_vel_Twist_subscriber")
 
         # -------- Parameters --------
         self.declare_parameter("topic", "/cmd_vel")
@@ -80,10 +82,10 @@ class CmdVelTwistStampedSubscriber(Node):
         )
 
         # -------- Subscriber --------
-        self.sub = self.create_subscription(TwistStamped, topic, self._callback, qos)
+        self.sub = self.create_subscription(Twist, topic, self._callback, qos)
 
         self.get_logger().info(
-            f"Subscribed to {topic} (geometry_msgs/TwistStamped) | "
+            f"Subscribed to {topic} (geometry_msgs/Twist) | "
             f"QoS reliability={reliability_str}, depth={depth}"
         )
 
@@ -110,16 +112,12 @@ class CmdVelTwistStampedSubscriber(Node):
         self.send_timer = self.create_timer(0.02, self.send_can_message)
         self.read_timer = self.create_timer(0.01, self.read_can_message)
 
-    def _callback(self, msg: TwistStamped):
+    def _callback(self, msg: Twist):
         # If you want to consume the values (e.g., drive robot), do it here.
-        lin = msg.twist.linear
-        ang = msg.twist.angular
-
-        stamp = msg.header.stamp
-        frame = msg.header.frame_id
+        lin = msg.linear
+        ang = msg.angular
 
         self.get_logger().info(
-            f"[{stamp.sec}.{stamp.nanosec:09d}] frame='{frame}' "
             f"lin(x,y,z)=({lin.x:.3f}, {lin.y:.3f}, {lin.z:.3f}) "
             f"ang(x,y,z)=({ang.x:.3f}, {ang.y:.3f}, {ang.z:.3f})"
         )
@@ -134,8 +132,8 @@ class CmdVelTwistStampedSubscriber(Node):
         v_right_rads = v_right_ms / RAYON_ROUE
 
         # RPM
-        v_left_rpm = v_left_rads * RAD_S_TO_RPM
-        v_right_rpm = v_right_rads * RAD_S_TO_RPM
+        v_left_rpm = v_left_rads * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION
+        v_right_rpm = v_right_rads * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION
 
         self.v_left_erpm = mech_rpm_to_erpm(mech_rpm=v_left_rpm)
         self.v_right_erpm = mech_rpm_to_erpm(mech_rpm=v_right_rpm)
@@ -151,10 +149,10 @@ class CmdVelTwistStampedSubscriber(Node):
         msg = MotorStateMsg()
         msg.stamp = state["stamp"].to_msg()
         msg.can_id = can_id
-        msg.pos_deg = float(state["pos_deg"])
-        msg.pos_rad = float(state["pos_rad"])
-        msg.spd_erpm = float(state["spd_erpm"])
-        msg.cur_a = float(state["cur_a"])
+        msg.pos_deg = int(state["pos_deg"])
+        msg.pos_rad = int(state["pos_rad"])
+        msg.spd_erpm = int(state["spd_erpm"])
+        msg.cur_a = int(state["cur_a"])
         msg.temp_c = int(state["temp_c"])
         msg.err = int(state["err"])
 
@@ -233,11 +231,13 @@ class CmdVelTwistStampedSubscriber(Node):
             }
 
             if message.arbitration_id == DRIVE_BASE_ID + DRIVE_LEFT_ID:
+                state["spd_erpm"] *= LEFT_MOTOR_DIRECTION
                 self.left_motor_state = state
                 self.publish_motor_state(
                     message.arbitration_id, state, self.motor_left_state_pub
                 )
             elif message.arbitration_id == DRIVE_BASE_ID + DRIVE_RIGHT_ID:
+                state["spd_erpm"] *= RIGHT_MOTOR_DIRECTION
                 self.right_motor_state = state
                 self.publish_motor_state(
                     message.arbitration_id, state, self.motor_right_state_pub
@@ -259,7 +259,7 @@ class CmdVelTwistStampedSubscriber(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-    node = CmdVelTwistStampedSubscriber()
+    node = CmdVelTwistSubscriber()
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:

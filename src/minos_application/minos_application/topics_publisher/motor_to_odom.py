@@ -39,7 +39,6 @@ class MotorStateToOdom(Node):
         self.base_frame = self.get_parameter("base_frame").value
 
         publish_rate_hz = 100.0
-        self.stale_timeout_sec = 0.2
 
         # ---- State ----
         self.left_state: Optional[MotorState] = None
@@ -53,8 +52,8 @@ class MotorStateToOdom(Node):
 
         # ---- Joint State ----
         self.motor_position_is_motor_side = True
-        self.left_wheel_joint_name = "roue_1_joint"
-        self.right_wheel_joint_name = "roue_2_joint"
+        self.left_wheel_joint_name = "roue_gauche_joint"
+        self.right_wheel_joint_name = "roue_droite_joint"
 
         self.left_joint_sign = 1.0
         self.right_joint_sign = 1.0
@@ -62,11 +61,11 @@ class MotorStateToOdom(Node):
         self.left_joint_pos = 0.0
         self.right_joint_pos = 0.0
         # ---- ROS interfaces ----
-        self.sub = self.create_subscription(
+        self.sub_left_wheel = self.create_subscription(
             MotorState, left_motor_state_topic, self.left_motor_state_callback, 20
         )
 
-        self.sub = self.create_subscription(
+        self.sub_right_wheel = self.create_subscription(
             MotorState, right_motor_state_topic, self.right_motor_state_callback, 20
         )
 
@@ -84,9 +83,13 @@ class MotorStateToOdom(Node):
 
     def left_motor_state_callback(self, msg: MotorState):
         self.left_state = msg
+        self.get_logger().info(
+            f"Moteur GAUCHE - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
 
     def right_motor_state_callback(self, msg: MotorState):
         self.right_state = msg
+        self.get_logger().info(
+            f"Moteur DROIT  - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
 
     def erpm_to_wheel_linear_speed(self, spd_erpm: float) -> float:
         """
@@ -97,10 +100,6 @@ class MotorStateToOdom(Node):
         v = omega * RAYON_ROUE
         return v
 
-    def state_is_fresh(self, msg: MotorState) -> bool:
-        msg_time = Time.from_msg(msg.stamp)
-        age = (self.get_clock().now() - msg_time).nanoseconds * 1e-9
-        return age <= self.stale_timeout_sec
 
     def erpm_to_wheel_angular_speed(self, spd_erpm: float) -> float:
         """
@@ -147,14 +146,6 @@ class MotorStateToOdom(Node):
         if self.left_state is None or self.right_state is None:
             return
 
-        # Reject stale states
-        if not self.state_is_fresh(self.left_state) or not self.state_is_fresh(
-            self.right_state
-        ):
-            self.get_logger().warn(
-                "Motor state stale, skipping odom update", throttle_duration_sec=1.0
-            )
-            return
 
         # Convert each wheel speed from eRPM to linear velocity
         v_left = self.erpm_to_wheel_linear_speed(self.left_state.spd_erpm)

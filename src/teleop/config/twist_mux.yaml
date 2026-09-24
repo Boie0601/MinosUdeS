@@ -1,6 +1,6 @@
 twist_mux:
   ros__parameters:
-    use_stamped: True
+    use_stamped: False
     topics:
       joystick:
         topic: /cmd_vel_joy
@@ -23,4 +23,8 @@ twist_mux:
         topic: /emergency_stop
         timeout: 0.0
         priority: 200
+      block_autonome: 
+        topic: /block_autonome
+        timeout: 0.0
+        priority: 85
     

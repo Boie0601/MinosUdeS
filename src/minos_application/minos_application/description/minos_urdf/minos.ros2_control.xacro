@@ -11,13 +11,13 @@
       </hardware>
 
       <!-- These <joint> elements are valid only inside <ros2_control> -->
-      <joint name="roue_1_joint">
+      <joint name="roue_droite_joint">
         <command_interface name="velocity" />
         <state_interface name="position" />
         <state_interface name="velocity" />
       </joint>
 
-      <joint name="roue_2_joint">
+      <joint name="roue_gauche_joint">
         <command_interface name="velocity" />
         <state_interface name="position" />
         <state_interface name="velocity" />
