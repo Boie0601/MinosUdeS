@@ -28,7 +28,7 @@
 POUR LE TRANSFÉRER VERS WEBOTS:
 
 4-cd minos/
-5-python -m urdf2webots.importer --input=robot.urdf
+5-python -m urdf2webots.importer --input=robot.urdf.xacro
 6-Ensuite modifier le .proto:
 
 mettre controlleur a "<extern>" et motor axis 'a 1 (il yu a toujours une roue a -1 du au cad)

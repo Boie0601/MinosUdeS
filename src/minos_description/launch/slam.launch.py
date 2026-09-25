@@ -24,7 +24,7 @@ def generate_launch_description():
     share_parent = os.path.dirname(pkg_share)
 
     # Paths
-    model_path = os.path.join(pkg_share, "description", "minos_urdf", "robot.urdf")
+    model_path = os.path.join(pkg_share, "description", "minos_urdf", "robot.urdf.xacro")
     rviz_config = os.path.join(pkg_share, "rviz", "config.rviz")
     world_path = os.path.join(pkg_share, "world", "office.sdf")
     bridge_config = os.path.join(pkg_share, "config", "bridge_config.yaml")

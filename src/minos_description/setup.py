@@ -38,7 +38,7 @@ setup(
         (
             os.path.join("share", package_name, "description", "minos_urdf"),
             [
-                os.path.join(package_name, "description", "minos_urdf", "robot.urdf"),
+                os.path.join(package_name, "description", "minos_urdf", "robot.urdf.xacro"),
                 os.path.join(package_name, "description", "minos_urdf", "config.json"),
             ],
         ),
