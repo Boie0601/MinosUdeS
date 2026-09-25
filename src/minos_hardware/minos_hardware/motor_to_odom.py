@@ -17,8 +17,6 @@ from minos_hardware.config.constants import (
     LEFT_CAN_ID,
     POLE_PAIRS,
     RAYON_ROUE,
-    LEFT_MOTOR_DIRECTION,
-    RIGHT_MOTOR_DIRECTION,
     RIGHT_CAN_ID,
 )
 from minos_interfaces.msg import MotorState
@@ -56,8 +54,8 @@ class MotorStateToOdom(Node):
 
         # ---- Joint State ----
         self.motor_position_is_motor_side = True
-        self.left_wheel_joint_name = "roue_2_joint"
-        self.right_wheel_joint_name = "roue_1_joint"
+        self.left_wheel_joint_name = "roue_gauche_joint"
+        self.right_wheel_joint_name = "roue_droite_joint"
 
         self.left_joint_sign = 1.0
         self.right_joint_sign = 1.0
@@ -79,20 +77,20 @@ class MotorStateToOdom(Node):
 
         self.timer = self.create_timer(1.0 / publish_rate_hz, self.publish_odom)
 
-        # self.get_logger().info(
-        #     f"Publishing odom from {left_motor_state_topic} + {right_motor_state_topic} -> {odom_topic}, "
-        #     f"left_id=0x{LEFT_CAN_ID:X}, right_id=0x{RIGHT_CAN_ID:X}"
-        # )
+        self.get_logger().info(
+            f"Publishing odom from {left_motor_state_topic} + {right_motor_state_topic} -> {odom_topic}, "
+            f"left_id=0x{LEFT_CAN_ID:X}, right_id=0x{RIGHT_CAN_ID:X}"
+        )
 
     def left_motor_state_callback(self, msg: MotorState):
         self.left_state = msg
-        # self.get_logger().info(
-        #     f"Moteur GAUCHE - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
+        self.get_logger().info(
+            f"Moteur GAUCHE - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
 
     def right_motor_state_callback(self, msg: MotorState):
         self.right_state = msg
-        # self.get_logger().info(
-        #     f"Moteur DROIT  - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
+        self.get_logger().info(
+            f"Moteur DROIT  - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
 
     def erpm_to_wheel_linear_speed(self, spd_erpm: float) -> float:
         """
@@ -163,8 +161,8 @@ class MotorStateToOdom(Node):
         #     return
 
         # Convert each wheel speed from eRPM to linear velocity
-        v_left = LEFT_MOTOR_DIRECTION * self.erpm_to_wheel_linear_speed(self.left_state.spd_erpm)
-        v_right = RIGHT_MOTOR_DIRECTION * self.erpm_to_wheel_linear_speed(self.right_state.spd_erpm)
+        v_left = self.erpm_to_wheel_linear_speed(self.left_state.spd_erpm)
+        v_right = self.erpm_to_wheel_linear_speed(self.right_state.spd_erpm)
 
         # Publish joint states for RViz / robot_state_publisher
         self.publish_joint_states(now, dt)
