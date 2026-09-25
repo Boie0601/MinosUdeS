@@ -17,6 +17,8 @@ from minos_hardware.config.constants import (
     LEFT_CAN_ID,
     POLE_PAIRS,
     RAYON_ROUE,
+    LEFT_MOTOR_DIRECTION,
+    RIGHT_MOTOR_DIRECTION,
     RIGHT_CAN_ID,
 )
 from minos_interfaces.msg import MotorState
@@ -161,8 +163,8 @@ class MotorStateToOdom(Node):
         #     return
 
         # Convert each wheel speed from eRPM to linear velocity
-        v_left = self.erpm_to_wheel_linear_speed(self.left_state.spd_erpm)
-        v_right = self.erpm_to_wheel_linear_speed(self.right_state.spd_erpm)
+        v_left = LEFT_MOTOR_DIRECTION * self.erpm_to_wheel_linear_speed(self.left_state.spd_erpm)
+        v_right = RIGHT_MOTOR_DIRECTION * self.erpm_to_wheel_linear_speed(self.right_state.spd_erpm)
 
         # Publish joint states for RViz / robot_state_publisher
         self.publish_joint_states(now, dt)
