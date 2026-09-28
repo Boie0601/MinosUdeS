@@ -54,8 +54,8 @@ class MotorStateToOdom(Node):
 
         # ---- Joint State ----
         self.motor_position_is_motor_side = True
-        self.left_wheel_joint_name = "roue_gauche_joint"
-        self.right_wheel_joint_name = "roue_droite_joint"
+        self.left_wheel_joint_name = "roue_2_joint"
+        self.right_wheel_joint_name = "roue_1_joint"
 
         self.left_joint_sign = 1.0
         self.right_joint_sign = 1.0
@@ -84,13 +84,13 @@ class MotorStateToOdom(Node):
 
     def left_motor_state_callback(self, msg: MotorState):
         self.left_state = msg
-        self.get_logger().info(
-            f"Moteur GAUCHE - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
+        # self.get_logger().info(
+        #     f"Moteur GAUCHE - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
 
     def right_motor_state_callback(self, msg: MotorState):
         self.right_state = msg
-        self.get_logger().info(
-            f"Moteur DROIT  - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
+        # self.get_logger().info(
+        #     f"Moteur DROIT  - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
 
     def erpm_to_wheel_linear_speed(self, spd_erpm: float) -> float:
         """

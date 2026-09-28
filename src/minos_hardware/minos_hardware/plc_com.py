@@ -13,7 +13,7 @@ from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPo
 from std_msgs.msg import Bool
 from minos_interfaces.msg import MotorState
 
-from minos_application.config.constants import (
+from minos_hardware.config.constants import (
     CAN_PACKET_SET_RPM,
     DISTANCE_ENTRE_ROUES,
     DRIVE_BASE_ID,
@@ -195,7 +195,7 @@ class PlcCommunication(Node):
             connection.sendall(payload)
             # Ou pour re-décoder et vérifier les valeurs
             verif = struct.unpack(">ii", payload)
-            self.get_logger().info(f"Valeurs re-décodées: L={verif[0]}, R={verif[1]}")
+            # self.get_logger().info(f"Valeurs re-décodées: L={verif[0]}, R={verif[1]}")
         except Exception as e:
             self.get_logger().error(f"Erreur envoi PLC : {e}")
             self.conn_tx = None # La boucle de réception gérera la reconnexion
@@ -283,7 +283,7 @@ class PlcCommunication(Node):
             msg_l.pos_deg = data[1]
             msg_l.pos_rad = int(math.radians(msg_l.pos_deg))
             msg_l.cur_a = data[2]
-            msg_l.spd_erpm = data[3] * LEFT_MOTOR_DIRECTION
+            msg_l.spd_erpm = data[3] * LEFT_MOTOR_DIRECTION * 10
             msg_l.temp_c = data[4]
             msg_l.err = data[5]
             self.pub_left_motor.publish(msg_l)
@@ -295,7 +295,7 @@ class PlcCommunication(Node):
             msg_r.pos_deg = data[7]
             msg_r.pos_rad = int(math.radians(msg_r.pos_deg))
             msg_r.cur_a = data[8]
-            msg_r.spd_erpm = data[9] * RIGHT_MOTOR_DIRECTION
+            msg_r.spd_erpm = data[9] * RIGHT_MOTOR_DIRECTION * 10
             msg_r.temp_c = data[10]
             msg_r.err = data[11]
             self.pub_right_motor.publish(msg_r)
