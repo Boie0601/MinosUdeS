@@ -56,7 +56,7 @@ def generate_launch_description():
 
         # Intel RealSense D415
         inc(
-            'realsense2_camera',
+            'realsense_d415',
             'rs_launch.py',
             {
                 'enable_color': 'true',
