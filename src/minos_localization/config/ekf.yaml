@@ -18,8 +18,8 @@ ekf_filter_node:
 
     odom0: /odom
     odom0_queue_size: 10
-    odom0_config: [true, true, false,
-                   false, false, true,
+    odom0_config: [false, false, false,
+                   false, false, false,
                    true, true, false,
                    false, false, true,
                    false, false, false]
@@ -28,8 +28,13 @@ ekf_filter_node:
 
     imu0: /imu/data
     imu0_config: [false, false, false,
-                  false, false, false,
+                  false, false, true,
                   false, false, false,
                   false, false, true,
-                  false, false, false]
-    imu0_relative: true
+                  true, true, false]
+    imu0_relative: false
+    imu0_diffeential: false
+    imu0_queue_size: 10
+    imu_remove_gravitanional_acceleration: true
+
+    use_control: false
