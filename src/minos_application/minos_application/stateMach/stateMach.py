@@ -6,6 +6,9 @@ from geometry_msgs.msg import TwistStamped, Twist
 from sensor_msgs.msg import Joy
 from minos_interfaces.msg import MotorState
 from rclpy.qos import QoSProfile, DurabilityPolicy
+from sensor_msgs.msg import Image
+from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus
+from sensor_msgs.msg import LaserScan
 
 
 class RobotStateMachine(Node): # Hérite de Node
@@ -32,11 +35,70 @@ class RobotStateMachine(Node): # Hérite de Node
         # Pour ne pas répéter le même bouton de manette plusieurs fois
         self.last_buttons_state = [0] * 20 
 
+        self.msg_l = MotorState()
+        self.msg_r = MotorState()
+
+        # ----- Surveillance moteurs -----
+        self.left_motor_received = False
+        self.right_motor_received = False
+
+        # ----- Surveillance caméra -----
+        self.camera_received = False
+
+        self.last_camera_msg_time = self.get_clock().now()
+        self.camera_timeout_sec = 1.0
+
+        # ----- Surveillance diagnostics caméra -----
+        self.camera_diagnostic_ok = True
+
+        # ----- Surveillance lidar -----
+        self.lidar_received = False
+
+        self.last_lidar_msg_time = self.get_clock().now()
+        self.lidar_timeout_sec = 1.0
+
+        self.health_timer = self.create_timer(
+            0.1,
+            self.check_system_health
+        )
+
         self.subscription_emergency = self.create_subscription(
             Bool,
             'emergency_stop',
             self.emergency_callback,
             10)
+
+        self.subscription_left_motor = self.create_subscription(
+            MotorState,
+            'motor_left_state',
+            self.motor_left_callback,
+            10)
+
+        self.subscription_right_motor = self.create_subscription(
+            MotorState,
+            'motor_right_state',
+            self.motor_right_callback,
+            10)
+
+        self.camera_sub = self.create_subscription(
+            Image,
+            "/camera/camera/color/image_raw",
+            self.camera_callback,
+            10)
+
+        self.create_subscription(
+            DiagnosticArray,
+            "/diagnostics",
+            self.diagnostics_callback,
+            10
+        )
+
+        self.lidar_sub = self.create_subscription(
+            LaserScan,
+            "/scan",
+            self.lidar_callback,
+            10
+        )
         
         self.subscription_twist = self.create_subscription(
             Twist,
@@ -50,7 +112,7 @@ class RobotStateMachine(Node): # Hérite de Node
             self.joy_callback,
             10)
         
-        self.subscription_joy = self.create_subscription(
+        self.subscription_key = self.create_subscription(
             String,
             '/key_state',
             self.key_state_callback,
@@ -76,6 +138,57 @@ class RobotStateMachine(Node): # Hérite de Node
             if self.current_state == self.ARRET_URGENCE:
                 self.Fin_Urgence()    
                 print(f"robot state{msg.data}")
+
+    def motor_left_callback(self, msg):
+        self.msg_l = msg
+        self.left_motor_received = True
+
+    def motor_right_callback(self, msg):
+        self.msg_r = msg
+        self.right_motor_received = True
+
+    def camera_callback(self, msg):
+
+        if len(msg.data) == 0:
+            self.get_logger().error("Image caméra vide")
+            self.Urgence()
+            return
+
+        if msg.width == 0 or msg.height == 0:
+            self.get_logger().error(
+                f"Image invalide : {msg.width}x{msg.height}"
+            )
+            self.Urgence()
+            return
+
+        self.camera_received = True
+        self.last_camera_msg_time = self.get_clock().now()
+
+    def diagnostics_callback(self, msg):
+        for status in msg.status:
+
+            if "RealSense" in status.name:
+
+                if status.level == DiagnosticStatus.ERROR:
+                    self.camera_diagnostic_ok = False
+                    return
+
+        self.camera_diagnostic_ok = True
+
+    def lidar_callback(self, msg):
+        if len(msg.ranges) == 0 or msg.angle_increment == 0.0:
+
+            self.get_logger().error(
+                "Scan lidar invalide"
+            )
+
+            self.Urgence()
+            return
+
+        self.lidar_received = True
+        self.last_lidar_msg_time = self.get_clock().now()
+
+
 
     def twist_callback(self, msg):
         if self.current_state == self.ARRET_URGENCE:
@@ -142,6 +255,65 @@ class RobotStateMachine(Node): # Hérite de Node
             self.get_logger().info("Bouton y")
             self.Fin_Urgence()
 
+    def check_system_health(self):
+
+        # Évite de repasser sans arrêt en urgence
+        if self.current_state == self.ARRET_URGENCE:
+            return
+
+        #
+        # ---------- MOTEUR GAUCHE ----------
+        #
+        if self.left_motor_received and self.msg_l.can_id == 0:
+                        self.get_logger().error(
+                            f"Perte moteur gauche : L={self.msg_l.can_id}"
+                        )
+                        self.Urgence()
+                        return
+
+        #
+        # ---------- MOTEUR DROIT ----------
+        #
+        if self.right_motor_received and self.msg_r.can_id == 0:
+                        self.get_logger().error(
+                            f"Perte moteur droit : R={self.msg_r.can_id}"
+                        )
+                        self.Urgence()
+                        return
+
+        #
+        # ---------- CAMERA : plus d'images ----------
+        #
+        if self.camera_received:
+            elapsed = (self.get_clock().now() - self.last_camera_msg_time).nanoseconds / 1e9
+
+            if elapsed > self.camera_timeout_sec:
+                self.get_logger().error(f"Timeout caméra : {elapsed:.2f}s")
+
+                self.Urgence()
+                return
+
+        #
+        # ---------- DIAGNOSTICS ----------
+        #
+        if not self.camera_diagnostic_ok:
+            self.get_logger().error("Diagnostic caméra en erreur")
+
+            self.Urgence()
+            return
+
+        #
+        # ---------- LIDAR ----------
+        #
+
+        if self.lidar_received:
+            elapsed = (self.get_clock().now() - self.last_lidar_msg_time).nanoseconds / 1e9
+
+            if elapsed > self.lidar_timeout_sec:
+                self.get_logger().error(f"Timeout lidar : {elapsed:.2f}s")
+
+                self.Urgence()
+                return
 
     def publish_current_state(self):
         msg = String()
