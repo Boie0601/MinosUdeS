@@ -1,0 +1,34 @@
+1- source .venv/bin/activate
+2- source keys
+3- onshape-to-robot minos_urdf/minos_sdf
+	POUR UTILISER LES "PureShapes XXmm":
+	jsp pk mais faut deplacer config.json dans assets(???)
+
+	-> onshape-to-robot-pure-sketch minos/assets/corps.stl
+	ou corps.stl est le nom de la part
+
+	pour visualiser:
+	a. refaire un onshape-to-robot minos
+	b. onshape-to-robot-bullet minos/
+	c. cliquer sur "w"
+
+	POUR ROUE FOLLE:
+	% scale(1000) import("roue_folles.stl");
+	sphere(12);
+	// Sketch PureShapes 48
+	multmatrix([[1.0, 0.0, -1.4302971815274737e-18, -5.363614430728027e-17], [0.0, 1.0, 0.0, 0.0], [1.4302971815274737e-18, 0.0, 1.0, 37.50000000000001], [0.0, 0.0, 0.0, 1.0]]) {
+	thickness = 35.000000;
+	translate([0, 0, -thickness]) {
+	  translate([0.000000, 0.000000, 0]) {
+	    cylinder(r=22.548095,h=thickness);
+	  }
+	}
+	}
+
+POUR LE TRANSFÉRER VERS WEBOTS:
+
+4-cd minos/
+5-python -m urdf2webots.importer --input=robot.urdf.xacro
+6-Ensuite modifier le .proto:
+
+mettre controlleur a "<extern>" et motor axis 'a 1 (il yu a toujours une roue a -1 du au cad)

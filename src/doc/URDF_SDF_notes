@@ -1,0 +1,32 @@
+Comment transferer notre robot en URDF:
+1- Onshape-to-robot minos_urdf/
+2- Modifier le urdf afin d'avoir:
+
+    -Utiliser des xacro:
+        Pas vraiment besoin puisque onshape-to-robot fetch les dimensions pour les piece du fichier .stl
+        Les colisions ont explicitement definit puisque j'utilise les "Pure shapes"
+    
+    -Setting up tf:
+        Faut que ca fit avec les nom dans le assets folder
+        remplacer: package://assets
+        par
+        package://minos_description/src/description/minos_urdf/assets
+        
+        Remplacer <link name="corps"> et <parent link="corps" />
+        et
+        <link name="base_link"> et <parent link="base_link" />
+        
+        Modifier les roue folles et autre
+        POUR ROUES FOLLES CONFIRMER COLLISIONS PEUT ETRE DES BUG
+    
+    -Ajouter Lidar
+    -Ajouter Camera
+    
+    POUR Gazebo
+    -Ajouter IMU
+    Ajouter les plugin et modifier le launch si nécessaire.
+    Les capteurs étaient deja dans le worls.sdf de la simulation
+    
+    -Ajouter encodeurs de roues
+    
+ 

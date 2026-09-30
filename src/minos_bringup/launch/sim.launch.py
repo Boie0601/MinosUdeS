@@ -1,0 +1,178 @@
+import os
+
+from ament_index_python.packages import get_package_share_directory
+
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+
+from launch_ros.actions import Node
+
+
+def include_launch(package, filename, args=None, condition=None):
+    return IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(
+                get_package_share_directory(package),
+                'launch',
+                filename
+            )
+        ),
+        launch_arguments=(args or {}).items(),
+        condition=condition,
+    )
+
+
+def generate_launch_description():
+    world = LaunchConfiguration('world')
+    navigation = LaunchConfiguration('navigation')
+    rtabmap = LaunchConfiguration('rtabmap')
+    main_rviz = LaunchConfiguration('main_rviz')
+    teleop = LaunchConfiguration('teleop')
+    rtabmap_viz = LaunchConfiguration('rtabmap_viz')
+
+    # Use Nav2's standard RViz configuration.
+    rviz_config = os.path.join(
+        get_package_share_directory('nav2_bringup'),
+        'rviz',
+        'nav2_default_view.rviz'
+    )
+
+    return LaunchDescription([
+        DeclareLaunchArgument(
+            'world',
+            default_value='office'
+        ),
+
+        DeclareLaunchArgument(
+            'navigation',
+            default_value='true'
+        ),
+
+        DeclareLaunchArgument(
+            'rtabmap',
+            default_value='true'
+        ),
+
+        DeclareLaunchArgument(
+            'main_rviz',
+            default_value='true'
+        ),
+
+        DeclareLaunchArgument(
+            'teleop',
+            default_value='true'
+        ),
+
+        DeclareLaunchArgument(
+            'rtabmap_viz',
+            default_value='false'
+        ),
+
+        # ----------------------------------------------------------
+        # Gazebo + robot_state_publisher + Gazebo/ROS bridge
+        # ----------------------------------------------------------
+        include_launch(
+            'minos_description',
+            'display.launch.py',
+            {
+                'use_sim_time': 'true',
+                'world': world,
+            },
+        ),
+
+        # ----------------------------------------------------------
+        # EKF
+        #
+        # /odom + /imu/data -> /odometry/filtered
+        # Publishes odom -> base_footprint
+        # ----------------------------------------------------------
+        include_launch(
+            'minos_localization',
+            'localization.launch.py',
+            {
+                'use_sim_time': 'true',
+            },
+        ),
+
+        # ----------------------------------------------------------
+        # Teleoperation + twist_mux
+        # ----------------------------------------------------------
+        include_launch(
+            'minos_teleop',
+            'teleop.launch.py',
+            {
+                'use_sim_time': 'true',
+            },
+            condition=IfCondition(teleop),
+        ),
+
+        # ----------------------------------------------------------
+        # RTAB-Map
+        #
+        # Uses EKF odometry.
+        # Publishes map -> odom.
+        # ----------------------------------------------------------
+        include_launch(
+            'minos_rtabmap',
+            'rtabmap.launch.py',
+            {
+                'use_sim_time': 'true',
+
+                'visual_odometry': 'false',
+                'odom_topic': '/odometry/filtered',
+
+                'imu_topic': '/imu/data',
+
+                'rgb_topic': '/depth_camera/image_raw',
+                'depth_topic': '/depth_camera/depth_image',
+                'camera_info_topic': '/depth_camera/camera_info',
+
+                'scan_topic': '/scan',
+                'subscribe_scan': 'true',
+
+                'publish_tf_map': 'true',
+
+                # RTAB-Map GUI is optional.
+                'rtabmap_viz': rtabmap_viz,
+
+                # Do not let RTAB-Map launch another RViz.
+                'rviz': 'false',
+            },
+            condition=IfCondition(rtabmap),
+        ),
+
+        # ----------------------------------------------------------
+        # Nav2
+        # ----------------------------------------------------------
+        include_launch(
+            'minos_navigation',
+            'navigation.launch.py',
+            {
+                'use_sim_time': 'true',
+            },
+            condition=IfCondition(navigation),
+        ),
+
+        # ----------------------------------------------------------
+        # RViz
+        # ----------------------------------------------------------
+        Node(
+            package='rviz2',
+            executable='rviz2',
+            name='rviz2',
+            output='screen',
+            arguments=[
+                '-d',
+                rviz_config,
+            ],
+            parameters=[
+                {
+                    'use_sim_time': True,
+                }
+            ],
+            condition=IfCondition(main_rviz),
+        ),
+    ])
