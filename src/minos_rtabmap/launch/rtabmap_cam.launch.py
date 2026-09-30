@@ -489,7 +489,9 @@ def generate_launch_description():
         DeclareLaunchArgument('scan_normal_k',        default_value='0',           description=''),
 
         # Odometry
-        DeclareLaunchArgument('visual_odometry',            default_value='true',  description='Launch rtabmap visual odometry node.'),
+        # Use external wheel/EKF odometry on odom_topic; keep camera input active.
+        # This disables both rgbd_odometry and stereo_odometry by default.
+        DeclareLaunchArgument('visual_odometry',            default_value='false', description='Launch rtabmap visual odometry node.'),
         DeclareLaunchArgument('icp_odometry',               default_value='false', description='Launch rtabmap icp odometry node.'),
         DeclareLaunchArgument('odom_topic',                 default_value='odom',  description='Odometry topic name.'),
         DeclareLaunchArgument('vo_frame_id',                default_value=LaunchConfiguration('odom_topic'), description='Visual/Icp odometry frame ID for TF.'),
