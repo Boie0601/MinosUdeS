@@ -72,7 +72,7 @@ class MotorStateToOdom(Node):
         )
 
         self.odom_pub = self.create_publisher(Odometry, odom_topic, 20)
-        self.tf_broadcaster = TransformBroadcaster(self)
+        # self.tf_broadcaster = TransformBroadcaster(self)
         self.joint_state_pub = self.create_publisher(JointState, joint_topic, 20)
 
         self.timer = self.create_timer(1.0 / publish_rate_hz, self.publish_odom)
@@ -224,17 +224,17 @@ class MotorStateToOdom(Node):
 
         # y000000000000000000000000000000000000000000000 NE PAS LE FAIRE SI ON UTILISE EKF y000000000000000000000000000000000000000000000
         # ---- Publish TF odom -> base_link ----
-        tf_msg = TransformStamped()
-        tf_msg.header.stamp = odom.header.stamp
-        tf_msg.header.frame_id = self.odom_frame
-        tf_msg.child_frame_id = self.base_frame
-        tf_msg.transform.translation.x = self.x
-        tf_msg.transform.translation.y = self.y
-        tf_msg.transform.translation.z = 0.0
-        tf_msg.transform.rotation.z = qz
-        tf_msg.transform.rotation.w = qw
+        # tf_msg = TransformStamped()
+        # tf_msg.header.stamp = odom.header.stamp
+        # tf_msg.header.frame_id = self.odom_frame
+        # tf_msg.child_frame_id = self.base_frame
+        # tf_msg.transform.translation.x = self.x
+        # tf_msg.transform.translation.y = self.y
+        # tf_msg.transform.translation.z = 0.0
+        # tf_msg.transform.rotation.z = qz
+        # tf_msg.transform.rotation.w = qw
 
-        self.tf_broadcaster.sendTransform(tf_msg)
+        # self.tf_broadcaster.sendTransform(tf_msg)
 
         # TF odom -> base_footprint is intentionally NOT published here.
         # robot_localization EKF is the single owner of that transform.

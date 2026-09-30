@@ -22,6 +22,7 @@ def generate_launch_description():
         parameters=[config],
         remappings=[
                 ('/imu_data', '/imu/data'),
+                ('/tf', '/tf_unused'),
         ]
     )
 
