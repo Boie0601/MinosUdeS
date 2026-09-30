@@ -23,6 +23,8 @@ setup(
     license='TODO: License declaration',
     tests_require=['pytest'],
     entry_points={
-        'console_scripts': [],
+        'console_scripts': [
+            'nav2_cancel_space = minos_navigation.nav2_cancel_space:main',
+        ],
     },
 )
