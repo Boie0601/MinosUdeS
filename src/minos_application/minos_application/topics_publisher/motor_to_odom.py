@@ -39,7 +39,6 @@ class MotorStateToOdom(Node):
         self.base_frame = self.get_parameter("base_frame").value
 
         publish_rate_hz = 100.0
-        self.stale_timeout_sec = 0.5
 
         # ---- State ----
         self.left_state: Optional[MotorState] = None
@@ -101,10 +100,6 @@ class MotorStateToOdom(Node):
         v = omega * RAYON_ROUE
         return v
 
-    def state_is_fresh(self, msg: MotorState) -> bool:
-        msg_time = Time.from_msg(msg.stamp)
-        age = (self.get_clock().now() - msg_time).nanoseconds * 1e-9
-        return age <= self.stale_timeout_sec
 
     def erpm_to_wheel_angular_speed(self, spd_erpm: float) -> float:
         """
@@ -151,14 +146,6 @@ class MotorStateToOdom(Node):
         if self.left_state is None or self.right_state is None:
             return
 
-        # Reject stale states
-        # if not self.state_is_fresh(self.left_state) or not self.state_is_fresh(
-        #     self.right_state
-        # ):
-        #     self.get_logger().warn(
-        #         "Motor state stale, skipping odom update", throttle_duration_sec=1.0
-        #     )
-        #     return
 
         # Convert each wheel speed from eRPM to linear velocity
         v_left = self.erpm_to_wheel_linear_speed(self.left_state.spd_erpm)

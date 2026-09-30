@@ -15,7 +15,7 @@ from rclpy.qos import QoSProfile, DurabilityPolicy # Pour le Transient Local
 
 LINEAR_SPEED = 1.0  # m/s
 # À CONFIRMER ON VEUT QUOI
-ANGULAR_SPEED = 6.0  # rad/s
+ANGULAR_SPEED = 2.0  # rad/s
 
 
 class KeyController(Node):
@@ -34,10 +34,10 @@ class KeyController(Node):
         # QoS pour que le message soit conservé (Transient Local)
         latch_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
-        # 1. Publisher pour notifier la State Machine 
+        # 1. Publisher pour notifier la State Machine
         self.status_pub = self.create_publisher(Bool, '/manuel_active', latch_qos)
 
-        # On envoie immédiatement "True" au démarrage       
+        # On envoie immédiatement "True" au démarrage
         status_msg = Bool()
         status_msg.data = True
         self.status_pub.publish(status_msg)
@@ -48,7 +48,7 @@ class KeyController(Node):
             'robot_state',
             self.robot_state_callback,
             10)
-        
+
         self.robot_state = ""
 
         self.command_message = Twist()
@@ -83,7 +83,7 @@ class KeyController(Node):
         return cmd
 
     def robot_state_callback(self, msg):
-        self.robot_state = msg.data    
+        self.robot_state = msg.data
         #print(f"{self.robot_state}")
 
     def publish_command(self):
@@ -109,19 +109,19 @@ class KeyController(Node):
                 msg.data = mapping[last_key_pressed]
                 self.publisher_state.publish(msg)
                 return
-    
+
         if self.robot_state == "Arret_Urgence":
             # 1. On vide la commande stockée pour repartir de zéro
             self.command_message.linear.x = 0.0
             self.command_message.angular.z = 0.0
 
-            # 2. On vide le tampon du clavier pour ignorer les touches 
-            # pressées pendant l'urgence            
+            # 2. On vide le tampon du clavier pour ignorer les touches
+            # pressées pendant l'urgence
             while select.select([sys.stdin], [], [], 0)[0]:
                 sys.stdin.read(1)
             print(f"États d'urgnece activé, les commandes de vitesse ne sont pas envoyées.")
             return
-        
+
         else:
             cmd = self.command_message
             if last_key_pressed == "w":
