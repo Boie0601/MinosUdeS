@@ -36,7 +36,8 @@ HOST_send = "192.168.0.2"  # Mets l'IP exacte de ton bridge br0
 #HOST = "0.0.0.0"  # Mets l'IP exacte de ton bridge br0
 PORT_send = 2000
 
-ACC_MAX = 0.5
+ACC_MAX = 1.5  # <<< CHANGED (was 0.5): m/s² par roue, filet de sécurité seulement, au-dessus des limites de Nav2
+CMD_TIMEOUT = 0.5  # <<< CHANGED (nouveau): arrêt si aucune commande reçue depuis 0.5 s
 
 
 class PlcCommunication(Node):
@@ -56,6 +57,7 @@ class PlcCommunication(Node):
         self.stop_thread = False
 
         self.previous_cmd_time = time.monotonic()
+        self.last_cmd_rx_time = time.monotonic()  # <<< CHANGED (nouveau): pour le watchdog
 
         self.v_left_ms = 0.0
         self.v_right_ms = 0.0
@@ -129,15 +131,16 @@ class PlcCommunication(Node):
         """ Envoie des données au PLC dès qu'un message ROS arrive """
         self.lin = msg.linear
         self.ang = msg.angular
+        self.last_cmd_rx_time = time.monotonic()  # <<< CHANGED (nouveau): pour le watchdog
 
     def send_to_plc(self):
         connection = self.conn_tx
         if connection is None:
             return
-        
+
         if self.lin is None or self.ang is None:
             return  # On n'a pas encore reçu de commande, on ne fait rien
-        
+
         # Temps écoulé depuis le dernier appel du callback
         current_time = time.monotonic()
         delta_time = current_time - self.previous_cmd_time
@@ -149,9 +152,15 @@ class PlcCommunication(Node):
         lin = self.lin
         ang = self.ang
 
-        # --- La suite de tes calculs reste la même ---
-        v_left_ms_des = lin.x - ang.z * DISTANCE_ENTRE_ROUES / 2
-        v_right_ms_des = lin.x + ang.z * DISTANCE_ENTRE_ROUES / 2
+        # <<< CHANGED: watchdog, consigne à zéro si plus de commande reçue
+        if current_time - self.last_cmd_rx_time > CMD_TIMEOUT:
+            v_left_ms_des = 0.0
+            v_right_ms_des = 0.0
+            self.get_logger().warn("Aucune commande reçue, arrêt du robot.", throttle_duration_sec=1.0)
+        else:
+            v_left_ms_des = lin.x - ang.z * DISTANCE_ENTRE_ROUES / 2
+            v_right_ms_des = lin.x + ang.z * DISTANCE_ENTRE_ROUES / 2
+        # <<< FIN CHANGED
 
         # +++++++++++++++++++ RAMPE acceleration +++++++++++++++++++
         max_delta_v = ACC_MAX * delta_time
@@ -159,15 +168,18 @@ class PlcCommunication(Node):
         left_error = v_left_ms_des - self.v_left_ms
         right_error = v_right_ms_des - self.v_right_ms
 
-        if abs(left_error) <= max_delta_v:
-            self.v_left_ms = v_left_ms_des
+        # <<< CHANGED: les deux roues sont mises à l'échelle ensemble pour préserver la courbure
+        # (avant: chaque roue était limitée séparément, ce qui faisait aller le robot tout droit
+        # au début d'un virage puis tourner brusquement)
+        largest_error = max(abs(left_error), abs(right_error))
+        if largest_error <= max_delta_v:
+            scale = 1.0
         else:
-            self.v_left_ms += math.copysign(max_delta_v, left_error)
+            scale = max_delta_v / largest_error
 
-        if abs(right_error) <= max_delta_v:
-            self.v_right_ms = v_right_ms_des
-        else:
-            self.v_right_ms += math.copysign(max_delta_v, right_error)
+        self.v_left_ms += left_error * scale
+        self.v_right_ms += right_error * scale
+        # <<< FIN CHANGED
 
         # +++++++++++++++++++ RAMPE acceleration +++++++++++++++++++
 
@@ -200,7 +212,7 @@ class PlcCommunication(Node):
         except Exception as e:
             # self.get_logger().error(f"Erreur envoi PLC : {e}")
             self.conn_tx = None # La boucle de réception gérera la reconnexion
-  
+
 
 
     def tcp_receiver_loop(self):
