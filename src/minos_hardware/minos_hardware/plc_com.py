@@ -13,7 +13,7 @@ from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPo
 from std_msgs.msg import Bool
 from minos_interfaces.msg import MotorState
 
-from minos_hardware.config.constants import (
+from minos_application.config.constants import (
     CAN_PACKET_SET_RPM,
     DISTANCE_ENTRE_ROUES,
     DRIVE_BASE_ID,
@@ -133,10 +133,10 @@ class PlcCommunication(Node):
         connection = self.conn_tx
         if connection is None:
             return
-
+        
         if self.lin is None or self.ang is None:
             return  # On n'a pas encore reçu de commande, on ne fait rien
-
+        
         # Temps écoulé depuis le dernier appel du callback
         current_time = time.monotonic()
         delta_time = current_time - self.previous_cmd_time
@@ -153,30 +153,30 @@ class PlcCommunication(Node):
         v_right_ms_des = lin.x + ang.z * DISTANCE_ENTRE_ROUES / 2
 
         # +++++++++++++++++++ RAMPE acceleration +++++++++++++++++++
-#         max_delta_v = ACC_MAX * delta_time
-#
-#         left_error = v_left_ms_des - self.v_left_ms
-#         right_error = v_right_ms_des - self.v_right_ms
-#
-#         if abs(left_error) <= max_delta_v:
-#             self.v_left_ms = v_left_ms_des
-#         else:
-#             self.v_left_ms += math.copysign(max_delta_v, left_error)
-#
-#         if abs(right_error) <= max_delta_v:
-#             self.v_right_ms = v_right_ms_des
-#         else:
-#             self.v_right_ms += math.copysign(max_delta_v, right_error)
+        max_delta_v = ACC_MAX * delta_time
+
+        left_error = v_left_ms_des - self.v_left_ms
+        right_error = v_right_ms_des - self.v_right_ms
+
+        if abs(left_error) <= max_delta_v:
+            self.v_left_ms = v_left_ms_des
+        else:
+            self.v_left_ms += math.copysign(max_delta_v, left_error)
+
+        if abs(right_error) <= max_delta_v:
+            self.v_right_ms = v_right_ms_des
+        else:
+            self.v_right_ms += math.copysign(max_delta_v, right_error)
 
         # +++++++++++++++++++ RAMPE acceleration +++++++++++++++++++
 
         # rad/s -> RPM
-        # v_left_rpm = (self.v_left_ms / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION
-        # v_right_rpm = (self.v_right_ms / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION
+        v_left_rpm = (self.v_left_ms / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION
+        v_right_rpm = (self.v_right_ms / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION
 
 
-        v_left_rpm = (v_left_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION
-        v_right_rpm = (v_right_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION
+        # v_left_rpm = (v_left_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION
+        # v_right_rpm = (v_right_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION
 
 
         # Conversion en ERPM
@@ -195,11 +195,11 @@ class PlcCommunication(Node):
             connection.sendall(payload)
             # Ou pour re-décoder et vérifier les valeurs
             verif = struct.unpack(">ii", payload)
-            # self.get_logger().info(f"Valeurs re-décodées: L={verif[0]}, R={verif[1]}")
+            self.get_logger().info(f"Valeurs re-décodées: L={verif[0]}, R={verif[1]}")
         except Exception as e:
             self.get_logger().error(f"Erreur envoi PLC : {e}")
             self.conn_tx = None # La boucle de réception gérera la reconnexion
-
+  
 
 
     def tcp_receiver_loop(self):
@@ -283,7 +283,7 @@ class PlcCommunication(Node):
             msg_l.pos_deg = data[1]
             msg_l.pos_rad = int(math.radians(msg_l.pos_deg))
             msg_l.cur_a = data[2]
-            msg_l.spd_erpm = data[3] * LEFT_MOTOR_DIRECTION * 10
+            msg_l.spd_erpm = data[3] * LEFT_MOTOR_DIRECTION
             msg_l.temp_c = data[4]
             msg_l.err = data[5]
             self.pub_left_motor.publish(msg_l)
@@ -295,7 +295,7 @@ class PlcCommunication(Node):
             msg_r.pos_deg = data[7]
             msg_r.pos_rad = int(math.radians(msg_r.pos_deg))
             msg_r.cur_a = data[8]
-            msg_r.spd_erpm = data[9] * RIGHT_MOTOR_DIRECTION * 10
+            msg_r.spd_erpm = data[9] * RIGHT_MOTOR_DIRECTION
             msg_r.temp_c = data[10]
             msg_r.err = data[11]
             self.pub_right_motor.publish(msg_r)

@@ -6,6 +6,9 @@ from geometry_msgs.msg import TwistStamped, Twist
 from sensor_msgs.msg import Joy
 from minos_interfaces.msg import MotorState
 from rclpy.qos import QoSProfile, DurabilityPolicy
+from sensor_msgs.msg import Image
+from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus
+from sensor_msgs.msg import LaserScan
 
 
 class RobotStateMachine(Node): # Hérite de Node
@@ -20,17 +23,44 @@ class RobotStateMachine(Node): # Hérite de Node
     def __init__(self):
         super().__init__('robot_state_machine')
         self.current_state = self.START
-
+        
         self.publisher_ = self.create_publisher(String, 'robot_state', 10)
         self.cmd_vel_publisher = self.create_publisher(Twist, 'cmd_vel_state_mach', 10)
         self.lock_emergency_stop = self.create_publisher(Bool, '/emergency_stop', 10)
         self.lock_autonome = self.create_publisher(Bool, '/block_autonome', 10)
-
+        
         #Pour publier l'état de la machine à été a un fréquence voulu
         self.timer = self.create_timer(1.0, self.publish_current_state)
 
         # Pour ne pas répéter le même bouton de manette plusieurs fois
-        self.last_buttons_state = [0] * 20
+        self.last_buttons_state = [0] * 20 
+
+        self.msg_l = MotorState()
+        self.msg_r = MotorState()
+
+        # ----- Surveillance moteurs -----
+        self.left_motor_received = False
+        self.right_motor_received = False
+
+        # ----- Surveillance caméra -----
+        self.camera_received = False
+
+        self.last_camera_msg_time = self.get_clock().now()
+        self.camera_timeout_sec = 0.2
+
+        # ----- Surveillance diagnostics caméra -----
+        self.camera_diagnostic_ok = True
+
+        # ----- Surveillance lidar -----
+        self.lidar_received = False
+
+        self.last_lidar_msg_time = self.get_clock().now()
+        self.lidar_timeout_sec = 0.2
+
+        self.health_timer = self.create_timer(
+            0.1,
+            self.check_system_health
+        )
 
         self.subscription_emergency = self.create_subscription(
             Bool,
@@ -38,24 +68,56 @@ class RobotStateMachine(Node): # Hérite de Node
             self.emergency_callback,
             10)
 
+        self.subscription_left_motor = self.create_subscription(
+            MotorState,
+            'motor_left_state',
+            self.motor_left_callback,
+            10)
+
+        self.subscription_right_motor = self.create_subscription(
+            MotorState,
+            'motor_right_state',
+            self.motor_right_callback,
+            10)
+
+        self.camera_sub = self.create_subscription(
+            Image,
+            "/camera/camera/color/image_raw",
+            self.camera_callback,
+            10)
+
+        self.create_subscription(
+            DiagnosticArray,
+            "/diagnostics",
+            self.diagnostics_callback,
+            10
+        )
+
+        self.lidar_sub = self.create_subscription(
+            LaserScan,
+            "/scan",
+            self.lidar_callback,
+            10
+        )
+        
         self.subscription_twist = self.create_subscription(
             Twist,
             '/cmd_vel',
             self.twist_callback,
             10)
-
+        
         self.subscription_joy = self.create_subscription(
             Joy,
             '/joy',
             self.joy_callback,
             10)
-
-        self.subscription_joy = self.create_subscription(
+        
+        self.subscription_key = self.create_subscription(
             String,
             '/key_state',
             self.key_state_callback,
             10)
-
+        
         qos_profile = QoSProfile(depth=1)
         qos_profile.durability = DurabilityPolicy.TRANSIENT_LOCAL
 
@@ -63,8 +125,8 @@ class RobotStateMachine(Node): # Hérite de Node
             Bool,
             '/manuel_active',
             self.manuel_active_callback,
-            qos_profile)
-
+            qos_profile) 
+        
         self.get_logger().info("Machine d'État en attente de commandes sur /robot_command...")
         self.get_logger().info("Machine d'État en attente de commandes sur /emergency_stop...")
 
@@ -74,14 +136,65 @@ class RobotStateMachine(Node): # Hérite de Node
             print(f"robot state{msg.data}")
         else:
             if self.current_state == self.ARRET_URGENCE:
-                self.Fin_Urgence()
+                self.Fin_Urgence()    
                 print(f"robot state{msg.data}")
+
+    def motor_left_callback(self, msg):
+        self.msg_l = msg
+        self.left_motor_received = True
+
+    def motor_right_callback(self, msg):
+        self.msg_r = msg
+        self.right_motor_received = True
+
+    def camera_callback(self, msg):
+
+        if len(msg.data) == 0:
+            self.get_logger().error("Image caméra vide")
+            self.Urgence()
+            return
+
+        if msg.width == 0 or msg.height == 0:
+            self.get_logger().error(
+                f"Image invalide : {msg.width}x{msg.height}"
+            )
+            self.Urgence()
+            return
+
+        self.camera_received = True
+        self.last_camera_msg_time = self.get_clock().now()
+
+    def diagnostics_callback(self, msg):
+        for status in msg.status:
+
+            if "RealSense" in status.name:
+
+                if status.level == DiagnosticStatus.ERROR:
+                    self.camera_diagnostic_ok = False
+                    return
+
+        self.camera_diagnostic_ok = True
+
+    def lidar_callback(self, msg):
+        if len(msg.ranges) == 0 or msg.angle_increment == 0.0:
+
+            self.get_logger().error(
+                "Scan lidar invalide"
+            )
+
+            self.Urgence()
+            return
+
+        self.lidar_received = True
+        self.last_lidar_msg_time = self.get_clock().now()
+
+
 
     def twist_callback(self, msg):
         if self.current_state == self.ARRET_URGENCE:
             self.get_logger().error(
                 f" Commande de vitesse non envoyé, état d'urgence active")
-
+            
         else:
             lin_x = msg.linear.x
             ang_z = msg.angular.z
@@ -89,11 +202,11 @@ class RobotStateMachine(Node): # Hérite de Node
             new_msg = Twist()
             new_msg.linear.x = lin_x
             new_msg.angular.z = ang_z
-
+            
             self.cmd_vel_publisher.publish(new_msg)
             self.get_logger().info(
                 f" Envoi -> Lin: {new_msg.linear.x:.2f} m/s | Ang: {new_msg.angular.z:.2f} rad/s")
-
+            
     def joy_callback(self, msg):
         if len(self.last_buttons_state) < len(msg.buttons):
             self.last_buttons_state = [0] * len(msg.buttons)
@@ -122,32 +235,91 @@ class RobotStateMachine(Node): # Hérite de Node
         self.last_buttons_state = list(msg.buttons)
 
     def key_state_callback(self, msg):
-        if msg.data == "Manuel":
+        if msg.data == "Manuel": 
             self.get_logger().info("Bouton p")
             self.Joy()
 
-        if msg.data == "Autonome":
+        if msg.data == "Autonome": 
             self.get_logger().info("Bouton o")
             self.Auto()
 
-        if msg.data == "Follower":
+        if msg.data == "Follower": 
             self.get_logger().info("Bouton i")
             self.Follower()
 
-        if msg.data == "Urgence":
+        if msg.data == "Urgence": 
             self.get_logger().info("Bouton u")
             self.Urgence()
 
-        if msg.data == "Fin":
+        if msg.data == "Fin": 
             self.get_logger().info("Bouton y")
             self.Fin_Urgence()
 
+    def check_system_health(self):
+
+        # Évite de repasser sans arrêt en urgence
+        if self.current_state == self.ARRET_URGENCE:
+            return
+
+        #
+        # ---------- MOTEUR GAUCHE ----------
+        #
+        if self.left_motor_received and self.msg_l.can_id == 0:
+                        self.get_logger().error(
+                            f"Perte moteur gauche : L={self.msg_l.can_id}"
+                        )
+                        self.Urgence()
+                        return
+
+        #
+        # ---------- MOTEUR DROIT ----------
+        #
+        if self.right_motor_received and self.msg_r.can_id == 0:
+                        self.get_logger().error(
+                            f"Perte moteur droit : R={self.msg_r.can_id}"
+                        )
+                        self.Urgence()
+                        return
+
+        #
+        # ---------- CAMERA : plus d'images ----------
+        #
+        if self.camera_received:
+            elapsed = (self.get_clock().now() - self.last_camera_msg_time).nanoseconds / 1e9
+
+            if elapsed > self.camera_timeout_sec:
+                self.get_logger().error(f"Timeout caméra : {elapsed:.2f}s")
+
+                self.Urgence()
+                return
+
+        #
+        # ---------- DIAGNOSTICS ----------
+        #
+        if not self.camera_diagnostic_ok:
+            self.get_logger().error("Diagnostic caméra en erreur")
+
+            self.Urgence()
+            return
+
+        #
+        # ---------- LIDAR ----------
+        #
+
+        if self.lidar_received:
+            elapsed = (self.get_clock().now() - self.last_lidar_msg_time).nanoseconds / 1e9
+
+            if elapsed > self.lidar_timeout_sec:
+                self.get_logger().error(f"Timeout lidar : {elapsed:.2f}s")
+
+                self.Urgence()
+                return
 
     def publish_current_state(self):
         msg = String()
         msg.data = self.current_state
         self.publisher_.publish(msg)
-
+    
     def manuel_active_callback(self, msg):
         if self.current_state == self.START:
             if msg.data is True:
@@ -157,17 +329,17 @@ class RobotStateMachine(Node): # Hérite de Node
     def _transition(self, to_state):
         source_id = self.current_state
         self.current_state = to_state
-
+        
         # 1. Déclenchement automatique des fonctions on_enter_...
         callback_name = f"on_enter_{to_state}"
         if hasattr(self, callback_name):
             # On crée un petit objet factice pour simuler la 'source'
             source_mock = type('obj', (object,), {'id': source_id})
             getattr(self, callback_name)(source_mock)
-
+        
         # 2. Log ROS 2
         self.get_logger().info(f"Transition effectuée : {source_id} -> {to_state}")
-
+        
         # 3. Publication immédiate sur le topic
         self.publish_current_state()
 
@@ -175,7 +347,7 @@ class RobotStateMachine(Node): # Hérite de Node
     def Auto(self):
         if self.current_state == self.START or self.current_state == self.SUIVEUR or self.current_state == self.MANUEL:
             self._transition(self.AUTONOME)
-        elif self.current_state == self.AUTONOME:
+        elif self.current_state == self.AUTONOME: 
             self.get_logger().info(f"Déjà à l'état {self.current_state}")
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> AUTONOME")
@@ -185,23 +357,23 @@ class RobotStateMachine(Node): # Hérite de Node
             self._transition(self.MANUEL)
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> MANUEL")
-
+            
 
     def Follower(self):
         if self.current_state == self.START or self.current_state == self.AUTONOME or self.current_state == self.MANUEL:
             self._transition(self.SUIVEUR)
-        elif self.current_state == self.SUIVEUR:
+        elif self.current_state == self.SUIVEUR: 
             self.get_logger().info(f"Déjà à l'état {self.current_state}")
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> SUIVEUR")
-
+            
 
     def Fin(self):
         if self.current_state == self.AUTONOME or self.current_state == self.MANUEL or self.current_state == self.SUIVEUR:
             self._transition(self.START)
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> START")
-
+            
 
     def Urgence(self):
         if self.current_state == self.ARRET_URGENCE:
@@ -211,14 +383,14 @@ class RobotStateMachine(Node): # Hérite de Node
             self._transition(self.ARRET_URGENCE)
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> ARRET_URGENCE")
-
+            
 
     def Fin_Urgence(self):
         if self.current_state == self.ARRET_URGENCE:
             self._transition(self.START)
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> START")
-
+            
 
     def Stopping(self):
         if self.current_state != self.STOP:
@@ -226,7 +398,7 @@ class RobotStateMachine(Node): # Hérite de Node
             exit()
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> STOP")
-
+            
 
     def on_enter_Manuel(self, event):
         self.get_logger().info("Mode on_enter_Manuel activé")

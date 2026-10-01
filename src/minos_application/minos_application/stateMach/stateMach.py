@@ -46,7 +46,7 @@ class RobotStateMachine(Node): # Hérite de Node
         self.camera_received = False
 
         self.last_camera_msg_time = self.get_clock().now()
-        self.camera_timeout_sec = 1.0
+        self.camera_timeout_sec = 0.2
 
         # ----- Surveillance diagnostics caméra -----
         self.camera_diagnostic_ok = True
@@ -55,7 +55,7 @@ class RobotStateMachine(Node): # Hérite de Node
         self.lidar_received = False
 
         self.last_lidar_msg_time = self.get_clock().now()
-        self.lidar_timeout_sec = 1.0
+        self.lidar_timeout_sec = 0.2
 
         self.health_timer = self.create_timer(
             0.1,
