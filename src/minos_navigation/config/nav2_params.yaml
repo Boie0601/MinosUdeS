@@ -94,22 +94,22 @@ controller_server:
     general_goal_checker:
       stateful: True
       plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.25
-      yaw_goal_tolerance: 0.25
+      xy_goal_tolerance: 0.5
+      yaw_goal_tolerance: 0.05
 
     FollowPath:
       plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
 
-      desired_linear_vel: 2.0
-      desired_angular_vel: 0.2
+      desired_linear_vel: 1.0
+      desired_angular_vel: 0.5
 
       lookahead_dist: 0.6
       min_lookahead_dist: 0.3
       max_lookahead_dist: 0.9
-      lookahead_time: 1.5
-      use_velocity_scaled_lookahead_dist: true
+      # lookahead_time: 1.5
+      use_velocity_scaled_lookahead_dist: false
 
-      rotate_to_heading_angular_vel: 1.0
+      rotate_to_heading_angular_vel: 0.5
       rotate_to_heading_min_angle: 0.785
       use_rotate_to_heading: true
 
@@ -128,7 +128,7 @@ controller_server:
       use_cost_regulated_linear_velocity_scaling: false
 
       allow_reversing: false
-      max_angular_accel: 2.0
+      max_angular_accel: 0.5
       stateful: true
 
 local_costmap:
@@ -225,7 +225,7 @@ map_saver:
 
 planner_server:
   ros__parameters:
-    expected_planner_frequency: 10.0
+    expected_planner_frequency: 20.0
     planner_plugins: ["GridBased"]
     costmap_update_timeout: 1.0
     GridBased:

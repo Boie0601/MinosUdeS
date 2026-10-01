@@ -204,9 +204,9 @@ class RobotStateMachine(Node): # Hérite de Node
             new_msg.angular.z = ang_z
             
             self.cmd_vel_publisher.publish(new_msg)
-            self.get_logger().info(
-                f" Envoi -> Lin: {new_msg.linear.x:.2f} m/s | Ang: {new_msg.angular.z:.2f} rad/s")
-            
+            # self.get_logger().info(
+            #     f" Envoi -> Lin: {new_msg.linear.x:.2f} m/s | Ang: {new_msg.angular.z:.2f} rad/s")
+
     def joy_callback(self, msg):
         if len(self.last_buttons_state) < len(msg.buttons):
             self.last_buttons_state = [0] * len(msg.buttons)

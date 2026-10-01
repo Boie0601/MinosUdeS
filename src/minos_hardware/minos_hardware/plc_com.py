@@ -24,6 +24,7 @@ from minos_application.config.constants import (
     RAD_S_TO_RPM,
     RAYON_ROUE,
     RIGHT_MOTOR_DIRECTION,
+    GEAR_RATIO,
 )
 
 
@@ -171,19 +172,19 @@ class PlcCommunication(Node):
         # +++++++++++++++++++ RAMPE acceleration +++++++++++++++++++
 
         # rad/s -> RPM
-        v_left_rpm = (self.v_left_ms / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION
-        v_right_rpm = (self.v_right_ms / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION
+        v_left_rpm = (self.v_left_ms / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION * GEAR_RATIO
+        v_right_rpm = (self.v_right_ms / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION * GEAR_RATIO
 
 
-        # v_left_rpm = (v_left_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION
-        # v_right_rpm = (v_right_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION
+        # v_left_rpm = (v_left_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION * GEAR_RATIO
+        # v_right_rpm = (v_right_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION * GEAR_RATIO
 
 
         # Conversion en ERPM
         v_left_erpm = self.mech_rpm_to_erpm(v_left_rpm)
         v_right_erpm = self.mech_rpm_to_erpm(v_right_rpm)
 
-        self.get_logger().info(f"Message envoye: {v_left_erpm}, {v_right_erpm}")
+        # self.get_logger().info(f"Message envoye: {v_left_erpm}, {v_right_erpm}")
 
         # 2. Préparation du payload (Attention au format ">ii" vs "<ii")
         # Ton simulateur utilise "=" ou "<" d'habitude, vérifie la cohérence !

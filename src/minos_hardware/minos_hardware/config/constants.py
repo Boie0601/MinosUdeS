@@ -2,7 +2,7 @@ import math
 
 # ---- Robot geometry ----
 DISTANCE_ENTRE_ROUES = 0.334  # m
-RAYON_ROUE = 0.0475  # m
+RAYON_ROUE = 0.04931  # m
 
 # ---- Conversion factors ----
 RAD_S_TO_RPM = 60 / (2 * math.pi)
