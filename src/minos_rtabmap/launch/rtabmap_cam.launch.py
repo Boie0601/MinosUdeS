@@ -312,6 +312,8 @@ def launch_setup(context, *args, **kwargs):
 
 # PARAMS POUR LOOP CLOSURE METTRE DANS UN YAML EVENTUELLEMENT!!!!
                 "RGBD/ProximityPathFilteringRadius": "1.5",
+                "RGBD/ProximityBySpace": "true",
+                "RGBD/ProximityPathMaxNeighbors": "10",
                 "RGBD/OptimizeMaxError": "5.0",
                 "Vis/MinInliersDistribution": "0.05",
                 "Rtabmap/LoopThr": "0.08"
@@ -458,16 +460,16 @@ def generate_launch_description():
         DeclareLaunchArgument('approx_sync_max_interval',  default_value='0.001', description='(sec) 0 means infinite interval duration (used with approx_sync=true)'),
 
         # RGB-D related topics
-        DeclareLaunchArgument('rgb_topic',           default_value='/depth_camera/image_raw',       description=''),
-        DeclareLaunchArgument('depth_topic',         default_value='/depth_camera/depth_image', description=''),
-        DeclareLaunchArgument('camera_info_topic',   default_value='/depth_camera/camera_info',            description=''),
+        DeclareLaunchArgument('rgb_topic',           default_value='/camera/camera/color/image_raw', description=''),
+        DeclareLaunchArgument('depth_topic',         default_value='/camera/camera/aligned_depth_to_color/image_raw', description=''),
+        DeclareLaunchArgument('camera_info_topic',   default_value='/camera/camera/color/camera_info', description=''),
 
         # Stereo related topics
-        DeclareLaunchArgument('stereo_namespace',        default_value='/stereo_camera', description=''),
-        DeclareLaunchArgument('left_image_topic',        default_value=[LaunchConfiguration('stereo_namespace'), '/left/image_rect_color'], description=''),
-        DeclareLaunchArgument('right_image_topic',       default_value=[LaunchConfiguration('stereo_namespace'), '/right/image_rect'], description='Use grayscale image for efficiency'),
-        DeclareLaunchArgument('left_camera_info_topic',  default_value=[LaunchConfiguration('stereo_namespace'), '/left/camera_info'], description=''),
-        DeclareLaunchArgument('right_camera_info_topic', default_value=[LaunchConfiguration('stereo_namespace'), '/right/camera_info'], description=''),
+        # DeclareLaunchArgument('stereo_namespace',        default_value='/stereo_camera', description=''),
+        # DeclareLaunchArgument('left_image_topic',        default_value=[LaunchConfiguration('stereo_namespace'), '/left/image_rect_color'], description=''),
+        # DeclareLaunchArgument('right_image_topic',       default_value=[LaunchConfiguration('stereo_namespace'), '/right/image_rect'], description='Use grayscale image for efficiency'),
+        # DeclareLaunchArgument('left_camera_info_topic',  default_value=[LaunchConfiguration('stereo_namespace'), '/left/camera_info'], description=''),
+        # DeclareLaunchArgument('right_camera_info_topic', default_value=[LaunchConfiguration('stereo_namespace'), '/right/camera_info'], description=''),
 
         # Use Pre-sync RGBDImage format
         DeclareLaunchArgument('rgbd_sync',        default_value='false',      description='Pre-sync rgb_topic, depth_topic, camera_info_topic.'),

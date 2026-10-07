@@ -127,7 +127,7 @@ def generate_launch_description():
                 'publish_tf_map': 'true',
 
                 'rviz': 'false',
-                'rtabmap_viz': 'false',
+                'rtabmap_viz': 'true',
             },
             IfCondition(rtabmap)
         ),
