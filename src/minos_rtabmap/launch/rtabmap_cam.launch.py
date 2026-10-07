@@ -311,12 +311,18 @@ def launch_setup(context, *args, **kwargs):
                 "Mem/InitWMWithAllNodes": ConditionalText("true", "false", IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' == 'true'"]))._predicate_func(context)).perform(context),
 
 # PARAMS POUR LOOP CLOSURE METTRE DANS UN YAML EVENTUELLEMENT!!!!
-                "RGBD/ProximityPathFilteringRadius": "1.5",
-                "RGBD/ProximityBySpace": "true",
-                "RGBD/ProximityPathMaxNeighbors": "10",
-                "RGBD/OptimizeMaxError": "5.0",
-                "Vis/MinInliersDistribution": "0.05",
-                "Rtabmap/LoopThr": "0.08"
+
+                "Reg/Force3DoF": "true",          # ground robot: x, y, yaw only
+                "Reg/Strategy": "0",              # 0 = visual; try "2" (vis+ICP) once visual works
+                "Vis/MinInliers": "15",           # default; lower to 10–12 if needed
+                "RGBD/NeighborLinkRefining": "true",
+#
+#                 "RGBD/ProximityPathFilteringRadius": "1.5",
+#                 "RGBD/ProximityBySpace": "true",
+#                 "RGBD/ProximityPathMaxNeighbors": "10",
+#                 "RGBD/OptimizeMaxError": "5.0",
+#                 # "Vis/MinInliersDistribution": "0.05",
+#                 "Rtabmap/LoopThr": "0.08"
             }],
             remappings=[
                 ("map", LaunchConfiguration('map_topic')),
@@ -437,15 +443,16 @@ def generate_launch_description():
         DeclareLaunchArgument('frame_id',       default_value='base_footprint',     description='Fixed frame id of the robot (base frame), you may set "base_link" or "base_footprint" if they are published. For camera-only config, this could be "camera_link".'),
         DeclareLaunchArgument('odom_frame_id',  default_value='',                   description='If set, TF is used to get odometry instead of the topic.'),
         DeclareLaunchArgument('map_frame_id',   default_value='map',                description='Output map frame id (TF).'),
-        DeclareLaunchArgument('map_topic',      default_value='map',                description='Map topic name.'),
+        DeclareLaunchArgument('map_topic',      default_value='/map',                description='Map topic name.'),
         DeclareLaunchArgument('publish_tf_map', default_value='true',               description='Publish TF between map and odomerty.'),
-        DeclareLaunchArgument('namespace',      default_value='',            description=''),
+        DeclareLaunchArgument('namespace',      default_value='rtabmap',            description=''),
         DeclareLaunchArgument('database_path',  default_value='~/.ros/rtabmap.db',  description='Where is the map saved/loaded.'),
         DeclareLaunchArgument('topic_queue_size', default_value='10',               description='Queue size of individual topic subscribers.'),
         DeclareLaunchArgument('queue_size',     default_value='10',                 description='Backward compatibility, use "sync_queue_size" instead.'),
         DeclareLaunchArgument('qos',            default_value='2',                  description='General QoS used for sensor input data: 0=system default, 1=Reliable, 2=Best Effort.'),
         DeclareLaunchArgument('wait_for_transform', default_value='3.0',            description=''),
-        DeclareLaunchArgument('rtabmap_args',   default_value='',                   description='Backward compatibility, use "args" instead.'),
+       # TODO: YOOO A CHANGER UNE FOIS QUE CA MARCHE
+        DeclareLaunchArgument('rtabmap_args',   default_value='--delete_db_on_start',                   description='Backward compatibility, use "args" instead.'),
         DeclareLaunchArgument('launch_prefix',  default_value='',                   description='For debugging purpose, it fills prefix tag of the nodes, e.g., "xterm -e gdb -ex run --args"'),
         DeclareLaunchArgument('output',         default_value='screen',             description='Control node output (screen or log).'),
         DeclareLaunchArgument('initial_pose',   default_value='',                   description='Set an initial pose (only in localization mode). Format: "x y z roll pitch yaw" or "x y z qx qy qz qw". Default: see "RGBD/StartAtOrigin" doc'),
