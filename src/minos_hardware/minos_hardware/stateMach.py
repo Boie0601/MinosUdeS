@@ -6,9 +6,9 @@ from geometry_msgs.msg import TwistStamped, Twist
 from sensor_msgs.msg import Joy
 from minos_interfaces.msg import MotorState
 from rclpy.qos import QoSProfile, DurabilityPolicy
-from sensor_msgs.msg import Image
+"""from sensor_msgs.msg import Image
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus
-from sensor_msgs.msg import LaserScan
+from sensor_msgs.msg import LaserScan"""
 
 
 class RobotStateMachine(Node): # Hérite de Node
@@ -35,7 +35,7 @@ class RobotStateMachine(Node): # Hérite de Node
         # Pour ne pas répéter le même bouton de manette plusieurs fois
         self.last_buttons_state = [0] * 20 
 
-        self.msg_l = MotorState()
+        """self.msg_l = MotorState()
         self.msg_r = MotorState()
 
         # ----- Surveillance moteurs -----
@@ -60,7 +60,7 @@ class RobotStateMachine(Node): # Hérite de Node
         self.health_timer = self.create_timer(
             0.1,
             self.check_system_health
-        )
+        )"""
 
         self.subscription_emergency = self.create_subscription(
             Bool,
@@ -68,7 +68,7 @@ class RobotStateMachine(Node): # Hérite de Node
             self.emergency_callback,
             10)
 
-        self.subscription_left_motor = self.create_subscription(
+        """self.subscription_left_motor = self.create_subscription(
             MotorState,
             'motor_left_state',
             self.motor_left_callback,
@@ -98,7 +98,7 @@ class RobotStateMachine(Node): # Hérite de Node
             "/scan",
             self.lidar_callback,
             10
-        )
+        )"""
         
         self.subscription_twist = self.create_subscription(
             Twist,
@@ -139,7 +139,7 @@ class RobotStateMachine(Node): # Hérite de Node
                 self.Fin_Urgence()    
                 print(f"robot state{msg.data}")
 
-    def motor_left_callback(self, msg):
+    """def motor_left_callback(self, msg):
         self.msg_l = msg
         self.left_motor_received = True
 
@@ -186,7 +186,7 @@ class RobotStateMachine(Node): # Hérite de Node
             return
 
         self.lidar_received = True
-        self.last_lidar_msg_time = self.get_clock().now()
+        self.last_lidar_msg_time = self.get_clock().now()"""
 
 
 
@@ -204,9 +204,9 @@ class RobotStateMachine(Node): # Hérite de Node
             new_msg.angular.z = ang_z
             
             self.cmd_vel_publisher.publish(new_msg)
-            self.get_logger().info(
-                f" Envoi -> Lin: {new_msg.linear.x:.2f} m/s | Ang: {new_msg.angular.z:.2f} rad/s")
-            
+            # self.get_logger().info(
+            #     f" Envoi -> Lin: {new_msg.linear.x:.2f} m/s | Ang: {new_msg.angular.z:.2f} rad/s")
+
     def joy_callback(self, msg):
         if len(self.last_buttons_state) < len(msg.buttons):
             self.last_buttons_state = [0] * len(msg.buttons)
@@ -255,7 +255,7 @@ class RobotStateMachine(Node): # Hérite de Node
             self.get_logger().info("Bouton y")
             self.Fin_Urgence()
 
-    def check_system_health(self):
+    """def check_system_health(self):
 
         # Évite de repasser sans arrêt en urgence
         if self.current_state == self.ARRET_URGENCE:
@@ -313,7 +313,7 @@ class RobotStateMachine(Node): # Hérite de Node
                 self.get_logger().error(f"Timeout lidar : {elapsed:.2f}s")
 
                 self.Urgence()
-                return
+                return"""
 
     def publish_current_state(self):
         msg = String()

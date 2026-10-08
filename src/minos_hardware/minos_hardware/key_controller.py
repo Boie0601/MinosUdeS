@@ -13,9 +13,9 @@ from rclpy.node import Node  # pyright: ignore[reportMissingImports]
 from std_msgs.msg import String, Bool  # Ajout de Bool
 from rclpy.qos import QoSProfile, DurabilityPolicy # Pour le Transient Local
 
-LINEAR_SPEED = 1.0  # m/s
+LINEAR_SPEED = 0.25  # m/s
 # À CONFIRMER ON VEUT QUOI
-ANGULAR_SPEED = 2.0  # rad/s
+ANGULAR_SPEED = 0.7  # rad/s
 
 
 class KeyController(Node):
@@ -104,7 +104,7 @@ class KeyController(Node):
                     "u": "Urgence",
                     "y": "Fin"
                 }
-                self.get_logger().info(f"Touche : {last_key_pressed}")
+                # self.get_logger().info(f"Touche : {last_key_pressed}")
                 msg = String()
                 msg.data = mapping[last_key_pressed]
                 self.publisher_state.publish(msg)
@@ -135,17 +135,17 @@ class KeyController(Node):
             elif last_key_pressed == " ":
                 cmd.linear.x = 0.0
                 cmd.angular.z = 0.0
-            else:
-                return
+            # else:
+            #     return
 
-            cmd = self.clip_speed(cmd)
+            self.cmd = self.clip_speed(cmd)
 
             # Wrap into TwistStamped and publish
             #ts = Twist()
             #ts.header.stamp = self.get_clock().now().to_msg()
             #ts.header.frame_id = "base_link"  # set to your control frame if different
             #ts.twist = cmd
-            self.publisher.publish(cmd)
+            self.publisher.publish(self.cmd)
             self.get_logger().info(f"Touche : {last_key_pressed}")
 
     def destroy_node(self):

@@ -310,11 +310,11 @@ def launch_setup(context, *args, **kwargs):
                 "Mem/IncrementalMemory": ConditionalText("true", "false", IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' != 'true'"]))._predicate_func(context)).perform(context),
                 "Mem/InitWMWithAllNodes": ConditionalText("true", "false", IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' == 'true'"]))._predicate_func(context)).perform(context),
 
-# PARAMS POUR LOOP CLOSURE METTRE DANS UN YAML EVENTUELLEMENT!!!!
-                "RGBD/ProximityPathFilteringRadius": "1.5",
-                "RGBD/OptimizeMaxError": "5.0",
-                "Vis/MinInliersDistribution": "0.05",
-                "Rtabmap/LoopThr": "0.08"
+                # PARAMS POUR LOOP CLOSURE (a mettre dans un fichier .ini via 'cfg' eventuellement)
+                "Reg/Force3DoF": "true",              # ground robot: x, y, yaw only
+                "Reg/Strategy": "0",                  # 0 = visual; try "2" (vis+ICP) once visual works
+                "Vis/MinInliers": "15",               # default; lower to 10-12 if needed
+                "RGBD/NeighborLinkRefining": "true",
             }],
             remappings=[
                 ("map", LaunchConfiguration('map_topic')),
@@ -435,7 +435,7 @@ def generate_launch_description():
         DeclareLaunchArgument('frame_id',       default_value='base_footprint',     description='Fixed frame id of the robot (base frame), you may set "base_link" or "base_footprint" if they are published. For camera-only config, this could be "camera_link".'),
         DeclareLaunchArgument('odom_frame_id',  default_value='',                   description='If set, TF is used to get odometry instead of the topic.'),
         DeclareLaunchArgument('map_frame_id',   default_value='map',                description='Output map frame id (TF).'),
-        DeclareLaunchArgument('map_topic',      default_value='map',                description='Map topic name.'),
+        DeclareLaunchArgument('map_topic',      default_value='map',               description='Map topic name (absolute so Nav2/RViz find it despite the namespace).'),
         DeclareLaunchArgument('publish_tf_map', default_value='true',               description='Publish TF between map and odomerty.'),
         DeclareLaunchArgument('namespace',      default_value='',            description=''),
         DeclareLaunchArgument('database_path',  default_value='~/.ros/rtabmap.db',  description='Where is the map saved/loaded.'),
@@ -443,7 +443,8 @@ def generate_launch_description():
         DeclareLaunchArgument('queue_size',     default_value='10',                 description='Backward compatibility, use "sync_queue_size" instead.'),
         DeclareLaunchArgument('qos',            default_value='2',                  description='General QoS used for sensor input data: 0=system default, 1=Reliable, 2=Best Effort.'),
         DeclareLaunchArgument('wait_for_transform', default_value='3.0',            description=''),
-        DeclareLaunchArgument('rtabmap_args',   default_value='',                   description='Backward compatibility, use "args" instead.'),
+        # TODO: retirer --delete_db_on_start une fois que les loop closures fonctionnent
+        DeclareLaunchArgument('rtabmap_args',   default_value='--delete_db_on_start', description='Backward compatibility, use "args" instead.'),
         DeclareLaunchArgument('launch_prefix',  default_value='',                   description='For debugging purpose, it fills prefix tag of the nodes, e.g., "xterm -e gdb -ex run --args"'),
         DeclareLaunchArgument('output',         default_value='screen',             description='Control node output (screen or log).'),
         DeclareLaunchArgument('initial_pose',   default_value='',                   description='Set an initial pose (only in localization mode). Format: "x y z roll pitch yaw" or "x y z qx qy qz qw". Default: see "RGBD/StartAtOrigin" doc'),
@@ -458,11 +459,13 @@ def generate_launch_description():
         DeclareLaunchArgument('approx_sync_max_interval',  default_value='0.001', description='(sec) 0 means infinite interval duration (used with approx_sync=true)'),
 
         # RGB-D related topics
-        DeclareLaunchArgument('rgb_topic',           default_value='/depth_camera/image_raw',       description=''),
-        DeclareLaunchArgument('depth_topic',         default_value='/depth_camera/depth_image', description=''),
-        DeclareLaunchArgument('camera_info_topic',   default_value='/depth_camera/camera_info',            description=''),
+        DeclareLaunchArgument('rgb_topic',           default_value='/camera/camera/color/image_raw', description=''),
+        DeclareLaunchArgument('depth_topic',         default_value='/camera/camera/aligned_depth_to_color/image_raw', description=''),
+        DeclareLaunchArgument('camera_info_topic',   default_value='/camera/camera/color/camera_info', description=''),
 
         # Stereo related topics
+        # NE PAS COMMENTER: unused with stereo=false, but launch_setup() resolves them
+        # with .perform(context) and the nodes remap to them, so they must be declared.
         DeclareLaunchArgument('stereo_namespace',        default_value='/stereo_camera', description=''),
         DeclareLaunchArgument('left_image_topic',        default_value=[LaunchConfiguration('stereo_namespace'), '/left/image_rect_color'], description=''),
         DeclareLaunchArgument('right_image_topic',       default_value=[LaunchConfiguration('stereo_namespace'), '/right/image_rect'], description='Use grayscale image for efficiency'),

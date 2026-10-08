@@ -4,7 +4,7 @@ from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.time import Time
 from geometry_msgs.msg import Accel, Pose, Twist, AccelWithCovarianceStamped
-from sensors_msgs.msg impost IMU
+from sensors_msgs.msg import IMU
 from tf_transformations import euler_from_quaternion
 
 """
