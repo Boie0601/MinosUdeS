@@ -63,7 +63,7 @@ def generate_launch_description():
 
         DeclareLaunchArgument(
             'teleop',
-            default_value='true'
+            default_value='false'
         ),
 
         DeclareLaunchArgument(
