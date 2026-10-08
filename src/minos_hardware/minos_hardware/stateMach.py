@@ -344,6 +344,14 @@ class RobotStateMachine(Node): # Hérite de Node
         self.publish_current_state()
 
     # --- Transitions (Tes méthodes existantes) ---
+    def Sart(self):
+        if self.current_state == self.STOP:
+            self._transition(self.START)
+        elif self.current_state == self.START: 
+            self.get_logger().info(f"Déjà à l'état {self.current_state}")
+        else:
+            self.get_logger().error(f"Transition impossible: {self.current_state} -> START")
+
     def Auto(self):
         if self.current_state == self.START or self.current_state == self.SUIVEUR or self.current_state == self.MANUEL:
             self._transition(self.AUTONOME)
@@ -355,6 +363,8 @@ class RobotStateMachine(Node): # Hérite de Node
     def Joy(self):
         if self.current_state == self.START or self.current_state == self.SUIVEUR or self.current_state == self.AUTONOME:
             self._transition(self.MANUEL)
+        elif self.current_state == self.MANUEL: 
+            self.get_logger().info(f"Déjà à l'état {self.current_state}")
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> MANUEL")
             
@@ -379,10 +389,10 @@ class RobotStateMachine(Node): # Hérite de Node
         if self.current_state == self.ARRET_URGENCE:
             self.get_logger().info(f"Déjà à l'état {self.current_state}")
         # Can transition to Urgence from anywhere except Stop
-        elif self.current_state != self.STOP:
-            self._transition(self.ARRET_URGENCE)
+        #elif self.current_state == self.STOP:
+        #    self.get_logger().error(f"Transition impossible: {self.current_state} -> ARRET_URGENCE")
         else:
-            self.get_logger().error(f"Transition impossible: {self.current_state} -> ARRET_URGENCE")
+            self._transition(self.ARRET_URGENCE)
             
 
     def Fin_Urgence(self):
@@ -392,10 +402,10 @@ class RobotStateMachine(Node): # Hérite de Node
             self.get_logger().error(f"Transition impossible: {self.current_state} -> START")
             
 
-    def Stopping(self):
-        if self.current_state != self.STOP:
-            #self._transition(self.STOP)
-            exit()
+    def Stop(self):
+        if self.current_state != self.STOP or self.current_state != self.ARRET_URGENCE:
+            self._transition(self.STOP)
+            #exit()
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> STOP")
             
@@ -423,7 +433,7 @@ class RobotStateMachine(Node): # Hérite de Node
         #    self.get_logger().info(f"Fin {source.id} activé")
         if source.id == self.ARRET_URGENCE:
             self.get_logger().warn(f"URGENCE fini!")
-            # On active le verrou pour bloquer le joystick
+            # On deactive le verrou pour bloquer le joystick
             msg = Bool()
             msg.data = False
             self.lock_emergency_stop.publish(msg)
@@ -431,6 +441,11 @@ class RobotStateMachine(Node): # Hérite de Node
 
     def on_enter_Stop(self, event):
         self.get_logger().info("Mode Stop activé")
+        # On deactive le verrou pour bloquer le joystick
+        msg = Bool()
+        msg.data = True
+        self.lock_emergency_stop.publish(msg)
+
 
     def on_enter_Arret_Urgence(self, source):
         #if source.id == self.AUTONOME:
