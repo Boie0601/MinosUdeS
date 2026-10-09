@@ -11,7 +11,7 @@ namespace minos_rviz_panel
 class MyPanel : public rviz_common::Panel
 {
   Q_OBJECT
-public:
+  public:
   explicit MyPanel(QWidget * parent = nullptr);
   void onInitialize() override;
   void save(rviz_common::Config config) const override;
