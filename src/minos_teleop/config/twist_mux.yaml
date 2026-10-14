@@ -23,6 +23,10 @@ twist_mux:
         topic: /emergency_stop
         timeout: 0.0
         priority: 200
+      block_stop:
+        topic: /block_stop
+        timeout: 0.0
+        priority: 190
       block_autonome: 
         topic: /block_autonome
         timeout: 0.0

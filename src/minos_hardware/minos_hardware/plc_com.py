@@ -11,6 +11,7 @@ from geometry_msgs.msg import Twist, TwistStamped
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool
+from std_msgs.msg import String
 from minos_interfaces.msg import MotorState
 
 from minos_hardware.config.constants import (
@@ -73,6 +74,25 @@ class PlcCommunication(Node):
         self.pub_emergency = self.create_publisher(Bool, 'emergency_stop', 10)
         self.pub_left_motor = self.create_publisher(MotorState, 'motor_left_state', 10)
         self.pub_right_motor = self.create_publisher(MotorState, 'motor_right_state', 10)
+        self.pub_plc_state = self.create_publisher(String, 'plc_state', 10)
+        # Subscribe to robot state machine state published on /robot_state
+        self.robot_state = "Start"
+        self.state_map = {
+            "Arret_Urgence": 0,
+            "Stop": 1,
+            "Start": 2,
+            "Autonome": 3,
+            "Manuel": 3,
+            "Suiveur": 3,
+        }
+
+        self.state_reverse_map = {
+            0: "Arret_Urgence",
+            1: "Stop",
+            2: "Start",
+        }
+
+        self.sub_state = self.create_subscription(String, 'robot_state', self.robot_state_callback, qos)
 
         self.sub = self.create_subscription(Twist, "/cmd_vel_state_mach", self.twist_callback, qos)
         self.lin = None
@@ -132,6 +152,12 @@ class PlcCommunication(Node):
         self.lin = msg.linear
         self.ang = msg.angular
         self.last_cmd_rx_time = time.monotonic()  # <<< CHANGED (nouveau): pour le watchdog
+
+    def robot_state_callback(self, msg: String):
+        try:
+            self.robot_state = str(msg.data)
+        except Exception:
+            self.get_logger().error(f"Invalid robot_state message: {msg}")
 
     def send_to_plc(self):
         connection = self.conn_tx
@@ -198,9 +224,15 @@ class PlcCommunication(Node):
 
         # self.get_logger().info(f"Message envoye: {v_left_erpm}, {v_right_erpm}")
 
-        # 2. Préparation du payload (Attention au format ">ii" vs "<ii")
-        # Ton simulateur utilise "=" ou "<" d'habitude, vérifie la cohérence !
-        payload = struct.pack(">ii", int(v_left_erpm), int(v_right_erpm))
+        # 2. Préparation du payload (Attention au format ">iiB" vs older ">ii")
+        # We append a single unsigned byte representing the current robot state.
+        state_code = self.state_map.get(self.robot_state, 0)
+        try:
+            payload = struct.pack(">iiB", int(v_left_erpm), int(v_right_erpm), int(state_code))
+        except struct.error as e:
+            # Fallback: if packing fails, send RPMs only
+            self.get_logger().error(f"Struct packing error (state included): {e}. Sending RPMs only.")
+            payload = struct.pack(">ii", int(v_left_erpm), int(v_right_erpm))
 
 
         try:
@@ -274,16 +306,15 @@ class PlcCommunication(Node):
             # Format: > (Big Endian), I (Unsigned Int), i (Int), h (Short), H (Unsigned Short)
             #Va falloir mettre ca pour car_a data = struct.unpack(">IiiihhHIiiihhH", msg)
             #data = struct.unpack(">IiiihHIiiihH", msg)
-            data = struct.unpack(">hhhhbBhhhhbB", msg)
-
-            # Extraction des données clés
-            emergency_left = data[5]
-            emergency_right = data[11]
+            data = struct.unpack(">hhhhbBhhhhbBB", msg)
 
             # 2. Publication de l'état d'urgence
             msg_stop = Bool()
-            msg_stop.data = (emergency_left == 1 or emergency_right == 1)
+            msg_stop.data = (data[5] == 1 or data[11] == 1 or data[12] == 0)
             self.pub_emergency.publish(msg_stop)
+            if data[12] == 0:
+                self.pub_plc_state.publish(String(data=state_str))
+
 
             if msg_stop.data:
                 # On log l'erreur max 1 fois par seconde pour ne pas saturer l'IPC
@@ -313,6 +344,9 @@ class PlcCommunication(Node):
             msg_r.err = data[11]
             self.pub_right_motor.publish(msg_r)
 
+            state_code = data[12]  
+            state_str = self.state_reverse_map.get(state_code, "Inconnu")
+            self.pub_plc_state.publish(String(data=state_str))
 
             # self.get_logger().info(f"Message recu droit: {msg_r.can_id}, {msg_r.pos_deg}, {msg_r.pos_rad}, {msg_r.spd_erpm}, {msg_r.cur_a}, {msg_r.temp_c}, {msg_r.err}")
             # self.get_logger().info(f"Message recu gauche: {msg_l.can_id}, {msg_l.pos_deg}, {msg_l.pos_rad}, {msg_l.spd_erpm}, {msg_l.cur_a}, {msg_l.temp_c}, {msg_l.err}")
