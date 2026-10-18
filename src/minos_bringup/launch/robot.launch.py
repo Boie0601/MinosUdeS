@@ -30,7 +30,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument('navigation', default_value='false', description='Start Nav2 only after sensor/TF validation'),
-        DeclareLaunchArgument('teleop', default_value='true'),
+        DeclareLaunchArgument('teleop', default_value='false'),
         DeclareLaunchArgument('rtabmap', default_value='false'),
         DeclareLaunchArgument('lidar', default_value='true'),
         DeclareLaunchArgument('camera', default_value='true'),
