@@ -5,6 +5,7 @@ import socket
 import struct
 import threading
 import time
+import signal
 
 import rclpy
 from geometry_msgs.msg import Twist, TwistStamped
@@ -13,6 +14,7 @@ from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPo
 from std_msgs.msg import Bool
 from std_msgs.msg import String
 from minos_interfaces.msg import MotorState
+from rclpy.executors import ExternalShutdownException
 
 from minos_hardware.config.constants import (
     CAN_PACKET_SET_RPM,
@@ -51,8 +53,8 @@ class PlcCommunication(Node):
 
         # 1. État de la connexion et synchronisation
         # Dans le __init__
-        self.conn_rx = None  # Client connecté sur 2000
-        self.conn_tx = None  # Client connecté sur 2005 (C'est lui qu'on veut)
+        self.conn_rx = None  # Client connecté sur 2005
+        self.conn_tx = None  # Client connecté sur 2000 (C'est lui qu'on veut)
         self.lock = threading.Lock()
         self.rx_buffer = bytearray()
         self.stop_thread = False
@@ -105,7 +107,7 @@ class PlcCommunication(Node):
         # 3. Configuration Serveur TCP réception PLC
         self.serv_sock_recv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.serv_sock_recv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.serv_sock_recv.bind((HOST_recv, PORT_recv))
+        self._bind_with_retry(self.serv_sock_recv, HOST_recv, PORT_recv)
         self.serv_sock_recv.listen(1)
 
         # On le met en non-bloquant pour que le thread puisse faire un select()
@@ -115,7 +117,7 @@ class PlcCommunication(Node):
         # 3. Configuration Serveur TCP envoie PLC
         self.serv_sock_send = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.serv_sock_send.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.serv_sock_send.bind((HOST_send, PORT_send))
+        self._bind_with_retry(self.serv_sock_send, HOST_send, PORT_send)
         self.serv_sock_send.listen(1)
 
         # On le met en non-bloquant pour que le thread puisse faire un select()
@@ -138,6 +140,16 @@ class PlcCommunication(Node):
 
         self.get_logger().info(f"Envoi au PLC configuré à {1/self.send_freq} Hz")"""
 
+    def _bind_with_retry(self, sock, host, port, tries=5, delay=1.0):
+        for i in range(tries):
+            try:
+                sock.bind((host, port))
+                return
+            except OSError as e:
+                self.get_logger().error(f"bind {host}:{port} échoué ({e}), essai {i+1}/{tries}")
+                if i == tries - 1:
+                    raise
+                time.sleep(delay)
 
     def mech_rpm_to_erpm(self, mech_rpm: float) -> int:
         """
@@ -243,12 +255,12 @@ class PlcCommunication(Node):
             # self.get_logger().info(f"Valeurs re-décodées: L={verif[0]}, R={verif[1]}")
         except Exception as e:
             # self.get_logger().error(f"Erreur envoi PLC : {e}")
-            self.conn_tx = None # La boucle de réception gérera la reconnexion
+            self._drop_conn("conn_tx")
 
 
 
     def tcp_receiver_loop(self):
-        MSG_SIZE = 20
+        MSG_SIZE = 21  # 21 octets pour le format '>hhhhbBhhhhbBB'
 
         while rclpy.ok() and not self.stop_thread:
             # --- 1. GESTION DES CONNEXIONS (Accept) ---
@@ -273,6 +285,10 @@ class PlcCommunication(Node):
                         with self.lock:
                             self.conn_tx = new_conn
                         self.get_logger().info(f"--- PLC CONNECTÉ ENVOI (2005) : {addr} ---")
+            except (ValueError, OSError) as e:
+                if self.stop_thread:
+                    break
+                self.get_logger().error(f"Erreur select/accept : {e}")
             except Exception as e:
                 self.get_logger().error(f"Erreur select/accept : {e}")
 
@@ -282,9 +298,7 @@ class PlcCommunication(Node):
                     chunk = self.conn_rx.recv(4096)
                     if not chunk:
                         self.get_logger().warn("Le PLC (Réception) s'est déconnecté.")
-                        with self.lock:
-                            self.conn_rx.close()
-                            self.conn_rx = None
+                        self._drop_conn("conn_rx")
                     else:
                         self.rx_buffer.extend(chunk)
                         while len(self.rx_buffer) >= MSG_SIZE:
@@ -295,8 +309,7 @@ class PlcCommunication(Node):
                     pass
                 except Exception as e:
                     self.get_logger().error(f"Erreur lecture port 2000 : {e}")
-                    with self.lock:
-                        self.conn_rx = None
+                    self._drop_conn("conn_rx")
 
 
     def process_plc_data(self, msg):
@@ -356,41 +369,58 @@ class PlcCommunication(Node):
             self.get_logger().error(f"Erreur lors du traitement des données PLC : {e}")
 
 
-    def cleanup_conn(self):
-        """Ferme la connexion client sans couper le serveur."""
-        if self.conn_rx:
-            self.conn_rx.close()
-        self.conn_rx = None
-        self.rx_buffer = bytearray()
-        self.get_logger().info("Prêt à recevoir une nouvelle connexion.")
+    def _drop_conn(self, name):
+        """Ferme proprement une connexion client et remet l'attribut à None."""
+        with self.lock:
+            conn = getattr(self, name)
+            setattr(self, name, None)
+        if conn is not None:
+            try:
+                conn.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+            try:
+                conn.close()
+            except OSError:
+                pass
+        if name == "conn_rx":
+            self.rx_buffer = bytearray()
+
+    def close_all(self):
+        self.stop_thread = True
+        if self.comm_thread.is_alive() and threading.current_thread() is not self.comm_thread:
+            self.comm_thread.join(timeout=0.5)
+        self._drop_conn("conn_rx")
+        self._drop_conn("conn_tx")
+        for name in ("serv_sock_recv", "serv_sock_send"):
+            s = getattr(self, name, None)
+            if s is not None:
+                try:
+                    s.close()
+                except OSError:
+                    pass
 
 
 def main(args=None):
     rclpy.init(args=args)
-    node = PlcCommunication()
+
+    def _sigterm(signum, frame):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, _sigterm)
+
+    node = None
     try:
+        node = PlcCommunication()
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
-        if node.conn_rx:
-            try:
-                # Dis au PLC qu'on ferme la transmission
-                node.conn_rx.shutdown(socket.SHUT_RDWR)
-                node.conn_rx.close()
-            except:
-                pass
-        if node.conn_tx:
-            try:
-                # Dis au PLC qu'on ferme la transmission
-                node.conn_tx.shutdown(socket.SHUT_RDWR)
-                node.conn_tx.close()
-            except:
-                pass
-        node.serv_sock_recv.close()
-        node.stop_thread = True
-        node.destroy_node()
-        rclpy.shutdown()
+        if node is not None:
+            node.close_all()
+            node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == "__main__":
