@@ -64,7 +64,7 @@ class RobotStateMachine(Node): # Hérite de Node
         )
 
         self.manuel_signal_consumed = False
-        self.last_mode_before_stop = self.MANUEL 
+        self.last_mode_before_stop = self.START 
 
         self.subscription_emergency = self.create_subscription(
             Bool,

@@ -76,9 +76,16 @@ class PlcCommunication(Node):
         self.pub_emergency = self.create_publisher(Bool, 'emergency_stop', 10)
         self.pub_left_motor = self.create_publisher(MotorState, 'motor_left_state', 10)
         self.pub_right_motor = self.create_publisher(MotorState, 'motor_right_state', 10)
-        self.pub_plc_state = self.create_publisher(String, 'plc_state', 10)
+        latched_qos = QoSProfile(
+            history=HistoryPolicy.KEEP_LAST,
+            depth=1,
+            reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL,
+        )
+        self.pub_plc_state = self.create_publisher(String, 'plc_state', latched_qos)
         # Subscribe to robot state machine state published on /robot_state
         self.robot_state = "Start"
+        self.last_plc_state = None  # dernier état PLC publié
         self.state_map = {
             "Arret_Urgence": 0,
             "Stop": 1,
@@ -323,10 +330,11 @@ class PlcCommunication(Node):
 
             # 2. Publication de l'état d'urgence
             msg_stop = Bool()
-            msg_stop.data = (data[5] == 1 or data[11] == 1 or data[12] == 0)
+            if (data[5] == 1 or data[11] == 1 or data[12] == 0):
+                msg_stop.data = True
+            else:
+                msg_stop.data = False
             self.pub_emergency.publish(msg_stop)
-            if data[12] == 0:
-                self.pub_plc_state.publish(String(data=state_str))
 
 
             if msg_stop.data:
@@ -357,9 +365,11 @@ class PlcCommunication(Node):
             msg_r.err = data[11]
             self.pub_right_motor.publish(msg_r)
 
-            state_code = data[12]  
+            state_code = data[12]
             state_str = self.state_reverse_map.get(state_code, "Inconnu")
-            self.pub_plc_state.publish(String(data=state_str))
+            if state_str != self.last_plc_state:
+                self.last_plc_state = state_str
+                self.pub_plc_state.publish(String(data=state_str))
 
             # self.get_logger().info(f"Message recu droit: {msg_r.can_id}, {msg_r.pos_deg}, {msg_r.pos_rad}, {msg_r.spd_erpm}, {msg_r.cur_a}, {msg_r.temp_c}, {msg_r.err}")
             # self.get_logger().info(f"Message recu gauche: {msg_l.can_id}, {msg_l.pos_deg}, {msg_l.pos_rad}, {msg_l.spd_erpm}, {msg_l.cur_a}, {msg_l.temp_c}, {msg_l.err}")
@@ -385,6 +395,7 @@ class PlcCommunication(Node):
                 pass
         if name == "conn_rx":
             self.rx_buffer = bytearray()
+            self.last_plc_state = None
 
     def close_all(self):
         self.stop_thread = True
