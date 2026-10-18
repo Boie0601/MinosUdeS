@@ -173,14 +173,14 @@ class RobotStateMachine(Node): # Hérite de Node
 
         if len(msg.data) == 0:
             self.get_logger().error("Image caméra vide")
-            #self.Urgence()
+            self.Urgence()
             return
 
         if msg.width == 0 or msg.height == 0:
             self.get_logger().error(
                 f"Image invalide : {msg.width}x{msg.height}"
             )
-            #self.Urgence()
+            self.Urgence()
             return
 
         self.camera_received = True
@@ -204,7 +204,7 @@ class RobotStateMachine(Node): # Hérite de Node
                 "Scan lidar invalide"
             )
 
-            #self.Urgence()
+            self.Urgence()
             return
 
         self.lidar_received = True
