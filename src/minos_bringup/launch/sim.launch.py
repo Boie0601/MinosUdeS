@@ -8,6 +8,8 @@ from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 
+from launch_ros.actions import Node
+
 
 def include_launch(package, filename, args=None, condition=None):
     return IncludeLaunchDescription(
@@ -31,12 +33,11 @@ def generate_launch_description():
     teleop = LaunchConfiguration('teleop')
     rtabmap_viz = LaunchConfiguration('rtabmap_viz')
 
-    # Passed explicitly: rtabmap.launch.py also declares 'rviz_cfg' and its
-    # default would otherwise leak into rviz.launch.py.
+    # Use Nav2's standard RViz configuration.
     rviz_config = os.path.join(
-        get_package_share_directory('minos_bringup'),
+        get_package_share_directory('nav2_bringup'),
         'rviz',
-        'minos.rviz'
+        'nav2_default_view.rviz'
     )
 
     return LaunchDescription([
@@ -158,17 +159,20 @@ def generate_launch_description():
         # ----------------------------------------------------------
         # RViz
         # ----------------------------------------------------------
-        include_launch(
-            'minos_bringup',
-            'rviz.launch.py',
-            {
-                'use_sim_time': 'true',
-                'rviz_cfg': rviz_config,
-
-                'rgb_topic': '/depth_camera/image_raw',
-                'depth_topic': '/depth_camera/depth_image',
-                'camera_info_topic': '/depth_camera/camera_info',
-            },
+        Node(
+            package='rviz2',
+            executable='rviz2',
+            name='rviz2',
+            output='screen',
+            arguments=[
+                '-d',
+                rviz_config,
+            ],
+            parameters=[
+                {
+                    'use_sim_time': True,
+                }
+            ],
             condition=IfCondition(main_rviz),
         ),
     ])
