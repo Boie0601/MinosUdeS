@@ -13,7 +13,7 @@ from rclpy.node import Node  # pyright: ignore[reportMissingImports]
 from std_msgs.msg import String, Bool  # Ajout de Bool
 from rclpy.qos import QoSProfile, DurabilityPolicy, HistoryPolicy# Pour le Transient Local
 
-LINEAR_SPEED = 1.0 # m/s
+LINEAR_SPEED = 0.25# m/s
 # À CONFIRMER ON VEUT QUOI
 ANGULAR_SPEED = 0.7  # rad/s
 

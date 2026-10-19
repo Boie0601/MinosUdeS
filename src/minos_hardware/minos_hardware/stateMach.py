@@ -157,7 +157,7 @@ class RobotStateMachine(Node): # Hérite de Node
                 print(f"robot state{msg.data}")
 
     def plc_state_callback(self, msg):
-        state_str = msg.data
+        """state_str = msg.data
         self.get_logger().info(f"PLC State: {state_str}")
         if state_str == "Arret_Urgence":
             self.Urgence()
@@ -166,7 +166,7 @@ class RobotStateMachine(Node): # Hérite de Node
         elif state_str == "Start":
             self.Start()
         else:
-            self.get_logger().warn(f"Unknown PLC State: {state_str}")
+            self.get_logger().warn(f"Unknown PLC State: {state_str}")"""
 
     def motor_left_callback(self, msg):
         self.msg_l = msg
