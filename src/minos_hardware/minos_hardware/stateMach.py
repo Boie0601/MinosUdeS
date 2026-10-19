@@ -23,18 +23,18 @@ class RobotStateMachine(Node): # Hérite de Node
     def __init__(self):
         super().__init__('robot_state_machine')
         self.current_state = self.START
-        
+
         self.publisher_ = self.create_publisher(String, 'robot_state', 10)
         self.cmd_vel_publisher = self.create_publisher(Twist, 'cmd_vel_state_mach', 10)
         self.lock_emergency_stop = self.create_publisher(Bool, '/emergency_stop_2', 10)
         self.lock_block_stop = self.create_publisher(Bool, '/block_stop', 10)
         self.lock_autonome = self.create_publisher(Bool, '/block_autonome', 10)
-        
+
         #Pour publier l'état de la machine à été a un fréquence voulu
         self.timer = self.create_timer(1.0, self.publish_current_state)
 
         # Pour ne pas répéter le même bouton de manette plusieurs fois
-        self.last_buttons_state = [0] * 20 
+        self.last_buttons_state = [0] * 20
 
         self.msg_l = MotorState()
         self.msg_r = MotorState()
@@ -115,19 +115,26 @@ class RobotStateMachine(Node): # Hérite de Node
             '/cmd_vel',
             self.twist_callback,
             10)
-        
+
         self.subscription_joy = self.create_subscription(
             Joy,
             '/joy',
             self.joy_callback,
             10)
-        
+
         self.subscription_key = self.create_subscription(
             String,
             '/key_state',
             self.key_state_callback,
             10)
-        
+
+        # Requêtes d'état venant du panneau RViz (minos_rviz_panel)
+        self.subscription_panel = self.create_subscription(
+            String,
+            '/minos/state_request',
+            self.panel_request_callback,
+            10)
+
         qos_profile = QoSProfile(depth=1)
         qos_profile.durability = DurabilityPolicy.TRANSIENT_LOCAL
 
@@ -135,8 +142,8 @@ class RobotStateMachine(Node): # Hérite de Node
             Bool,
             '/manuel_active',
             self.manuel_active_callback,
-            qos_profile) 
-        
+            qos_profile)
+
         self.get_logger().info("Machine d'État en attente de commandes sur /robot_command...")
         self.get_logger().info("Machine d'État en attente de commandes sur /emergency_stop...")
 
@@ -146,7 +153,7 @@ class RobotStateMachine(Node): # Hérite de Node
             print(f"robot state{msg.data}")
         else:
             if self.current_state == self.ARRET_URGENCE:
-                self.Fin_Urgence()    
+                self.Fin_Urgence()
                 print(f"robot state{msg.data}")
 
     def plc_state_callback(self, msg):
@@ -232,7 +239,7 @@ class RobotStateMachine(Node): # Hérite de Node
             new_msg = Twist()
             new_msg.linear.x = lin_x
             new_msg.angular.z = ang_z
-            
+
             self.cmd_vel_publisher.publish(new_msg)
             self.get_logger().info(
                 f" Envoi -> Lin: {new_msg.linear.x:.2f} m/s | Ang: {new_msg.angular.z:.2f} rad/s")
@@ -265,25 +272,50 @@ class RobotStateMachine(Node): # Hérite de Node
         self.last_buttons_state = list(msg.buttons)
 
     def key_state_callback(self, msg):
-        if msg.data == "Manuel": 
+        if msg.data == "Manuel":
             self.get_logger().info("Bouton p")
             self.Joy()
 
-        if msg.data == "Autonome": 
+        if msg.data == "Autonome":
             self.get_logger().info("Bouton o")
             self.Auto()
 
-        if msg.data == "Follower": 
+        if msg.data == "Follower":
             self.get_logger().info("Bouton i")
             self.Follower()
 
-        if msg.data == "Urgence": 
+        if msg.data == "Urgence":
             self.get_logger().info("Bouton u")
             self.Urgence()
 
-        if msg.data == "Fin": 
+        if msg.data == "Fin":
             self.get_logger().info("Bouton y")
             self.Fin_Urgence()
+
+    def panel_request_callback(self, msg):
+        """Même rôle que joy_callback, mais le panneau envoie directement l'état voulu."""
+        requested = msg.data.strip()
+        self.get_logger().info(f"Interface : demande -> {requested}")
+
+        if requested == self.AUTONOME:
+            self.Auto()
+        elif requested == self.MANUEL:
+            self.Joy()
+        elif requested == self.SUIVEUR:
+            self.Follower()
+        elif requested == self.ARRET_URGENCE:
+            self.Urgence()
+        elif requested == self.START:
+            # Bouton Start de la manette = fin d'urgence; depuis un mode actif = retour à Start
+            if self.current_state == self.ARRET_URGENCE:
+                self.Fin_Urgence()
+            else:
+                self.Fin()
+        elif requested == self.STOP:
+            # Stopping() appelle exit() : on ne veut pas tuer le nœud depuis un clic
+            self.get_logger().warn("Interface : Stop non supporté depuis le panneau")
+        else:
+            self.get_logger().error(f"Interface : état inconnu '{requested}'")
 
     def check_system_health(self):
 
@@ -375,10 +407,10 @@ class RobotStateMachine(Node): # Hérite de Node
             # On crée un petit objet factice pour simuler la 'source'
             source_mock = type('obj', (object,), {'id': source_id})
             getattr(self, callback_name)(source_mock)
-        
+
         # 2. Log ROS 2
         self.get_logger().info(f"Transition effectuée : {source_id} -> {to_state}")
-        
+
         # 3. Publication immédiate sur le topic
         self.publish_current_state()
 
@@ -394,7 +426,7 @@ class RobotStateMachine(Node): # Hérite de Node
     def Auto(self):
         if self.current_state == self.START or self.current_state == self.SUIVEUR or self.current_state == self.MANUEL:
             self._transition(self.AUTONOME)
-        elif self.current_state == self.AUTONOME: 
+        elif self.current_state == self.AUTONOME:
             self.get_logger().info(f"Déjà à l'état {self.current_state}")
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> AUTONOME")
@@ -406,23 +438,23 @@ class RobotStateMachine(Node): # Hérite de Node
             self.get_logger().info(f"Déjà à l'état {self.current_state}")
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> MANUEL")
-            
+
 
     def Follower(self):
         if self.current_state == self.START or self.current_state == self.AUTONOME or self.current_state == self.MANUEL:
             self._transition(self.SUIVEUR)
-        elif self.current_state == self.SUIVEUR: 
+        elif self.current_state == self.SUIVEUR:
             self.get_logger().info(f"Déjà à l'état {self.current_state}")
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> SUIVEUR")
-            
+
 
     def Fin(self):
         if self.current_state == self.AUTONOME or self.current_state == self.MANUEL or self.current_state == self.SUIVEUR:
             self._transition(self.START)
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> START")
-            
+
 
     def Urgence(self):
         if self.current_state == self.ARRET_URGENCE:
@@ -439,7 +471,7 @@ class RobotStateMachine(Node): # Hérite de Node
             self._transition(self.START)
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> START")
-            
+
 
     def Stop(self):
         if self.current_state != self.STOP and self.current_state != self.ARRET_URGENCE:
@@ -448,7 +480,7 @@ class RobotStateMachine(Node): # Hérite de Node
             self.get_logger().info(f"Peux pas passer de l'état {self.current_state} à STOP directement. Fin d'urgence nécessaire.")
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> STOP")
-            
+
 
     def on_enter_Manuel(self, event):
         self.last_mode_before_stop = self.MANUEL
