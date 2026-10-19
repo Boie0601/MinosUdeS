@@ -11,7 +11,7 @@ from geometry_msgs.msg import (  # pyright: ignore[reportMissingImports]
 )
 from rclpy.node import Node  # pyright: ignore[reportMissingImports]
 from std_msgs.msg import String, Bool  # Ajout de Bool
-from rclpy.qos import QoSProfile, DurabilityPolicy # Pour le Transient Local
+from rclpy.qos import QoSProfile, DurabilityPolicy, HistoryPolicy# Pour le Transient Local
 
 LINEAR_SPEED = 1.0 # m/s
 # À CONFIRMER ON VEUT QUOI
@@ -29,7 +29,12 @@ class KeyController(Node):
         self.publisher = self.create_publisher(Twist, "/cmd_vel", 1)
 
         # Publish TwistStamped as the tutorial's bridge expects
-        self.publisher_state = self.create_publisher(String, "/key_state", 1)
+        qos = QoSProfile(
+            history=HistoryPolicy.KEEP_LAST,
+            depth=1,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL
+        )
+        self.publisher_state = self.create_publisher(String, '/key_state', qos)
 
         # QoS pour que le message soit conservé (Transient Local)
         latch_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
