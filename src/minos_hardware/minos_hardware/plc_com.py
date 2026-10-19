@@ -99,6 +99,7 @@ class PlcCommunication(Node):
             0: "Arret_Urgence",
             1: "Stop",
             2: "Start",
+            3: "Start"
         }
 
         self.sub_state = self.create_subscription(String, 'robot_state', self.robot_state_callback, qos)
@@ -111,25 +112,27 @@ class PlcCommunication(Node):
         self.send_freq = 1.0 / freq_send  # Intervalle en secondes
         self.send_timer = self.create_timer(self.send_freq, self.send_to_plc)
 
-        # 3. Configuration Serveur TCP réception PLC
+        # inside __init__ (replace the whole TCP setup block)
+        # 3. Configuration Serveurs TCP (réception + envoi PLC)
         self.serv_sock_recv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self.serv_sock_recv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self._bind_with_retry(self.serv_sock_recv, HOST_recv, PORT_recv)
-        self.serv_sock_recv.listen(1)
-
-        # On le met en non-bloquant pour que le thread puisse faire un select()
-        # sans rester figé si personne ne se connecte
-        self.serv_sock_recv.setblocking(False)
-
-        # 3. Configuration Serveur TCP envoie PLC
         self.serv_sock_send = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self.serv_sock_send.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self._bind_with_retry(self.serv_sock_send, HOST_send, PORT_send)
-        self.serv_sock_send.listen(1)
+        self.comm_thread = None
+        try:
+            for s in (self.serv_sock_recv, self.serv_sock_send):
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 
-        # On le met en non-bloquant pour que le thread puisse faire un select()
-        # sans rester figé si personne ne se connecte
-        self.serv_sock_send.setblocking(False)
+            self._bind_with_retry(self.serv_sock_recv, HOST_recv, PORT_recv)
+            self.serv_sock_recv.listen(1)
+            self.serv_sock_recv.setblocking(False)
+
+            self._bind_with_retry(self.serv_sock_send, HOST_send, PORT_send)
+            self.serv_sock_send.listen(1)
+            self.serv_sock_send.setblocking(False)
+        except OSError:
+            # Libère les sockets déjà créés avant de propager l'erreur
+            self.serv_sock_recv.close()
+            self.serv_sock_send.close()
+            raise
 
         # 4. Lancement du Thread (Remplace le timer)
         self.comm_thread = threading.Thread(target=self.tcp_receiver_loop, daemon=True)
@@ -182,83 +185,77 @@ class PlcCommunication(Node):
         connection = self.conn_tx
         if connection is None:
             return
+        
+        state_code = self.state_map.get(self.robot_state, 0)
 
         if self.lin is None or self.ang is None:
-            return  # On n'a pas encore reçu de commande, on ne fait rien
-
-        # Temps écoulé depuis le dernier appel du callback
-        current_time = time.monotonic()
-        delta_time = current_time - self.previous_cmd_time
-        self.previous_cmd_time = current_time
-        # Évite un saut important après une pause de communication
-        delta_time = max(0.0, min(delta_time, 0.1))
-
-        # 2. EXTRACTION CORRECTE : accéder à .twist
-        lin = self.lin
-        ang = self.ang
-
-        # <<< CHANGED: watchdog, consigne à zéro si plus de commande reçue
-        if current_time - self.last_cmd_rx_time > CMD_TIMEOUT:
-            v_left_ms_des = 0.0
-            v_right_ms_des = 0.0
-            self.get_logger().warn("Aucune commande reçue, arrêt du robot.", throttle_duration_sec=1.0)
+            v_left_erpm = 0
+            v_right_erpm = 0
+            #return  # On n'a pas encore reçu de commande, on ne fait rien
         else:
-            v_left_ms_des = lin.x - ang.z * DISTANCE_ENTRE_ROUES / 2
-            v_right_ms_des = lin.x + ang.z * DISTANCE_ENTRE_ROUES / 2
-        # <<< FIN CHANGED
+            # Temps écoulé depuis le dernier appel du callback
+            current_time = time.monotonic()
+            delta_time = current_time - self.previous_cmd_time
+            self.previous_cmd_time = current_time
+            # Évite un saut important après une pause de communication
+            delta_time = max(0.0, min(delta_time, 0.1))
 
-        # +++++++++++++++++++ RAMPE acceleration +++++++++++++++++++
-        max_delta_v = ACC_MAX * delta_time
+            # 2. EXTRACTION CORRECTE : accéder à .twist
+            lin = self.lin
+            ang = self.ang
 
-        left_error = v_left_ms_des - self.v_left_ms
-        right_error = v_right_ms_des - self.v_right_ms
+            # <<< CHANGED: watchdog, consigne à zéro si plus de commande reçue
+            if current_time - self.last_cmd_rx_time > CMD_TIMEOUT:
+                v_left_ms_des = 0.0
+                v_right_ms_des = 0.0
+                self.get_logger().warn("Aucune commande reçue, arrêt du robot.", throttle_duration_sec=1.0)
+            else:
+                v_left_ms_des = lin.x - ang.z * DISTANCE_ENTRE_ROUES / 2
+                v_right_ms_des = lin.x + ang.z * DISTANCE_ENTRE_ROUES / 2
+            # <<< FIN CHANGED
 
-        # <<< CHANGED: les deux roues sont mises à l'échelle ensemble pour préserver la courbure
-        # (avant: chaque roue était limitée séparément, ce qui faisait aller le robot tout droit
-        # au début d'un virage puis tourner brusquement)
-        largest_error = max(abs(left_error), abs(right_error))
-        if largest_error <= max_delta_v:
-            scale = 1.0
-        else:
-            scale = max_delta_v / largest_error
+            # +++++++++++++++++++ RAMPE acceleration +++++++++++++++++++
+            max_delta_v = ACC_MAX * delta_time
 
-        self.v_left_ms += left_error * scale
-        self.v_right_ms += right_error * scale
-        # <<< FIN CHANGED
+            left_error = v_left_ms_des - self.v_left_ms
+            right_error = v_right_ms_des - self.v_right_ms
 
-        # +++++++++++++++++++ RAMPE acceleration +++++++++++++++++++
+            # <<< CHANGED: les deux roues sont mises à l'échelle ensemble pour préserver la courbure
+            # (avant: chaque roue était limitée séparément, ce qui faisait aller le robot tout droit
+            # au début d'un virage puis tourner brusquement)
+            largest_error = max(abs(left_error), abs(right_error))
+            if largest_error <= max_delta_v:
+                scale = 1.0
+            else:
+                scale = max_delta_v / largest_error
 
-        # rad/s -> RPM
-        v_left_rpm = (self.v_left_ms / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION * GEAR_RATIO
-        v_right_rpm = (self.v_right_ms / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION * GEAR_RATIO
+            self.v_left_ms += left_error * scale
+            self.v_right_ms += right_error * scale
+            # <<< FIN CHANGED
+
+            # +++++++++++++++++++ RAMPE acceleration +++++++++++++++++++
+
+            # rad/s -> RPM
+            v_left_rpm = (self.v_left_ms / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION * GEAR_RATIO
+            v_right_rpm = (self.v_right_ms / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION * GEAR_RATIO
 
 
-        # v_left_rpm = (v_left_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION * GEAR_RATIO
-        # v_right_rpm = (v_right_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION * GEAR_RATIO
+            # v_left_rpm = (v_left_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION * GEAR_RATIO
+            # v_right_rpm = (v_right_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION * GEAR_RATIO
 
 
-        # Conversion en ERPM
-        v_left_erpm = self.mech_rpm_to_erpm(v_left_rpm)
-        v_right_erpm = self.mech_rpm_to_erpm(v_right_rpm)
+            # Conversion en ERPM
+            v_left_erpm = self.mech_rpm_to_erpm(v_left_rpm)
+            v_right_erpm = self.mech_rpm_to_erpm(v_right_rpm)
 
         # self.get_logger().info(f"Message envoye: {v_left_erpm}, {v_right_erpm}")
-
-        # 2. Préparation du payload (Attention au format ">iiB" vs older ">ii")
-        # We append a single unsigned byte representing the current robot state.
-        state_code = self.state_map.get(self.robot_state, 0)
-        try:
-            payload = struct.pack(">iiB", int(v_left_erpm), int(v_right_erpm), int(state_code))
-        except struct.error as e:
-            # Fallback: if packing fails, send RPMs only
-            self.get_logger().error(f"Struct packing error (state included): {e}. Sending RPMs only.")
-            payload = struct.pack(">ii", int(v_left_erpm), int(v_right_erpm))
-
+        payload = struct.pack(">iii", int(v_left_erpm), int(v_right_erpm), int(state_code))
 
         try:
             #with self.lock: # On sécurise l'accès à la socket
             connection.sendall(payload)
             # Ou pour re-décoder et vérifier les valeurs
-            verif = struct.unpack(">ii", payload)
+            verif = struct.unpack(">iii", payload)
             # self.get_logger().info(f"Valeurs re-décodées: L={verif[0]}, R={verif[1]}")
         except Exception as e:
             # self.get_logger().error(f"Erreur envoi PLC : {e}")
@@ -399,7 +396,8 @@ class PlcCommunication(Node):
 
     def close_all(self):
         self.stop_thread = True
-        if self.comm_thread.is_alive() and threading.current_thread() is not self.comm_thread:
+        if self.comm_thread is not None and self.comm_thread.is_alive() \
+                and threading.current_thread() is not self.comm_thread:
             self.comm_thread.join(timeout=0.5)
         self._drop_conn("conn_rx")
         self._drop_conn("conn_tx")
@@ -421,18 +419,27 @@ def main(args=None):
     signal.signal(signal.SIGTERM, _sigterm)
 
     node = None
+    exit_code = 0
     try:
         node = PlcCommunication()
         rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
+    except OSError as e:
+        # Port occupé (ou autre erreur socket) : message propre, sans traceback
+        print(f"[plc_com] Impossible de démarrer le serveur PLC : {e}. "
+              f"Vérifie qu'une autre instance n'utilise pas les ports "
+              f"{PORT_recv}/{PORT_send}.")
+        exit_code = 1
     finally:
         if node is not None:
             node.close_all()
             node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
+    return exit_code
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    sys.exit(main())
