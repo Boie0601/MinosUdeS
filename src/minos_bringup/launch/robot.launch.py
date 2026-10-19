@@ -26,14 +26,16 @@ def generate_launch_description():
     camera = LaunchConfiguration('camera')
     imu = LaunchConfiguration('imu')
     hardware = LaunchConfiguration('hardware')
+    rviz = LaunchConfiguration('rviz')
 
     return LaunchDescription([
         DeclareLaunchArgument('navigation', default_value='false', description='Start Nav2 only after sensor/TF validation'),
-        DeclareLaunchArgument('teleop', default_value='true'),
+        DeclareLaunchArgument('teleop', default_value='false'),
         DeclareLaunchArgument('rtabmap', default_value='false'),
         DeclareLaunchArgument('lidar', default_value='true'),
         DeclareLaunchArgument('camera', default_value='true'),
         DeclareLaunchArgument('imu', default_value='true'),
+        DeclareLaunchArgument('rviz', default_value='false'),
         DeclareLaunchArgument(
             'hardware',
             default_value='true',
@@ -137,5 +139,19 @@ def generate_launch_description():
             'navigation.launch.py',
             {'use_sim_time': 'false'},
             IfCondition(navigation)
+        ),
+
+        # RViz + voxel_cloud for the camera point cloud
+        inc(
+            'minos_bringup',
+            'rviz.launch.py',
+            {
+                'use_sim_time': 'false',
+
+                'rgb_topic': '/camera/camera/color/image_raw',
+                'depth_topic': '/camera/camera/aligned_depth_to_color/image_raw',
+                'camera_info_topic': '/camera/camera/color/camera_info',
+            },
+            IfCondition(rviz)
         ),
     ])
