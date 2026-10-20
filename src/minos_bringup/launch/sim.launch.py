@@ -11,7 +11,7 @@ from launch.substitutions import LaunchConfiguration
 
 # Simulation maps live here, one database per Gazebo world.
 # SQLite does not create missing directories, so make sure it exists.
-MAPS_DIR = os.path.expanduser('~/maps')
+MAPS_DIR = os.path.expanduser('~/Minos/src/minos_navigation/maps')
 os.makedirs(MAPS_DIR, exist_ok=True)
 
 

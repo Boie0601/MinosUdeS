@@ -48,7 +48,10 @@ class AllerRetourNode(Node):
         if not self.client.wait_for_server(timeout_sec=1.0):
             self.get_logger().error("Nav2 indisponible")
             return
-        name = 'point_a' if self.target_idx == 0 else 'point_b'
+        if self.target_idx == 0:
+            name = 'point_a'
+        else:
+            name = 'point_b'
         goal = NavigateToPose.Goal()
         goal.pose = self.make_pose(self.get_parameter(name).value)
         self.get_logger().info(f"Envoi du but vers {name}")
@@ -70,6 +73,10 @@ class AllerRetourNode(Node):
         self.goal_handle = None
         if not self.active:
             return
+        # TODO: and le bras robot dit que c'est ok de bouger
+        # if status == GoalStatus.STATUS_SUCCEEDED and self.bras_ur_done == True:
+        #   Vas a autre goal
+        #   Est revenue vers le robot, attent que le robot aille fini
         if status == GoalStatus.STATUS_SUCCEEDED:
             self.target_idx = 1 - self.target_idx   # alterne A <-> B
             self.send_next_goal()
