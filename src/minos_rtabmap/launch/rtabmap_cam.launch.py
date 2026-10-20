@@ -310,10 +310,23 @@ def launch_setup(context, *args, **kwargs):
                 "Mem/IncrementalMemory": ConditionalText("true", "false", IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' != 'true'"]))._predicate_func(context)).perform(context),
                 "Mem/InitWMWithAllNodes": ConditionalText("true", "false", IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' == 'true'"]))._predicate_func(context)).perform(context),
 
-                # PARAMS POUR LOOP CLOSURE (a mettre dans un fichier .ini via 'cfg' eventuellement)
+                # ---- Loop closure robustness ----
                 "Reg/Force3DoF": "true",              # ground robot: x, y, yaw only
-                "Reg/Strategy": "0",                  # 0 = visual; try "2" (vis+ICP) once visual works
-                "Vis/MinInliers": "15",               # default; lower to 10-12 if needed
+                "Reg/Strategy": "2",                  # visual guess, then ICP on /scan must also agree
+
+                # 1) Stricter visual check
+                "Vis/MinInliers": "25",               # default is 20 (not 15); 15 makes it MORE permissive
+                "Vis/MaxDepth": "4.0",                # ignore noisy RealSense depth beyond ~4 m
+                "Kp/MaxDepth": "4.0",                 # same for the bag-of-words features
+                "Rtabmap/LoopThr": "0.15",            # default 0.11; needs a stronger BoW hypothesis
+
+                # 2) Lidar check (ICP refinement must actually fit)
+                "Icp/CorrespondenceRatio": "0.3",     # default 0.1; reject if <30% of scan points match
+                "Icp/VoxelSize": "0.05",
+                "Icp/MaxCorrespondenceDistance": "0.1",
+
+                # 3) Graph consistency check (catches what slips through 1 and 2)
+                "RGBD/OptimizeMaxError": "1.0",       # default 3.0; reject closure if it distorts the graph
                 "RGBD/NeighborLinkRefining": "true",
             }],
             remappings=[
