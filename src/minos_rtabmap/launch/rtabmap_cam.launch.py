@@ -444,7 +444,7 @@ def generate_launch_description():
         DeclareLaunchArgument('qos',            default_value='2',                  description='General QoS used for sensor input data: 0=system default, 1=Reliable, 2=Best Effort.'),
         DeclareLaunchArgument('wait_for_transform', default_value='3.0',            description=''),
         # TODO: retirer --delete_db_on_start une fois que les loop closures fonctionnent
-        DeclareLaunchArgument('rtabmap_args',   default_value='--delete_db_on_start', description='Backward compatibility, use "args" instead.'),
+        DeclareLaunchArgument('rtabmap_args',   default_value='', description='Backward compatibility, use "args" instead.'),
         DeclareLaunchArgument('launch_prefix',  default_value='',                   description='For debugging purpose, it fills prefix tag of the nodes, e.g., "xterm -e gdb -ex run --args"'),
         DeclareLaunchArgument('output',         default_value='screen',             description='Control node output (screen or log).'),
         DeclareLaunchArgument('initial_pose',   default_value='',                   description='Set an initial pose (only in localization mode). Format: "x y z roll pitch yaw" or "x y z qx qy qz qw". Default: see "RGBD/StartAtOrigin" doc'),
