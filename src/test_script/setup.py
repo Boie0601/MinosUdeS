@@ -24,7 +24,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'quaternion_2_eueler = test_script.quaternion_2_eueler:main'
+            'quaternion_2_eueler = test_script.quaternion_2_eueler:main',
+            'ekf_residue_tester = test_script.ekf_residue_tester:main',
         ],
     },
 )
