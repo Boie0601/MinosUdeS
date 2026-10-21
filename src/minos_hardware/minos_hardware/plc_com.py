@@ -99,7 +99,7 @@ class PlcCommunication(Node):
             0: "Arret_Urgence",
             1: "Stop",
             2: "Start",
-            3: "Start"
+            3: "Idle"
         }
 
         self.sub_state = self.create_subscription(String, 'robot_state', self.robot_state_callback, qos)
@@ -247,8 +247,6 @@ class PlcCommunication(Node):
             # Conversion en ERPM
             v_left_erpm = self.mech_rpm_to_erpm(v_left_rpm)
             v_right_erpm = self.mech_rpm_to_erpm(v_right_rpm)
-
-        # self.get_logger().info(f"Message envoye: {v_left_erpm}, {v_right_erpm}")
         payload = struct.pack(">iii", int(v_left_erpm), int(v_right_erpm), int(state_code))
 
         try:
@@ -324,19 +322,6 @@ class PlcCommunication(Node):
             #Va falloir mettre ca pour car_a data = struct.unpack(">IiiihhHIiiihhH", msg)
             #data = struct.unpack(">IiiihHIiiihH", msg)
             data = struct.unpack(">hhhhbBhhhhbBB", msg)
-
-            # 2. Publication de l'état d'urgence
-            msg_stop = Bool()
-            if (data[5] == 1 or data[11] == 1 or data[12] == 0):
-                msg_stop.data = True
-            else:
-                msg_stop.data = False
-            self.pub_emergency.publish(msg_stop)
-
-
-            if msg_stop.data:
-                # On log l'erreur max 1 fois par seconde pour ne pas saturer l'IPC
-                self.get_logger().error("ARRÊT D'URGENCE ACTIF !", throttle_duration_sec=1.0)
 
             # 4. Détails Moteur Gauche (Index 0 à 5)
             msg_l = MotorState()

@@ -5,10 +5,10 @@ from std_msgs.msg import Bool
 from geometry_msgs.msg import TwistStamped, Twist
 from sensor_msgs.msg import Joy
 from minos_interfaces.msg import MotorState
-from rclpy.qos import QoSProfile, DurabilityPolicy
 from sensor_msgs.msg import Image
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus
 from sensor_msgs.msg import LaserScan
+from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
 
 
 class RobotStateMachine(Node): # Hérite de Node
@@ -72,11 +72,17 @@ class RobotStateMachine(Node): # Hérite de Node
             self.emergency_callback,
             10)
 
+        self.plc_state_str = None  # inconnu tant que le PLC n'a rien envoyé
+
+        plc_qos = QoSProfile(depth=1)
+        plc_qos.durability = DurabilityPolicy.TRANSIENT_LOCAL
+        plc_qos.reliability = ReliabilityPolicy.RELIABLE
+
         self.plc_state = self.create_subscription(
             String,
             'plc_state',
             self.plc_state_callback,
-            10)
+            plc_qos)
 
         self.subscription_left_motor = self.create_subscription(
             MotorState,
@@ -148,25 +154,35 @@ class RobotStateMachine(Node): # Hérite de Node
         self.get_logger().info("Machine d'État en attente de commandes sur /emergency_stop...")
 
     def emergency_callback(self, msg):
-        if msg.data == True:
+        if msg.data:
             self.Urgence()
-            print(f"robot state{msg.data}")
-        else:
-            if self.current_state == self.ARRET_URGENCE:
-                self.Fin_Urgence()
-                print(f"robot state{msg.data}")
 
     def plc_state_callback(self, msg):
-        """state_str = msg.data
-        self.get_logger().info(f"PLC State: {state_str}")
-        if state_str == "Arret_Urgence":
-            self.Urgence()
-        elif state_str == "Stop":
-            self.Stop()
-        elif state_str == "Start":
-            self.Start()
-        else:
-            self.get_logger().warn(f"Unknown PLC State: {state_str}")"""
+        new_state = msg.data
+        previous = self.plc_state_str
+        self.plc_state_str = new_state
+
+        if new_state == previous:
+            return
+        self.get_logger().info(f"PLC State: {previous} -> {new_state}")
+
+        # PLC entre en urgence -> état neutre Start (pas Urgence, le PLC attend notre reset)
+        if new_state == "Arret_Urgence":
+            if self.current_state != self.START:
+                self.get_logger().warn("PLC en urgence -> Start")
+                self._transition(self.START)
+
+        # PLC passe en Stop -> la machine d'état suit
+        elif new_state == "Stop":
+            if self.current_state not in (self.STOP, self.ARRET_URGENCE):
+                self.get_logger().warn("PLC en Stop -> Stop")
+                self.Stop()
+
+        # PLC quitte Stop -> on reprend, on_enter_Start restaure le dernier mode
+        elif new_state in ("Start", "Idle"):
+            if self.current_state == self.STOP:
+                self.get_logger().info("PLC sorti de Stop -> reprise")
+                self.Start()
 
     def motor_left_callback(self, msg):
         self.msg_l = msg
@@ -221,25 +237,27 @@ class RobotStateMachine(Node): # Hérite de Node
 
     def twist_callback(self, msg):
         if self.current_state == self.ARRET_URGENCE:
-            self.get_logger().error(
-                f" Commande de vitesse non envoyé, état d'urgence active")
-            
+            """self.get_logger().error(
+                " Commande de vitesse non envoyé, état d'urgence active")"""
+
         elif self.current_state == self.STOP:
-            self.get_logger().error(
-                f" Commande de vitesse non envoyé, état stop active")
-            
+            """self.get_logger().error(
+                " Commande de vitesse non envoyé, état stop active")"""
+
         elif self.current_state == self.START:
-            self.get_logger().error(
-                f" Commande de vitesse non envoyé, état start active")
-            
+            """self.get_logger().error(
+                " Commande de vitesse non envoyé, état start active")"""
+
+        elif self.plc_state_str != "Start":
+            # "Start" = PLC en état 2
+            """self.get_logger().error(
+                f" Commande de vitesse bloquée, PLC pas prêt (état PLC: {self.plc_state_str})",
+                throttle_duration_sec=1.0)"""
+
         else:
-            lin_x = msg.linear.x
-            ang_z = msg.angular.z
-
             new_msg = Twist()
-            new_msg.linear.x = lin_x
-            new_msg.angular.z = ang_z
-
+            new_msg.linear.x = msg.linear.x
+            new_msg.angular.z = msg.angular.z
             self.cmd_vel_publisher.publish(new_msg)
             self.get_logger().info(
                 f" Envoi -> Lin: {new_msg.linear.x:.2f} m/s | Ang: {new_msg.angular.z:.2f} rad/s")

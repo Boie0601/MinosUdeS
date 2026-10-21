@@ -61,6 +61,7 @@ class KeyController(Node):
 
         self.publisher = self.create_publisher(Twist, "/cmd_vel", 1)
         self.publisher_state = self.create_publisher(String, "/key_state", 1)
+        
 
         # QoS pour que le message soit conservé (Transient Local)
         latch_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -74,6 +75,11 @@ class KeyController(Node):
             String, "robot_state", self.robot_state_callback, 10
         )
         self.robot_state = ""
+
+        self.subscription_plc_state = self.create_subscription(
+            String, "plc_state", self.plc_state_callback, 10
+        )
+        self.plc_state = ""
 
         self.command_message = Twist()
         self.create_timer(0.1, self.publish_command)
@@ -97,7 +103,36 @@ class KeyController(Node):
         return cmd
 
     def robot_state_callback(self, msg):
+        previous = self.robot_state
         self.robot_state = msg.data
+
+        # Entrée en Stop : remet la consigne à zéro (front montant seulement)
+        if self.robot_state == "Stop" and previous != "Stop":
+            self.command_message = Twist()
+            self.publisher.publish(Twist())
+            self.get_logger().info("Stop : vitesses remises à 0")
+
+        # Entrée en Stop : remet la consigne à zéro (front montant seulement)
+        elif self.robot_state == "Arret_Urgence" and previous != "Arret_Urgence":
+            self.command_message = Twist()
+            self.publisher.publish(Twist())
+            self.get_logger().info("Arret_Urgence : vitesses remises à 0")
+
+    def plc_state_callback(self, msg):
+        previous = self.plc_state
+        self.plc_state = msg.data
+
+        # Entrée en Stop PLC : remet la consigne à zéro (front montant seulement)
+        if self.plc_state == "Stop" and previous != "Stop":
+            self.command_message = Twist()
+            self.publisher.publish(Twist())
+            self.get_logger().info("PLC Stop : vitesses remises à 0")
+
+        # Entrée en arrêt d'urgence PLC : zéro immédiat
+        if self.plc_state == "Arret_Urgence" and previous != "Arret_Urgence":
+            self.command_message = Twist()
+            self.publisher.publish(Twist())
+            self.get_logger().warn("PLC urgence : vitesses remises à 0")
 
     def _read_key(self) -> str:
         """Vide tout le tampon clavier et retourne seulement la DERNIÈRE touche.
