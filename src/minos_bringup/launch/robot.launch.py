@@ -5,7 +5,30 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import Command, LaunchConfiguration
+from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
+
+
+# ------------------------------------------------------------------
+# Shared with the simulation launch file
+# ------------------------------------------------------------------
+
+# Same robot model as display.launch.py (simulation).
+# >>> Set this to the exact file display.launch.py loads. <<<
+URDF_FILE = os.path.join(
+    get_package_share_directory('minos_description'),
+    'urdf',
+    'minos.urdf.xacro'
+)
+
+# Same RViz config as the simulation. Passed explicitly so
+# rviz.launch.py doesn't fall back to its own default.
+RVIZ_CONFIG = os.path.join(
+    get_package_share_directory('minos_bringup'),
+    'rviz',
+    'minos.rviz'
+)
 
 
 def inc(pkg, file, args=None, condition=None):
@@ -27,6 +50,13 @@ def generate_launch_description():
     imu = LaunchConfiguration('imu')
     hardware = LaunchConfiguration('hardware')
     rviz = LaunchConfiguration('rviz')
+    joint_states = LaunchConfiguration('joint_state_publisher')
+
+    # Same xacro -> URDF as in simulation
+    robot_description = ParameterValue(
+        Command(['xacro ', URDF_FILE]),
+        value_type=str
+    )
 
     return LaunchDescription([
         DeclareLaunchArgument('navigation', default_value='false', description='Start Nav2 only after sensor/TF validation'),
@@ -41,12 +71,34 @@ def generate_launch_description():
             default_value='true',
             description='Start PLC communication and wheel odometry'
         ),
+        DeclareLaunchArgument(
+            'joint_state_publisher',
+            default_value='true',
+            description='Publish /joint_states for non-fixed joints (wheels). '
+                        'Set false if minos_hardware already publishes /joint_states.'
+        ),
 
-        # Robot model / fixed TFs
-        inc(
-            'minos_description',
-            'description.launch.py',
-            {'use_sim_time': 'false'}
+        # ----------------------------------------------------------
+        # Robot model (same URDF as simulation, without Gazebo)
+        # ----------------------------------------------------------
+        Node(
+            package='robot_state_publisher',
+            executable='robot_state_publisher',
+            name='robot_state_publisher',
+            output='screen',
+            parameters=[{
+                'robot_description': robot_description,
+                'use_sim_time': False,
+            }],
+        ),
+
+        Node(
+            package='joint_state_publisher',
+            executable='joint_state_publisher',
+            name='joint_state_publisher',
+            output='screen',
+            parameters=[{'use_sim_time': False}],
+            condition=IfCondition(joint_states),
         ),
 
         # RPLIDAR A2M12 -> /scan
@@ -129,6 +181,9 @@ def generate_launch_description():
                 'publish_tf_map': 'true',
 
                 'rtabmap_viz': 'true',
+
+                # Same as simulation: don't let RTAB-Map start its own RViz
+                'rviz': 'false',
             },
             IfCondition(rtabmap)
         ),
@@ -140,12 +195,13 @@ def generate_launch_description():
             IfCondition(navigation)
         ),
 
-        # RViz + voxel_cloud for the camera point cloud
+        # RViz (same config as simulation) + voxel_cloud for the camera point cloud
         inc(
             'minos_bringup',
             'rviz.launch.py',
             {
                 'use_sim_time': 'false',
+                'rviz_cfg': RVIZ_CONFIG,
 
                 'rgb_topic': '/camera/camera/color/image_raw',
                 'depth_topic': '/camera/camera/aligned_depth_to_color/image_raw',

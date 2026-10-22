@@ -11,6 +11,11 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+#
+# Adapted for Minos: shared RViz launch for simulation and the real robot.
+#   - 'rviz_cfg' selects the RViz config (default: minos_bringup/rviz/minos.rviz)
+#   - 'rgb_topic' / 'depth_topic' / 'camera_info_topic' feed voxel_cloud,
+#     which builds the camera point cloud shown in RViz.
 
 import os
 
@@ -27,16 +32,22 @@ from nav2_common.launch import ReplaceString
 
 
 def generate_launch_description():
-    # Get the launch directory
-    bringup_dir = get_package_share_directory('nav2_bringup')
+    bringup_dir = get_package_share_directory('minos_bringup')
 
-    # Create the launch configuration variables
+    # Launch configuration variables
     namespace = LaunchConfiguration('namespace')
     use_namespace = LaunchConfiguration('use_namespace')
-    rviz_config_file = LaunchConfiguration('rviz_config')
+    rviz_config_file = LaunchConfiguration('rviz_cfg')
     use_sim_time = LaunchConfiguration('use_sim_time')
 
-    # Declare the launch arguments
+    voxel_cloud = LaunchConfiguration('voxel_cloud')
+    rgb_topic = LaunchConfiguration('rgb_topic')
+    depth_topic = LaunchConfiguration('depth_topic')
+    camera_info_topic = LaunchConfiguration('camera_info_topic')
+
+    # ------------------------------------------------------------------
+    # Arguments
+    # ------------------------------------------------------------------
     declare_namespace_cmd = DeclareLaunchArgument(
         'namespace',
         default_value='navigation',
@@ -52,18 +63,44 @@ def generate_launch_description():
         description='Whether to apply a namespace to the navigation stack',
     )
 
+    # Same name as the argument passed by the sim and real-robot launch files
     declare_rviz_config_file_cmd = DeclareLaunchArgument(
-        'rviz_config',
-        default_value=os.path.join(bringup_dir, 'rviz', 'nav2_default_view.rviz'),
-        description='Full path to the RVIZ config file to use',
+        'rviz_cfg',
+        default_value=os.path.join(bringup_dir, 'rviz', 'minos.rviz'),
+        description='Full path to the RViz config file to use',
     )
 
     declare_use_sim_time_cmd = DeclareLaunchArgument(
         'use_sim_time',
         default_value='false',
-        description='Use simulation (Gazebo) clock if true')
+        description='Use simulation (Gazebo) clock if true',
+    )
 
-    # Launch rviz
+    declare_voxel_cloud_cmd = DeclareLaunchArgument(
+        'voxel_cloud',
+        default_value='true',
+        description='Build the camera point cloud (topic: /voxel_cloud)',
+    )
+
+    # Defaults = real robot (RealSense D415). The simulation overrides them.
+    declare_rgb_topic_cmd = DeclareLaunchArgument(
+        'rgb_topic',
+        default_value='/camera/camera/color/image_raw',
+    )
+
+    declare_depth_topic_cmd = DeclareLaunchArgument(
+        'depth_topic',
+        default_value='/camera/camera/aligned_depth_to_color/image_raw',
+    )
+
+    declare_camera_info_topic_cmd = DeclareLaunchArgument(
+        'camera_info_topic',
+        default_value='/camera/camera/color/camera_info',
+    )
+
+    # ------------------------------------------------------------------
+    # RViz
+    # ------------------------------------------------------------------
     start_rviz_cmd = Node(
         condition=UnlessCondition(use_namespace),
         package='rviz2',
@@ -96,6 +133,30 @@ def generate_launch_description():
         ],
     )
 
+    # ------------------------------------------------------------------
+    # voxel_cloud: RGB + depth -> point cloud for RViz
+    # ------------------------------------------------------------------
+    start_voxel_cloud_cmd = Node(
+        condition=IfCondition(voxel_cloud),
+        package='rtabmap_util',
+        executable='point_cloud_xyzrgb',
+        name='voxel_cloud',
+        output='screen',
+        parameters=[{
+            'use_sim_time': use_sim_time,
+            'decimation': 4,
+            'voxel_size': 0.0,
+            'approx_sync': True,
+        }],
+        remappings=[
+            ('rgb/image', rgb_topic),
+            ('depth/image', depth_topic),
+            ('rgb/camera_info', camera_info_topic),
+            ('cloud', 'voxel_cloud'),
+        ],
+    )
+
+    # Closing RViz shuts down this launch
     exit_event_handler = RegisterEventHandler(
         condition=UnlessCondition(use_namespace),
         event_handler=OnProcessExit(
@@ -112,20 +173,24 @@ def generate_launch_description():
         ),
     )
 
-    # Create the launch description and populate
+    # ------------------------------------------------------------------
+    # Launch description
+    # ------------------------------------------------------------------
     ld = LaunchDescription()
 
-    # Declare the launch options
     ld.add_action(declare_namespace_cmd)
     ld.add_action(declare_use_namespace_cmd)
     ld.add_action(declare_rviz_config_file_cmd)
     ld.add_action(declare_use_sim_time_cmd)
+    ld.add_action(declare_voxel_cloud_cmd)
+    ld.add_action(declare_rgb_topic_cmd)
+    ld.add_action(declare_depth_topic_cmd)
+    ld.add_action(declare_camera_info_topic_cmd)
 
-    # Add any conditioned actions
     ld.add_action(start_rviz_cmd)
     ld.add_action(start_namespaced_rviz_cmd)
+    ld.add_action(start_voxel_cloud_cmd)
 
-    # Add other nodes and processes we need
     ld.add_action(exit_event_handler)
     ld.add_action(exit_event_handler_namespaced)
 
