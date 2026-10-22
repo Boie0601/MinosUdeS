@@ -1,0 +1,34 @@
+twist_mux:
+  ros__parameters:
+    use_stamped: False
+    topics:
+      joystick:
+        topic: /cmd_vel_joy
+        timeout: 0.2
+        priority: 100
+      keyboard:
+        topic: /cmd_vel_teleop
+        timeout: 0.5
+        priority: 90
+      navigation:
+        topic: /cmd_vel_nav
+        timeout: 0.5
+        priority: 10
+      student_code:
+        topic: /cmd_vel_student
+        timeout: 0.5
+        priority: 20
+    locks:
+      emergency_stop:
+        topic: /emergency_stop
+        timeout: 0.0
+        priority: 200
+      block_stop:
+        topic: /block_stop
+        timeout: 0.0
+        priority: 190
+      block_autonome: 
+        topic: /block_autonome
+        timeout: 0.0
+        priority: 85
+    

@@ -6,6 +6,7 @@ from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
 
 
 def inc(pkg, file, args=None, condition=None):
@@ -27,15 +28,17 @@ def generate_launch_description():
     imu = LaunchConfiguration('imu')
     hardware = LaunchConfiguration('hardware')
     rviz = LaunchConfiguration('rviz')
+    twist_mux = LaunchConfiguration('twist_mux')
 
     return LaunchDescription([
         DeclareLaunchArgument('navigation', default_value='false', description='Start Nav2 only after sensor/TF validation'),
         DeclareLaunchArgument('teleop', default_value='false'),
-        DeclareLaunchArgument('rtabmap', default_value='false'),
+        DeclareLaunchArgument('rtabmap', default_value='true'),
         DeclareLaunchArgument('lidar', default_value='true'),
         DeclareLaunchArgument('camera', default_value='true'),
         DeclareLaunchArgument('imu', default_value='true'),
         DeclareLaunchArgument('rviz', default_value='false'),
+        DeclareLaunchArgument('twist_mux', default_value='true'),
         DeclareLaunchArgument(
             'hardware',
             default_value='true',
@@ -153,5 +156,13 @@ def generate_launch_description():
                 'camera_info_topic': '/camera/camera/color/camera_info',
             },
             IfCondition(rviz)
+        ),
+
+        # twist_mux: /cmd_vel_teleop + /cmd_vel_nav -> /cmd_vel
+        inc(
+            'minos_bringup',
+            'twist_mux.launch.py',
+            {'use_sim_time': 'false'},
+            IfCondition(twist_mux)
         ),
     ])
