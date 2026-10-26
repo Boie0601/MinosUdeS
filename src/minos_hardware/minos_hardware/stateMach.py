@@ -44,15 +44,16 @@ class RobotStateMachine(Node): # Hérite de Node
 
         # ----- Surveillance caméra -----
         self.camera_received = False
+        self.start_time = self.get_clock().now()
 
         self.last_camera_msg_time = self.get_clock().now()
-        self.camera_timeout_sec = 0.2
+        self.camera_timeout_sec = 0.5
 
         # ----- Surveillance lidar -----
         self.lidar_received = False
 
         self.last_lidar_msg_time = self.get_clock().now()
-        self.lidar_timeout_sec = 0.2
+        self.lidar_timeout_sec = 0.5
 
         self.health_timer = self.create_timer(
             0.1,
@@ -235,8 +236,8 @@ class RobotStateMachine(Node): # Hérite de Node
             new_msg.linear.x = msg.linear.x
             new_msg.angular.z = msg.angular.z
             self.cmd_vel_publisher.publish(new_msg)
-            self.get_logger().info(
-                f" Envoi -> Lin: {new_msg.linear.x:.2f} m/s | Ang: {new_msg.angular.z:.2f} rad/s")
+            """self.get_logger().info(
+                f" Envoi -> Lin: {new_msg.linear.x:.2f} m/s | Ang: {new_msg.angular.z:.2f} rad/s")"""
             
     def joy_callback(self, msg):
         if len(self.last_buttons_state) < len(msg.buttons):
@@ -309,6 +310,12 @@ class RobotStateMachine(Node): # Hérite de Node
             self.Stop()
 
     def check_system_health(self):
+        startup_delay = (
+            self.get_clock().now() - self.start_time
+        ).nanoseconds / 1e9
+
+        if startup_delay < 3.0:
+            return
 
         # Évite de repasser sans arrêt en urgence
         if self.current_state == self.ARRET_URGENCE:
