@@ -196,14 +196,14 @@ class RobotStateMachine(Node): # Hérite de Node
 
         if len(msg.data) == 0:
             self.get_logger().error("Image caméra vide")
-            self.Urgence()
+            #self.Urgence()
             return
 
         if msg.width == 0 or msg.height == 0:
             self.get_logger().error(
                 f"Image invalide : {msg.width}x{msg.height}"
             )
-            self.Urgence()
+            #self.Urgence()
             return
 
         self.camera_received = True
@@ -227,7 +227,7 @@ class RobotStateMachine(Node): # Hérite de Node
                 "Scan lidar invalide"
             )
 
-            self.Urgence()
+            #self.Urgence()
             return
 
         self.lidar_received = True
@@ -348,7 +348,7 @@ class RobotStateMachine(Node): # Hérite de Node
                         self.get_logger().error(
                             f"Perte moteur gauche : L={self.msg_l.can_id}"
                         )
-                        self.Urgence()
+                        #self.Urgence()
                         return
 
         #
@@ -358,7 +358,7 @@ class RobotStateMachine(Node): # Hérite de Node
                         self.get_logger().error(
                             f"Perte moteur droit : R={self.msg_r.can_id}"
                         )
-                        self.Urgence()
+                        #self.Urgence()
                         return
 
         #
@@ -370,7 +370,7 @@ class RobotStateMachine(Node): # Hérite de Node
             if elapsed > self.camera_timeout_sec:
                 self.get_logger().error(f"Timeout caméra : {elapsed:.2f}s")
 
-                self.Urgence()
+                #self.Urgence()
                 return
 
         #
@@ -379,7 +379,7 @@ class RobotStateMachine(Node): # Hérite de Node
         if not self.camera_diagnostic_ok:
             self.get_logger().error("Diagnostic caméra en erreur")
 
-            self.Urgence()
+            #self.Urgence()
             return
 
         #
@@ -392,7 +392,7 @@ class RobotStateMachine(Node): # Hérite de Node
             if elapsed > self.lidar_timeout_sec:
                 self.get_logger().error(f"Timeout lidar : {elapsed:.2f}s")
 
-                self.Urgence()
+                #self.Urgence()
                 return
 
     def publish_current_state(self):
