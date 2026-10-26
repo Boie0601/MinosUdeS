@@ -6,7 +6,6 @@ from geometry_msgs.msg import TwistStamped, Twist
 from sensor_msgs.msg import Joy
 from minos_interfaces.msg import MotorState
 from sensor_msgs.msg import Image
-from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus
 from sensor_msgs.msg import LaserScan
 from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
 
@@ -48,9 +47,6 @@ class RobotStateMachine(Node): # Hérite de Node
 
         self.last_camera_msg_time = self.get_clock().now()
         self.camera_timeout_sec = 0.2
-
-        # ----- Surveillance diagnostics caméra -----
-        self.camera_diagnostic_ok = True
 
         # ----- Surveillance lidar -----
         self.lidar_received = False
@@ -98,13 +94,6 @@ class RobotStateMachine(Node): # Hérite de Node
             "/camera/camera/color/image_raw",
             self.camera_callback,
             10)
-
-        self.create_subscription(
-            DiagnosticArray,
-            "/diagnostics",
-            self.diagnostics_callback,
-            10
-        )
 
         self.lidar_sub = self.create_subscription(
             LaserScan,
@@ -165,9 +154,9 @@ class RobotStateMachine(Node): # Hérite de Node
 
         # PLC entre en urgence -> état neutre Start (pas Urgence, le PLC attend notre reset)
         if new_state == "Arret_Urgence":
-            if self.current_state != self.START:
-                self.get_logger().warn("PLC en urgence -> Start")
-                self._transition(self.START)
+            if self.current_state != self.ARRET_URGENCE:
+                self.get_logger().warn("PLC en urgence -> Arret_Urgence")
+                self.Urgence()
 
         # PLC passe en Stop -> la machine d'état suit
         elif new_state == "Stop":
@@ -193,29 +182,19 @@ class RobotStateMachine(Node): # Hérite de Node
 
         if len(msg.data) == 0:
             self.get_logger().error("Image caméra vide")
-            #self.Urgence()
+            self.Urgence()
             return
 
         if msg.width == 0 or msg.height == 0:
             self.get_logger().error(
                 f"Image invalide : {msg.width}x{msg.height}"
             )
-            #self.Urgence()
+            self.Urgence()
             return
 
         self.camera_received = True
         self.last_camera_msg_time = self.get_clock().now()
 
-    def diagnostics_callback(self, msg):
-        for status in msg.status:
-
-            if "RealSense" in status.name:
-
-                if status.level == DiagnosticStatus.ERROR:
-                    self.camera_diagnostic_ok = False
-                    return
-
-        self.camera_diagnostic_ok = True
 
     def lidar_callback(self, msg):
         if len(msg.ranges) == 0 or msg.angle_increment == 0.0:
@@ -224,7 +203,7 @@ class RobotStateMachine(Node): # Hérite de Node
                 "Scan lidar invalide"
             )
 
-            #self.Urgence()
+            self.Urgence()
             return
 
         self.lidar_received = True
@@ -342,7 +321,7 @@ class RobotStateMachine(Node): # Hérite de Node
                         self.get_logger().error(
                             f"Perte moteur gauche : L={self.msg_l.can_id}"
                         )
-                        #self.Urgence()
+                        self.Urgence()
                         return
 
         #
@@ -352,7 +331,7 @@ class RobotStateMachine(Node): # Hérite de Node
                         self.get_logger().error(
                             f"Perte moteur droit : R={self.msg_r.can_id}"
                         )
-                        #self.Urgence()
+                        self.Urgence()
                         return
 
         #
@@ -364,17 +343,8 @@ class RobotStateMachine(Node): # Hérite de Node
             if elapsed > self.camera_timeout_sec:
                 self.get_logger().error(f"Timeout caméra : {elapsed:.2f}s")
 
-                #self.Urgence()
+                self.Urgence()
                 return
-
-        #
-        # ---------- DIAGNOSTICS ----------
-        #
-        if not self.camera_diagnostic_ok:
-            self.get_logger().error("Diagnostic caméra en erreur")
-
-            #self.Urgence()
-            return
 
         #
         # ---------- LIDAR ----------
@@ -386,7 +356,7 @@ class RobotStateMachine(Node): # Hérite de Node
             if elapsed > self.lidar_timeout_sec:
                 self.get_logger().error(f"Timeout lidar : {elapsed:.2f}s")
 
-                #self.Urgence()
+                self.Urgence()
                 return
 
     def publish_current_state(self):
