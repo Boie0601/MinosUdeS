@@ -63,9 +63,6 @@ class RobotStateMachine(Node): # Hérite de Node
             self.check_system_health
         )
 
-        self.manuel_signal_consumed = False
-        self.last_mode_before_stop = self.START 
-
         self.subscription_emergency = self.create_subscription(
             Bool,
             'emergency_stop',
@@ -178,7 +175,7 @@ class RobotStateMachine(Node): # Hérite de Node
                 self.get_logger().warn("PLC en Stop -> Stop")
                 self.Stop()
 
-        # PLC quitte Stop -> on reprend, on_enter_Start restaure le dernier mode
+        # PLC quitte Stop -> on reprend, on_enter_Start
         elif new_state in ("Start", "Idle"):
             if self.current_state == self.STOP:
                 self.get_logger().info("PLC sorti de Stop -> reprise")
@@ -330,10 +327,7 @@ class RobotStateMachine(Node): # Hérite de Node
             else:
                 self.Fin()
         elif requested == self.STOP:
-            # Stopping() appelle exit() : on ne veut pas tuer le nœud depuis un clic
-            self.get_logger().warn("Interface : Stop non supporté depuis le panneau")
-        else:
-            self.get_logger().error(f"Interface : état inconnu '{requested}'")
+            self.Stop()
 
     def check_system_health(self):
 
@@ -407,17 +401,13 @@ class RobotStateMachine(Node): # Hérite de Node
         self.lock_block_stop.publish(msg)
     
     def manuel_active_callback(self, msg):
-        if self.manuel_signal_consumed:
-            return
         if self.current_state == self.START and msg.data is True:
             self.get_logger().info("Signal manuel reçu.")
-            self.manuel_signal_consumed = True
             self.Joy()
 
     def _transition(self, to_state):
         source_id = self.current_state
         self.current_state = to_state
-        self.manuel_signal_consumed = True 
         
         # 1. Déclenchement automatique des fonctions on_enter_...
         callback_name = f"on_enter_{to_state}"
@@ -468,7 +458,7 @@ class RobotStateMachine(Node): # Hérite de Node
 
 
     def Fin(self):
-        if self.current_state == self.AUTONOME or self.current_state == self.MANUEL or self.current_state == self.SUIVEUR:
+        if self.current_state == self.AUTONOME or self.current_state == self.MANUEL or self.current_state == self.SUIVEUR or self.current_state == self.STOP:
             self._transition(self.START)
         else:
             self.get_logger().error(f"Transition impossible: {self.current_state} -> START")
@@ -501,14 +491,12 @@ class RobotStateMachine(Node): # Hérite de Node
 
 
     def on_enter_Manuel(self, event):
-        self.last_mode_before_stop = self.MANUEL
         self.get_logger().info("Mode on_enter_Manuel activé")
         self._set_stop_lock(False)
         msg = Bool(); msg.data = True
         self.lock_autonome.publish(msg)
 
     def on_enter_Autonome(self, event):
-        self.last_mode_before_stop = self.AUTONOME
         self.get_logger().info("Mode AUTONOME activé")
         self._set_stop_lock(False)
         msg = Bool()
@@ -516,7 +504,6 @@ class RobotStateMachine(Node): # Hérite de Node
         self.lock_autonome.publish(msg)
 
     def on_enter_Suiveur(self, event):
-        self.last_mode_before_stop = self.SUIVEUR
         self.get_logger().info("Mode Suiveur activé")
         self._set_stop_lock(False)
         msg = Bool()
@@ -524,23 +511,13 @@ class RobotStateMachine(Node): # Hérite de Node
         self.lock_autonome.publish(msg)
 
     def on_enter_Start(self, source):
-        #if source.id != "":
-        #    self.get_logger().info(f"Fin {source.id} activé")
         if source.id == self.ARRET_URGENCE:
-            self.get_logger().warn(f"URGENCE fini!")
-            # On deactive le verrou pour bloquer le joystick
+            self.get_logger().warn("URGENCE fini!")
             msg = Bool()
             msg.data = False
             self.lock_emergency_stop.publish(msg)
-        self._set_stop_lock(True)   
+        self._set_stop_lock(True)
         self.get_logger().info("Mode Start activé")
-        if source.id == self.STOP:
-            if self.last_mode_before_stop == self.MANUEL:
-                self.Joy()
-            elif self.last_mode_before_stop == self.AUTONOME:
-                self.Auto()
-            elif self.last_mode_before_stop == self.SUIVEUR:
-                self.Follower()
 
     def on_enter_Stop(self, event):
         self.get_logger().info("Mode Stop activé")

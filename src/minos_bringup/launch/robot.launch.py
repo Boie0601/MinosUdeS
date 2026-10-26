@@ -133,6 +133,8 @@ def generate_launch_description():
 
                 'rviz': 'false',
                 'rtabmap_viz': 'false',
+
+                'log_level': 'warn',   # hides the rtabmap INFO stats line
             },
             IfCondition(rtabmap)
         ),
