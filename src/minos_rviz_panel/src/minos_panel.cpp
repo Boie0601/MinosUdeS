@@ -4,21 +4,19 @@
 #include <QFont>
 #include <rviz_common/display_context.hpp>
 #include <pluginlib/class_list_macros.hpp>
+#include <rclcpp/qos.hpp>
 
 namespace minos_rviz_panel
 {
 
-// State published by robot_state_machine (std_msgs/String, 1 Hz + on every transition)
 static const char * kStateTopic = "/robot_state";
-// No message for this long -> state machine shown as offline (it publishes at 1 Hz)
 static constexpr int kStaleTimeoutMs = 3000;
-// Requested state not confirmed after this long -> shown as not confirmed (refused/ignored)
 static constexpr int kRequestTimeoutMs = 3000;
 
-// Topic the panel publishes state requests on (std_msgs/String, e.g. "Autonome")
 static const char * kRequestTopic = "/minos/state_request";
+static const char * kInfoTopic = "/minos/state_info";
+static constexpr int kRefusalDisplayMs = 8000;
 
-// Selector buttons, in grid order (emergency stop has its own button)
 static constexpr std::array<State, 5> kModes = {
   State::START, State::AUTONOME, State::MANUEL, State::SUIVEUR, State::STOP};
 
@@ -26,12 +24,12 @@ const std::map<State, MyPanel::StateStyle> & MyPanel::styles()
 {
   static const std::map<State, StateStyle> s = {
     {State::UNKNOWN,       {"En attente…",      "#555555"}},
-    {State::START,         {"Start",            "#1e88e5"}},  // blue
-    {State::ARRET_URGENCE, {"ARRÊT D'URGENCE",  "#d32f2f"}},  // red
-    {State::AUTONOME,      {"Autonome",         "#2e7d32"}},  // green
-    {State::MANUEL,        {"Manuel",           "#ef6c00"}},  // orange
-    {State::SUIVEUR,       {"Suiveur",          "#7b1fa2"}},  // purple
-    {State::STOP,          {"Stop",             "#616161"}},  // grey
+    {State::START,         {"Start",            "#1e88e5"}},
+    {State::ARRET_URGENCE, {"ARRÊT D'URGENCE",  "#d32f2f"}},
+    {State::AUTONOME,      {"Autonome",         "#2e7d32"}},
+    {State::MANUEL,        {"Manuel",           "#ef6c00"}},
+    {State::SUIVEUR,       {"Suiveur",          "#7b1fa2"}},
+    {State::STOP,          {"Stop",             "#616161"}},
   };
   return s;
 }
@@ -69,7 +67,6 @@ MyPanel::MyPanel(QWidget * parent) : Panel(parent)
 
   auto layout = new QVBoxLayout(this);
 
-  // --- Large confirmed-state badge ---
   auto title = new QLabel("État actuel");
   title->setAlignment(Qt::AlignCenter);
   layout->addWidget(title);
@@ -83,14 +80,18 @@ MyPanel::MyPanel(QWidget * parent) : Panel(parent)
   state_badge_->setFont(badge_font);
   layout->addWidget(state_badge_);
 
-  // Transition status line (kept at a fixed height so the layout doesn't jump)
   transition_label_ = new QLabel;
   transition_label_->setAlignment(Qt::AlignCenter);
   transition_label_->setWordWrap(true);
   transition_label_->setMinimumHeight(24);
   layout->addWidget(transition_label_);
 
-  // --- Mode selectors: show the current state AND request a new one ---
+  reason_label_ = new QLabel;
+  reason_label_->setAlignment(Qt::AlignCenter);
+  reason_label_->setWordWrap(true);
+  reason_label_->setMinimumHeight(40);
+  layout->addWidget(reason_label_);
+
   auto selector_title = new QLabel("Changer d'état");
   selector_title->setAlignment(Qt::AlignCenter);
   layout->addWidget(selector_title);
@@ -108,7 +109,6 @@ MyPanel::MyPanel(QWidget * parent) : Panel(parent)
   }
   layout->addLayout(grid);
 
-  // --- Emergency stop: separate, large, always enabled ---
   estop_button_ = new QPushButton(styles().at(State::ARRET_URGENCE).label);
   estop_button_->setMinimumHeight(56);
   estop_button_->setCursor(Qt::PointingHandCursor);
@@ -130,7 +130,6 @@ MyPanel::MyPanel(QWidget * parent) : Panel(parent)
   setState(State::UNKNOWN);
 }
 
-// ROS setup goes here, NOT in the constructor (the display context isn't ready yet)
 void MyPanel::onInitialize()
 {
   node_ptr_ = getDisplayContext()->getRosNodeAbstraction().lock();
@@ -138,8 +137,6 @@ void MyPanel::onInitialize()
 
   request_pub_ = node->create_publisher<std_msgs::msg::String>(kRequestTopic, 10);
 
-  // Same QoS as the state machine's publisher (reliable, volatile, depth 10).
-  // The callback may run outside the Qt GUI thread, so hand the update to it (queued).
   state_sub_ = node->create_subscription<std_msgs::msg::String>(
     kStateTopic, 10,
     [this](std_msgs::msg::String::ConstSharedPtr msg) {
@@ -147,6 +144,29 @@ void MyPanel::onInitialize()
         this, "setStateFromString", Qt::QueuedConnection,
         Q_ARG(QString, QString::fromStdString(msg->data)));
     });
+
+  info_sub_ = node->create_subscription<minos_interfaces::msg::StateInfo>(
+    kInfoTopic,
+    rclcpp::QoS(1).reliable().transient_local(),
+    [this](minos_interfaces::msg::StateInfo::ConstSharedPtr msg) {
+      QString kind = (msg->kind == minos_interfaces::msg::StateInfo::KIND_EMERGENCY)
+        ? "emergency" : "refused";
+      QMetaObject::invokeMethod(
+        this, "setInfo", Qt::QueuedConnection,
+        Q_ARG(QString, kind),
+        Q_ARG(QString, QString::fromStdString(msg->reason)));
+    });
+}
+
+void MyPanel::setInfo(const QString & kind, const QString & text)
+{
+  if (kind == "emergency") {
+    emergency_reason_ = text;
+  } else if (kind == "refused") {
+    refusal_text_ = text;
+    refusal_elapsed_.restart();
+  }
+  refreshStyles();
 }
 
 void MyPanel::checkTimeouts()
@@ -167,13 +187,18 @@ void MyPanel::checkTimeouts()
     changed = true;
   }
 
+  if (!refusal_text_.isEmpty() && refusal_elapsed_.isValid() &&
+      refusal_elapsed_.elapsed() > kRefusalDisplayMs)
+  {
+    refusal_text_.clear();
+    changed = true;
+  }
+
   if (changed) {
     refreshStyles();
   }
 }
 
-// User clicked a selector: send the request; the display changes only once the
-// state machine confirms it (or immediately, while no state topic is connected).
 void MyPanel::requestState(State state)
 {
   if (request_pub_) {
@@ -183,13 +208,13 @@ void MyPanel::requestState(State state)
   }
 
   if (!state_sub_) {
-    setState(state);   // local echo so the UI can be tested without the state machine
+    setState(state);
     return;
   }
 
   request_failed_ = false;
   if (state == current_state_ && !stale_) {
-    requested_state_ = State::UNKNOWN;   // already there, nothing pending
+    requested_state_ = State::UNKNOWN;
   } else {
     requested_state_ = state;
     request_elapsed_.restart();
@@ -210,10 +235,10 @@ void MyPanel::setState(State state)
   current_state_ = state;
 
   if (requested_state_ == state) {
-    requested_state_ = State::UNKNOWN;   // request fulfilled
+    requested_state_ = State::UNKNOWN;
     request_failed_ = false;
   } else if (changed && request_failed_) {
-    requested_state_ = State::UNKNOWN;   // state moved on since; drop the old failure message
+    requested_state_ = State::UNKNOWN;
     request_failed_ = false;
   }
   refreshStyles();
@@ -221,7 +246,6 @@ void MyPanel::setState(State state)
 
 void MyPanel::refreshStyles()
 {
-  // Badge: confirmed state, or last known state greyed out if the machine went silent
   const auto & cur = styles().at(current_state_);
   if (stale_) {
     state_badge_->setText(cur.label + "\n(hors ligne)");
@@ -231,11 +255,10 @@ void MyPanel::refreshStyles()
   } else {
     state_badge_->setText(cur.label);
     state_badge_->setStyleSheet(QString(
-        "QLabel { background-color: %1; color: white; border-radius: 6px; padding: 8px; }")
+      "QLabel { background-color: %1; color: white; border-radius: 6px; padding: 8px; }")
       .arg(cur.color));
   }
 
-  // Transition status line
   if (requested_state_ != State::UNKNOWN && request_failed_) {
     transition_label_->setText(QString("✕ Changement vers « %1 » non confirmé par la machine à états")
       .arg(styles().at(requested_state_).label));
@@ -253,8 +276,27 @@ void MyPanel::refreshStyles()
     transition_label_->setStyleSheet("QLabel { background: transparent; }");
   }
 
-  // Active: filled with the state colour. Pending request: coloured dashed outline.
-  // Otherwise: neutral, with a hover hint of the state colour.
+  const bool refusal_visible = !refusal_text_.isEmpty() &&
+    refusal_elapsed_.isValid() &&
+    refusal_elapsed_.elapsed() < kRefusalDisplayMs;
+
+  if (current_state_ == State::ARRET_URGENCE && !emergency_reason_.isEmpty()) {
+    QString txt = " Cause de l'urgence : " + emergency_reason_;
+    if (refusal_visible) {
+      txt += "\n✕ " + refusal_text_;
+    }
+    reason_label_->setText(txt);
+    reason_label_->setStyleSheet(
+      "QLabel { color: white; background-color: #8e0000; border-radius: 4px; padding: 4px; }");
+  } else if (refusal_visible) {
+    reason_label_->setText("✕ " + refusal_text_);
+    reason_label_->setStyleSheet(
+      "QLabel { color: #ff8a80; background-color: #4a1f1f; border-radius: 4px; padding: 4px; }");
+  } else {
+    reason_label_->setText("");
+    reason_label_->setStyleSheet("QLabel { background: transparent; }");
+  }
+
   for (size_t i = 0; i < kModes.size(); ++i) {
     const State mode = kModes[i];
     const QString color = styles().at(mode).color;
@@ -276,7 +318,6 @@ void MyPanel::refreshStyles()
     mode_buttons_[i]->setStyleSheet(css);
   }
 
-  // Emergency stop is always red; brighter with a thick border when it's the active state
   const bool estop_active = current_state_ == State::ARRET_URGENCE;
   estop_button_->setStyleSheet(QString(
       "QPushButton { background-color: %1; color: white; border-radius: 6px;"
@@ -286,6 +327,7 @@ void MyPanel::refreshStyles()
     .arg(estop_active ? "#ff1744" : "#c62828")
     .arg(estop_active ? "4px solid yellow" : "2px solid #8e0000"));
 }
+
 }  // namespace minos_rviz_panel
 
 PLUGINLIB_EXPORT_CLASS(minos_rviz_panel::MyPanel, rviz_common::Panel)

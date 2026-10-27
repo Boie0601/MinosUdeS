@@ -9,10 +9,11 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
-  <depend>rclpp</depend>
+   <depend>rclcpp</depend>
   <depend>rviz_common</depend>
   <depend>pluginlib</depend>
   <depend>std_msgs</depend>
+  <depend>minos_interfaces</depend>
   <build_depend>qtbase5-dev</build_depend>
   <exec_depend>libqt5-widgets</exec_depend>
 
