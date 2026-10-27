@@ -208,7 +208,7 @@ class PlcCommunication(Node):
             if current_time - self.last_cmd_rx_time > CMD_TIMEOUT:
                 v_left_ms_des = 0.0
                 v_right_ms_des = 0.0
-                self.get_logger().warn("Aucune commande reçue, arrêt du robot.", throttle_duration_sec=1.0)
+                #self.get_logger().warn("Aucune commande reçue, arrêt du robot.", throttle_duration_sec=1.0)
             else:
                 v_left_ms_des = lin.x - ang.z * DISTANCE_ENTRE_ROUES / 2
                 v_right_ms_des = lin.x + ang.z * DISTANCE_ENTRE_ROUES / 2
