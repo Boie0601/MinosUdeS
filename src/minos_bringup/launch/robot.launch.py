@@ -9,6 +9,12 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 
+# Maps live here (shared with the simulation maps, different file name).
+# SQLite does not create missing directories, so make sure it exists.
+MAPS_DIR = os.path.expanduser('~/Minos/src/minos_navigation/maps')
+os.makedirs(MAPS_DIR, exist_ok=True)
+
+
 def inc(pkg, file, args=None, condition=None):
     return IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -29,6 +35,9 @@ def generate_launch_description():
     hardware = LaunchConfiguration('hardware')
     rviz = LaunchConfiguration('rviz')
     twist_mux = LaunchConfiguration('twist_mux')
+    localization = LaunchConfiguration('localization')
+    database_path = LaunchConfiguration('database_path')
+    initial_pose = LaunchConfiguration('initial_pose')
 
     return LaunchDescription([
         DeclareLaunchArgument('navigation', default_value='false', description='Start Nav2 only after sensor/TF validation'),
@@ -43,6 +52,29 @@ def generate_launch_description():
             'hardware',
             default_value='true',
             description='Start PLC communication and wheel odometry'
+        ),
+
+        # RTAB-Map mode and database
+        #
+        # Mapping:       localization:=false
+        # Load the map:  localization:=true (default)
+        DeclareLaunchArgument(
+            'localization',
+            default_value='false',
+            description='true = load the saved map and localize in it; '
+                        'false = mapping (adds to the database).'
+        ),
+        DeclareLaunchArgument(
+            'database_path',
+            default_value=os.path.join(MAPS_DIR, 'minos_real.db'),
+            description='RTAB-Map database for the real robot '
+                        '(kept separate from the simulation databases).'
+        ),
+        DeclareLaunchArgument(
+            'initial_pose',
+            default_value='',
+            description='Localization mode only: "x y z roll pitch yaw" of the '
+                        'robot in the map frame at startup. Empty = RTAB-Map default.'
         ),
 
         # Robot model / fixed TFs
@@ -114,6 +146,11 @@ def generate_launch_description():
             {
                 'use_sim_time': 'false',
                 'frame_id': 'base_footprint',
+
+                # Mapping vs. localization, and which map file to use
+                'localization': localization,
+                'database_path': database_path,
+                'initial_pose': initial_pose,
 
                 'rgb_topic': '/camera/camera/color/image_raw',
                 'depth_topic': '/camera/camera/aligned_depth_to_color/image_raw',

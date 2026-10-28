@@ -95,6 +95,7 @@ class KeyController(Node):
         self.get_logger().info(
             "Hold W/A/S/D to move (releasing stops). SPACE: Stop. Ctrl+C: quit."
         )
+        self.get_logger().info("Pour changer l'état de la machine à état utilisez:")
         self.get_logger().info(
             "P: Manuel, O: Automatique, I: Follower, U: Urgence, Y: Fin urgence"
         )

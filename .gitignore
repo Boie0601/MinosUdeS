@@ -8,4 +8,4 @@ __pycache__/
 *.pyc
 *.py[cod]
 
-src/minos_navigation/maps/minos_real.db
+src/minos_navigation/maps

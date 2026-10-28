@@ -9,6 +9,12 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 
 
+# Simulation maps live here, one database per Gazebo world.
+# SQLite does not create missing directories, so make sure it exists.
+MAPS_DIR = os.path.expanduser('~/Minos/src/minos_navigation/maps')
+os.makedirs(MAPS_DIR, exist_ok=True)
+
+
 def include_launch(package, filename, args=None, condition=None):
     return IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -30,6 +36,9 @@ def generate_launch_description():
     main_rviz = LaunchConfiguration('main_rviz')
     teleop = LaunchConfiguration('teleop')
     rtabmap_viz = LaunchConfiguration('rtabmap_viz')
+    localization = LaunchConfiguration('localization')
+    database_path = LaunchConfiguration('database_path')
+    initial_pose = LaunchConfiguration('initial_pose')
 
     # Passed explicitly: rtabmap.launch.py also declares 'rviz_cfg' and its
     # default would otherwise leak into rviz.launch.py.
@@ -68,6 +77,34 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'rtabmap_viz',
             default_value='false'
+        ),
+
+        # ----------------------------------------------------------
+        # RTAB-Map mode and database
+        #
+        # Mapping:       localization:=false
+        # Load the map:  localization:=true (default)
+        # ----------------------------------------------------------
+        DeclareLaunchArgument(
+            'localization',
+            default_value='true',
+            description='true = load the saved map and localize in it; '
+                        'false = mapping (adds to the database).'
+        ),
+
+        DeclareLaunchArgument(
+            'database_path',
+            # e.g. ~/maps/minos_sim_office.db for world:=office
+            default_value=[os.path.join(MAPS_DIR, 'minos_sim_'), world, '.db'],
+            description='RTAB-Map database for this simulated world '
+                        '(kept separate from the real-robot database).'
+        ),
+
+        DeclareLaunchArgument(
+            'initial_pose',
+            default_value='',
+            description='Localization mode only: "x y z roll pitch yaw" of the '
+                        'robot in the map frame at startup. Empty = RTAB-Map default.'
         ),
 
         # ----------------------------------------------------------
@@ -116,11 +153,18 @@ def generate_launch_description():
         # ----------------------------------------------------------
         include_launch(
             'minos_rtabmap',
-            'rtabmap.launch.py',
+            'rtabmap_cam.launch.py',
             {
                 'use_sim_time': 'true',
+                'frame_id': 'base_footprint',
+
+                # Mapping vs. localization, and which map file to use
+                'localization': localization,
+                'database_path': database_path,
+                'initial_pose': initial_pose,
 
                 'visual_odometry': 'false',
+                'icp_odometry': 'false',
                 'odom_topic': '/odometry/filtered',
 
                 'imu_topic': '/imu/data',
@@ -132,6 +176,7 @@ def generate_launch_description():
                 'scan_topic': '/scan',
                 'subscribe_scan': 'true',
 
+                'map_frame_id': 'map',
                 'publish_tf_map': 'true',
 
                 # RTAB-Map GUI is optional.

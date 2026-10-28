@@ -188,6 +188,8 @@ class PlcCommunication(Node):
         
         state_code = self.state_map.get(self.robot_state, 0)
 
+        state_code = self.state_map.get(self.robot_state, 0)
+
         if self.lin is None or self.ang is None:
             v_left_erpm = 0
             v_right_erpm = 0

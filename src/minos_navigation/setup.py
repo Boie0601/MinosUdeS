@@ -24,6 +24,7 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
+            'megageniale_demo = minos_navigation.megageniale_demo:main',
             'nav2_cancel_space = minos_navigation.nav2_cancel_space:main',
         ],
     },
