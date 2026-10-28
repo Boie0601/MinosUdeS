@@ -60,7 +60,7 @@ def generate_launch_description():
         # Load the map:  localization:=true (default)
         DeclareLaunchArgument(
             'localization',
-            default_value='true',
+            default_value='false',
             description='true = load the saved map and localize in it; '
                         'false = mapping (adds to the database).'
         ),

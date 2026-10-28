@@ -59,7 +59,7 @@ class KeyController(Node):
         super().__init__("keyboard_controller")
         KeyController.node_instance = self
 
-        self.publisher = self.create_publisher(Twist, "/cmd_vel", 1)
+        self.publisher = self.create_publisher(Twist, "/cmd_vel_teleop", 1)
         self.publisher_state = self.create_publisher(String, "/key_state", 1)
 
         # QoS pour que le message soit conservé (Transient Local)
