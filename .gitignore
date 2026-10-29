@@ -1,0 +1,11 @@
+.venv/
+build/
+install/
+log/
+
+# Python cache
+__pycache__/
+*.pyc
+*.py[cod]
+
+src/minos_navigation/maps
