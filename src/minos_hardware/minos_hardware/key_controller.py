@@ -28,6 +28,8 @@ STATE_KEYS = {
     'i': "Follower",
     'u': "Urgence",
     'y': "Fin",
+    't': "Stop",
+    'r': "Start",
 }
 # Time without a key before we consider it "released".
 # Terminal auto-repeat has an initial delay (~0.25-0.5 s) before repeating.
@@ -97,7 +99,7 @@ class KeyController(Node):
         )
         self.get_logger().info("Pour changer l'état de la machine à état utilisez:")
         self.get_logger().info(
-            "P: Manuel, O: Automatique, I: Follower, U: Urgence, Y: Fin urgence"
+            "P: Manuel, O: Automatique, I: Follower, U: Urgence, Y: Fin urgence, T: Stop, R: Start"
         )
 
     # ------------------------------------------------------------------

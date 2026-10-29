@@ -302,6 +302,14 @@ class RobotStateMachine(Node): # Hérite de Node
             self.get_logger().info("Bouton y")
             self.Fin_Urgence()
 
+        if msg.data == "Stop":
+            self.get_logger().info("Bouton t")
+            self.Stop()
+
+        if msg.data == "Start":
+            self.get_logger().info("Bouton r")
+            self.Fin()
+
     def panel_request_callback(self, msg):
         requested = msg.data.strip()
         self.get_logger().info(f"Interface : demande -> {requested}")
