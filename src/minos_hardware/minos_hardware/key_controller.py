@@ -3,39 +3,25 @@ import atexit
 import select
 import sys
 import termios
-import time
 import tty
 from typing import Optional
 
 import rclpy  # pyright: ignore[reportMissingImports]
 from geometry_msgs.msg import Twist  # pyright: ignore[reportMissingImports]
 from rclpy.node import Node  # pyright: ignore[reportMissingImports]
-from rclpy.qos import QoSProfile, DurabilityPolicy
+from rclpy.qos import QoSProfile, DurabilityPolicy  # Pour le Transient Local
 from std_msgs.msg import String, Bool
 
-LINEAR_SPEED = 0.3   # m/s
+LINEAR_SPEED = 0.6  # m/s
+# À CONFIRMER ON VEUT QUOI
 ANGULAR_SPEED = 0.8  # rad/s
 
-KEYMAP = {  # key: (linear.x, angular.z)
-    'w': (LINEAR_SPEED, 0.0),
-    's': (-LINEAR_SPEED, 0.0),
-    'a': (0.0, ANGULAR_SPEED),
-    'd': (0.0, -ANGULAR_SPEED),
-}
-STATE_KEYS = {
-    'p': "Manuel",
-    'o': "Autonome",
-    'i': "Follower",
-    'u': "Urgence",
-    'y': "Fin",
-    't': "Stop",
-    'r': "Start",
-}
-# Time without a key before we consider it "released".
-# Terminal auto-repeat has an initial delay (~0.25-0.5 s) before repeating.
-# Raise this value if the robot stutters at the start of a press.
-KEY_TIMEOUT = 0.15
 
+# ---------------------------------------------------------------------------
+# Gestion du terminal : on sauvegarde l'état AVANT de toucher à quoi que ce
+# soit et on garantit sa restauration, peu importe comment le programme se
+# termine (Ctrl+C, exception, shutdown ROS, etc.).
+# ---------------------------------------------------------------------------
 _saved_term_settings = None
 
 
@@ -54,12 +40,12 @@ def _setup_terminal(logger):
     if not sys.stdin.isatty():
         logger.warn(
             "stdin n'est pas un terminal : mode clavier indisponible. "
-            "Lancez ce noeud dans un terminal normal."
+            "Lancez ce noeud dans un terminal normal (pas dans un launch en arrière-plan)."
         )
         return
     try:
         _saved_term_settings = termios.tcgetattr(sys.stdin)
-        atexit.register(_restore_terminal)
+        atexit.register(_restore_terminal)  # filet de sécurité
         tty.setcbreak(sys.stdin.fileno())
     except Exception as e:
         logger.warn(f"Terminal raw mode not available: {e}.")
@@ -77,55 +63,42 @@ class KeyController(Node):
         self.publisher_sim = self.create_publisher(Twist, "/cmd_vel", 1)
         self.publisher_state = self.create_publisher(String, "/key_state", 1)
 
+        # QoS pour que le message soit conservé (Transient Local)
         latch_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+
+        # Publisher pour notifier la State Machine
         self.status_pub = self.create_publisher(Bool, "/manuel_active", latch_qos)
         self.status_pub.publish(Bool(data=True))
 
+        # Abonnement pour l'urgence venant du PLC
+        self.subscription_robot_state = self.create_subscription(
+            String, "robot_state", self.robot_state_callback, 10
+        )
         self.robot_state = ""
-        self.plc_state = ""
-        self.create_subscription(String, "robot_state", self.robot_state_callback, 10)
-        self.create_subscription(String, "plc_state", self.plc_state_callback, 10)
 
-        self.last_key: Optional[str] = None
-        self.last_key_time = 0.0
-        self.was_moving = False
+        self.command_message = Twist()
+        self.create_timer(0.1, self.publish_command)
 
         _setup_terminal(self.get_logger())
 
-        self.create_timer(0.05, self.update)  # 20 Hz, the only timer
-
         self.get_logger().info("Keyboard Controller started.")
+        self.get_logger().info("Use WASD to move. Space to stop. Ctrl+C to quit.")
         self.get_logger().info(
-            "Hold W/A/S/D to move (releasing stops). SPACE: Stop. Ctrl+C: quit."
+            "W: Forward, S: Backward, A: Turn Left, D: Turn Right, "
+            "X: Stop turning, SPACE: Stop"
         )
         self.get_logger().info("Pour changer l'état de la machine à état utilisez:")
         self.get_logger().info(
-            "P: Manuel, O: Automatique, I: Follower, U: Urgence, Y: Fin urgence, T: Stop, R: Start"
+            "P: Manuel, O: Automatique, I: Follower, U: Urgence, Y: Fin urgence"
         )
 
-    # ------------------------------------------------------------------
-    def stop(self, reason: str = ""):
-        """Reset the command and publish an explicit zero Twist."""
-        self.last_key = None
-        self.was_moving = False
-        self.publisher.publish(Twist())
-        if reason:
-            self.get_logger().info(reason)
-
-    def _on_state_change(self, new, previous, label):
-        if new in ("Stop", "Arret_Urgence") and previous != new:
-            self.stop(f"{label} {new} : vitesses remises à 0")
+    def clip_speed(self, cmd: Twist) -> Twist:
+        cmd.linear.x = min(max(cmd.linear.x, -LINEAR_SPEED), LINEAR_SPEED)
+        cmd.angular.z = min(max(cmd.angular.z, -ANGULAR_SPEED), ANGULAR_SPEED)
+        return cmd
 
     def robot_state_callback(self, msg):
-        previous, self.robot_state = self.robot_state, msg.data
-        self._on_state_change(self.robot_state, previous, "Robot")
-
-    def cmd_publisher(self):
-        """/clock n'est publié que par le pont Gazebo : en simulation on publie
-        sur /cmd_vel, sinon sur /cmd_vel_teleop (twist_mux du vrai robot)."""
-        if self.count_publishers("/clock") > 0:
-            return self.publisher_sim
-        return self.publisher
+        self.robot_state = msg.data
 
     def _read_key(self) -> str:
         """Vide tout le tampon clavier et retourne seulement la DERNIÈRE touche.
@@ -138,28 +111,49 @@ class KeyController(Node):
             key = sys.stdin.read(1)
         return key
 
-    def update(self):
-        key = self.read_key()
-        now = time.monotonic()
+    def cmd_publisher(self):
+        """/clock n'est publié que par le pont Gazebo : en simulation on publie
+        sur /cmd_vel, sinon sur /cmd_vel_teleop (twist_mux du vrai robot)."""
+        if self.count_publishers("/clock") > 0:
+            return self.publisher_sim
+        return self.publisher
 
-        if key == '\x03':  # Ctrl+C in cbreak mode
-            raise KeyboardInterrupt
+    def publish_command(self):
+        last_key_pressed = self._read_key()
 
-        # State machine keys
-        if key in STATE_KEYS:
-            self.publisher_state.publish(String(data=STATE_KEYS[key]))
-            self.get_logger().info(f"Etat demandé : {STATE_KEYS[key]}")
+        if last_key_pressed in ["p", "o", "i", "u", "y"]:
+            mapping = {
+                "p": "Manuel",
+                "o": "Autonome",
+                "i": "Follower",
+                "u": "Urgence",
+                "y": "Fin",
+            }
+            self.publisher_state.publish(String(data=mapping[last_key_pressed]))
             return
 
-        # Emergency: no speed command
-        if self.robot_state == "Arret_Urgence" or self.plc_state == "Arret_Urgence":
-            if self.was_moving:
-                self.stop("Urgence : vitesses remises à 0")
+        if self.robot_state == "Arret_Urgence":
+            # On remet la commande à zéro (le tampon clavier est déjà vidé par _read_key)
+            self.command_message = Twist()
+            print("État d'urgence activé, les commandes de vitesse ne sont pas envoyées.")
             return
 
-        if key == ' ':
-            self.stop("SPACE : stop")
-            return
+        # Chaque touche FIXE la vitesse de SON axe (pas d'accumulation),
+        # sans toucher à l'autre axe -> on peut avancer et tourner en même temps.
+        cmd = self.command_message
+        if last_key_pressed == "w":
+            cmd.linear.x += LINEAR_SPEED
+        elif last_key_pressed == "s":
+            cmd.linear.x += -LINEAR_SPEED
+        elif last_key_pressed == "a":
+            cmd.angular.z += ANGULAR_SPEED
+        elif last_key_pressed == "d":
+            cmd.angular.z += -ANGULAR_SPEED
+        # elif last_key_pressed == "x":
+        #     cmd.angular.z = 0.0  # arrête de tourner, garde la vitesse linéaire
+        elif last_key_pressed == " ":
+            cmd.linear.x = 0.0
+            cmd.angular.z = 0.0
 
         self.cmd = self.clip_speed(self.command_message)
         self.cmd_publisher().publish(self.cmd)
@@ -167,10 +161,7 @@ class KeyController(Node):
             self.get_logger().info(f"Touche : {last_key_pressed}")
 
     def destroy_node(self):
-        try:
-            self.publisher.publish(Twist())
-        except Exception:
-            pass
+        # 1. Toujours restaurer le terminal EN PREMIER, séparément du reste
         _restore_terminal()
 
         # 2. Ensuite, tenter de notifier la state machine (peut échouer si le
