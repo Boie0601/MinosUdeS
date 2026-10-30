@@ -56,8 +56,8 @@ def generate_launch_description():
 
         # RTAB-Map mode and database
         #
-        # Mapping:       localization:=false
-        # Load the map:  localization:=true (default)
+        # Mapping:       localization:=false (default)
+        # Load the map:  localization:=true
         DeclareLaunchArgument(
             'localization',
             default_value='false',

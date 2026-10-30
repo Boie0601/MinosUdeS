@@ -74,6 +74,7 @@ class KeyController(Node):
         KeyController.node_instance = self
 
         self.publisher = self.create_publisher(Twist, "/cmd_vel_teleop", 1)
+        self.publisher_sim = self.create_publisher(Twist, "/cmd_vel", 1)
         self.publisher_state = self.create_publisher(String, "/key_state", 1)
 
         latch_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -119,16 +120,20 @@ class KeyController(Node):
         previous, self.robot_state = self.robot_state, msg.data
         self._on_state_change(self.robot_state, previous, "Robot")
 
-    def plc_state_callback(self, msg):
-        previous, self.plc_state = self.plc_state, msg.data
-        self._on_state_change(self.plc_state, previous, "PLC")
+    def cmd_publisher(self):
+        """/clock n'est publié que par le pont Gazebo : en simulation on publie
+        sur /cmd_vel, sinon sur /cmd_vel_teleop (twist_mux du vrai robot)."""
+        if self.count_publishers("/clock") > 0:
+            return self.publisher_sim
+        return self.publisher
 
-    # ------------------------------------------------------------------
-    def read_key(self) -> Optional[str]:
-        """Drain the buffer and return the latest key (None if nothing)."""
-        if not sys.stdin.isatty():
-            return None
-        key = None
+    def _read_key(self) -> str:
+        """Vide tout le tampon clavier et retourne seulement la DERNIÈRE touche.
+        Évite que les touches en auto-répétition s'empilent et continuent
+        d'agir après qu'on les a relâchées."""
+        if _saved_term_settings is None:
+            return ""
+        key = ""
         while select.select([sys.stdin], [], [], 0)[0]:
             key = sys.stdin.read(1)
         return key
@@ -156,19 +161,10 @@ class KeyController(Node):
             self.stop("SPACE : stop")
             return
 
-        if key in KEYMAP:
-            self.last_key, self.last_key_time = key, now
-
-        active = self.last_key is not None and (now - self.last_key_time) < KEY_TIMEOUT
-        if active:
-            lin, ang = KEYMAP[self.last_key]
-            msg = Twist()
-            msg.linear.x = lin
-            msg.angular.z = ang
-            self.publisher.publish(msg)
-            self.was_moving = True
-        elif self.was_moving:
-            self.stop()  # key released -> explicit zero Twist
+        self.cmd = self.clip_speed(self.command_message)
+        self.cmd_publisher().publish(self.cmd)
+        if last_key_pressed:
+            self.get_logger().info(f"Touche : {last_key_pressed}")
 
     def destroy_node(self):
         try:
@@ -176,6 +172,15 @@ class KeyController(Node):
         except Exception:
             pass
         _restore_terminal()
+
+        # 2. Ensuite, tenter de notifier la state machine (peut échouer si le
+        #    contexte ROS est déjà fermé par Ctrl+C — ce n'est pas grave)
+        if rclpy.ok():
+            try:
+                self.status_pub.publish(Bool(data=False))
+                self.cmd_publisher().publish(Twist())  # arrêt du robot par sécurité
+            except Exception:
+                pass
         super().destroy_node()
 
 
