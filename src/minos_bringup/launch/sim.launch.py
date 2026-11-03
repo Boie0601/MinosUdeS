@@ -39,6 +39,8 @@ def generate_launch_description():
     localization = LaunchConfiguration('localization')
     database_path = LaunchConfiguration('database_path')
     initial_pose = LaunchConfiguration('initial_pose')
+    twist_mux = LaunchConfiguration('twist_mux')
+
 
     # Passed explicitly: rtabmap.launch.py also declares 'rviz_cfg' and its
     # default would otherwise leak into rviz.launch.py.
@@ -49,6 +51,8 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument('twist_mux', default_value='true'),
+
         DeclareLaunchArgument(
             'world',
             default_value='office'
@@ -136,6 +140,12 @@ def generate_launch_description():
         # ----------------------------------------------------------
         # Teleoperation + twist_mux
         # ----------------------------------------------------------
+        include_launch(
+            'minos_bringup',
+            'twist_mux.launch.py',
+            {'use_sim_time': 'true'},
+            IfCondition(twist_mux)
+        ),
         include_launch(
             'minos_teleop',
             'teleop.launch.py',

@@ -331,7 +331,7 @@ collision_monitor:
     base_frame_id: "base_footprint"
     odom_frame_id: "odom"
     cmd_vel_in_topic: "cmd_vel_smoothed"
-    cmd_vel_out_topic: "cmd_vel_nav"
+    cmd_vel_out_topic: "cmd_vel_nav_safe"  # must differ from cmd_vel_nav (velocity_smoother input), otherwise feedback loop
     state_topic: "collision_monitor_state"
     transform_tolerance: 0.2
     source_timeout: 1.0

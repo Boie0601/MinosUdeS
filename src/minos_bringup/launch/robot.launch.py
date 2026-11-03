@@ -197,7 +197,7 @@ def generate_launch_description():
             IfCondition(rviz)
         ),
 
-        # twist_mux: /cmd_vel_teleop + /cmd_vel_nav -> /cmd_vel
+        # twist_mux: /cmd_vel_teleop + /cmd_vel_nav_safe -> /cmd_vel
         inc(
             'minos_bringup',
             'twist_mux.launch.py',

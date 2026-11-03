@@ -19,7 +19,7 @@ def generate_launch_description():
         DeclareLaunchArgument('use_sim_time', default_value='false'),
         DeclareLaunchArgument('config', default_value=default_config),
 
-        # Sources (/cmd_vel_teleop, /cmd_vel_nav, ...) -> /cmd_vel -> PLC
+        # Sources (/cmd_vel_teleop, /cmd_vel_nav_safe, ...) -> /cmd_vel -> PLC
         Node(
             package='twist_mux',
             executable='twist_mux',
