@@ -44,8 +44,8 @@ ekf_filter_node:
                   false, false, true,
                   true, true, false]
     imu0_relative: false
-    imu0_diffeential: false
+    imu0_differential: false
     imu0_queue_size: 10
-    imu_remove_gravitanional_acceleration: true
+    imu0_remove_gravitational_acceleration: true
 
     use_control: false

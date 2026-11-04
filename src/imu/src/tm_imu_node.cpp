@@ -1,5 +1,10 @@
 #include "tm_imu/tm_imu_node.hpp"
 
+#include <cmath>
+
+// TransducerM accelerations are in g; ROS (REP 103) expects m/s^2
+static constexpr double GRAVITY = 9.80665;
+
 EasyObjectDictionary eOD;
 EasyProfile eP(&eOD);
 
@@ -9,7 +14,7 @@ EasyProfile eP(&eOD);
 
 TMSerial::TMSerial() : rclcpp::Node("tm_imu")
 {
-    // Declare node's parameters default value 
+    // Declare node's parameters default value
     // [NOT NECESSARY TO CHANGE THE FOLLOWING, USE ../config/params.yaml INSTEAD !]
     this->declare_parameter("imu_baudrate",    115200);
     this->declare_parameter("imu_port",        "/dev/ttyUSB0");
@@ -57,6 +62,15 @@ void TMSerial::TimerCallback()
     // Read the values from the Imu sensor
     bool res = OnSerialRX();
     if (!res) return;
+    // Don't publish an invalid orientation (e.g. all zeros while the AHRS boots):
+    // robot_localization would normalize it and produce NaN.
+    const auto & q = imu_data_msg.orientation;
+    const double q_norm = std::sqrt(q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z);
+    if (!std::isfinite(q_norm) || std::fabs(q_norm - 1.0) > 0.1) {
+        RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
+            "Invalid IMU orientation quaternion (norm = %f), not publishing", q_norm);
+        return;
+    }
     // Update the header stamp
     imu_data_msg.header.stamp     = this->get_clock()->now();
     imu_data_rpy_msg.header.stamp = this->get_clock()->now();
@@ -73,7 +87,7 @@ void TMSerial::TimerCallback()
 #ifdef DEBUG_MODE
 void TMSerial::TimerCallback2()
 {
-    RCLCPP_INFO(this->get_logger(), 
+    RCLCPP_INFO(this->get_logger(),
     "Rx byte cnt=%d, TrasnducerM pkg cnt = %d (%f Hz)", count2, count, 1000*((float)count)/(DEBUG_MODE_PRINT_TIMER_MS_));
     count = 0;
     count2 = 0;
@@ -111,21 +125,22 @@ bool TMSerial::OnSerialRX()
     char*  rxData = serialBuffer;                           //         and then convert it to data types acceptable by the
     int    rxSize = ret;                                    //         Communication Abstraction Layer (CAL).
     Ep_Header header;
+    bool got_imu_data = false;  // true only once a packet updated imu_data_msg
     while(EP_SUCC_ == eP.On_RecvPkg(rxData, rxSize, &header)){ // Step 2: Tell the CAL that new data has arrived.
                                                             //         It does not matter if the new data only contains a fraction
                                                             //         of a complete package, nor does it matter if the data is broken
                                                             //         during the transmission. On_RecvPkg() will only return EP_SUCC_
                                                             //         when a complete and correct package has arrived.
-        rxData = 0;                                         //         The while loop ensures no package is omitted. 
+        rxData = 0;                                         //         The while loop ensures no package is omitted.
     	rxSize = 0;
-    	
+
         // Example Reading of the Short ID of the device who send the data:
         uint32 fromId = header.fromId;                      // Step 3.1:  Now we are able to read the received payload data.
                                                             //            header.fromId tells us from which Motion Module the data comes.
-                                                            
+
         //Supress "parameter unused" complier warning:
         (void)fromId;
-        
+
         switch(header.cmd){                                 // Step 3.2: header.cmd tells what kind of data is inside the payload.
             case EP_CMD_ACK_:{                              //           We can use a switch() as demonstrated here to do different
                 Ep_Ack ep_Ack;                              //           tasks for different types of data.
@@ -154,13 +169,14 @@ bool TMSerial::OnSerialRX()
                     imu_data_msg.angular_velocity.y =  gyro_y;
                     imu_data_msg.angular_velocity.z =  gyro_z;
 
-                    imu_data_msg.linear_acceleration.x = acc_x; 
+                    imu_data_msg.linear_acceleration.x = acc_x;
                     imu_data_msg.linear_acceleration.y = acc_y;
                     imu_data_msg.linear_acceleration.z = acc_z;
 
                     imu_data_mag_msg.magnetic_field.x = mag_x;
                     imu_data_mag_msg.magnetic_field.y = mag_y;
                     imu_data_mag_msg.magnetic_field.z = mag_z;
+                    got_imu_data = true;
                     #ifdef DEBUG_MODE
                     //RCLCPP_INFO(this->get_logger(), "RAW pkg");
                     #endif
@@ -187,6 +203,7 @@ bool TMSerial::OnSerialRX()
                     imu_data_msg.orientation.x = q2;
                     imu_data_msg.orientation.y = q3;
                     imu_data_msg.orientation.z = q4;
+                    got_imu_data = true;
                     #ifdef DEBUG_MODE
                     //RCLCPP_INFO(this->get_logger(), "QS1 pkg");
                     #endif
@@ -249,14 +266,16 @@ bool TMSerial::OnSerialRX()
                     imu_data_msg.angular_velocity.y =  wy;
                     imu_data_msg.angular_velocity.z =  wz;
 
-                    imu_data_msg.linear_acceleration.x = ax; 
-                    imu_data_msg.linear_acceleration.y = ay;
-                    imu_data_msg.linear_acceleration.z = az;
+                    imu_data_msg.linear_acceleration.x = ax * GRAVITY;   // g -> m/s^2
+                    imu_data_msg.linear_acceleration.y = ay * GRAVITY;
+                    imu_data_msg.linear_acceleration.z = az * GRAVITY;
 
-                    imu_data_msg.orientation.x = q1;
-                    imu_data_msg.orientation.y = q2;
-                    imu_data_msg.orientation.z = q3;
-                    imu_data_msg.orientation.w = q4;
+                    // (q1,q2,q3,q4) = (w,x,y,z)
+                    imu_data_msg.orientation.w = q1;
+                    imu_data_msg.orientation.x = q2;
+                    imu_data_msg.orientation.y = q3;
+                    imu_data_msg.orientation.z = q4;
+                    got_imu_data = true;
 
                     imu_data_rpy_msg.magnetic_field.x = roll;
                     imu_data_rpy_msg.magnetic_field.y = pitch;
@@ -276,18 +295,21 @@ bool TMSerial::OnSerialRX()
         count++;
         #endif
     } // while()
-    return true;
+    return got_imu_data;
 }
 
-    
+
 void TMSerial::FillCovarianceMatrices()
 {
+    // Diagonal only (indices 0, 4, 8): axes are independent. Filling the
+    // off-diagonals too makes the matrices singular (100% correlated axes).
     for(int i = 0; i < 9; i++){
-        imu_data_msg.orientation_covariance[i]        = 0.1;
-        imu_data_msg.angular_velocity_covariance[i]   = 0.1;
-        imu_data_msg.linear_acceleration_covariance[i]= 0.1;
-        imu_data_rpy_msg.magnetic_field_covariance[i] = 0.1;
-        imu_data_mag_msg.magnetic_field_covariance[i] = 0.1;
+        const double v = (i % 4 == 0) ? 0.1 : 0.0;
+        imu_data_msg.orientation_covariance[i]        = v;
+        imu_data_msg.angular_velocity_covariance[i]   = v;
+        imu_data_msg.linear_acceleration_covariance[i]= v;
+        imu_data_rpy_msg.magnetic_field_covariance[i] = v;
+        imu_data_mag_msg.magnetic_field_covariance[i] = v;
     }
 }
 
