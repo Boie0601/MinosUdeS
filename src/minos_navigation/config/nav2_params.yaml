@@ -67,6 +67,7 @@ bt_navigator:
 
 controller_server:
   ros__parameters:
+    odom_topic: /odometry/filtered
     controller_frequency: 50.0  # <<< A VOIR YYOOOOOO CHANGED (was 10.0)
     costmap_update_timeout: 0.30
     min_x_velocity_threshold: 0.001

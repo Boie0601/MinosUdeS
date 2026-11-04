@@ -509,7 +509,7 @@ def generate_launch_description():
         # This disables both rgbd_odometry and stereo_odometry by default.
         DeclareLaunchArgument('visual_odometry',            default_value='false', description='Launch rtabmap visual odometry node.'),
         DeclareLaunchArgument('icp_odometry',               default_value='false', description='Launch rtabmap icp odometry node.'),
-        DeclareLaunchArgument('odom_topic',                 default_value='odom',  description='Odometry topic name.'),
+        DeclareLaunchArgument('odom_topic',                 default_value='/odometry/filtered',  description='Odometry topic name.'),
         DeclareLaunchArgument('vo_frame_id',                default_value=LaunchConfiguration('odom_topic'), description='Visual/Icp odometry frame ID for TF.'),
         DeclareLaunchArgument('publish_tf_odom',            default_value='true',  description=''),
         DeclareLaunchArgument('odom_tf_angular_variance',   default_value='0.01',    description='If TF is used to get odometry, this is the default angular variance'),
