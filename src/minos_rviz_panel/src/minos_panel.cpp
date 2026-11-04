@@ -17,8 +17,8 @@ static const char * kRequestTopic = "/minos/state_request";
 static const char * kInfoTopic = "/minos/state_info";
 static constexpr int kRefusalDisplayMs = 8000;
 
-static constexpr std::array<State, 5> kModes = {
-  State::START, State::AUTONOME, State::MANUEL, State::SUIVEUR, State::STOP};
+static constexpr std::array<State, 4> kModes = {
+  State::START, State::AUTONOME, State::MANUEL, State::STOP};
 
 const std::map<State, MyPanel::StateStyle> & MyPanel::styles()
 {
@@ -27,9 +27,8 @@ const std::map<State, MyPanel::StateStyle> & MyPanel::styles()
     {State::START,         {"Start",            "#1e88e5"}},
     {State::ARRET_URGENCE, {"ARRÊT D'URGENCE",  "#d32f2f"}},
     {State::AUTONOME,      {"Autonome",         "#2e7d32"}},
-    {State::MANUEL,        {"Manuel",           "#ef6c00"}},
-    {State::SUIVEUR,       {"Suiveur",          "#7b1fa2"}},
-    {State::STOP,          {"Stop",             "#616161"}},
+    {State::MANUEL,        {"Manuel",           "#7b1fa2"}},
+    {State::STOP,          {"Stop",             "#ff6f00"}},
   };
   return s;
 }
@@ -41,7 +40,6 @@ State MyPanel::stateFromString(const QString & s)
     {"Arret_Urgence", State::ARRET_URGENCE},
     {"Autonome", State::AUTONOME},
     {"Manuel", State::MANUEL},
-    {"Suiveur", State::SUIVEUR},
     {"Stop", State::STOP},
   };
   auto it = table.find(s.trimmed());
@@ -55,7 +53,6 @@ QString MyPanel::stateToString(State s)
     case State::ARRET_URGENCE: return "Arret_Urgence";
     case State::AUTONOME: return "Autonome";
     case State::MANUEL: return "Manuel";
-    case State::SUIVEUR: return "Suiveur";
     case State::STOP: return "Stop";
     default: return "";
   }
@@ -83,13 +80,13 @@ MyPanel::MyPanel(QWidget * parent) : Panel(parent)
   transition_label_ = new QLabel;
   transition_label_->setAlignment(Qt::AlignCenter);
   transition_label_->setWordWrap(true);
-  transition_label_->setMinimumHeight(24);
+  transition_label_->setMinimumHeight(60);
   layout->addWidget(transition_label_);
 
   reason_label_ = new QLabel;
   reason_label_->setAlignment(Qt::AlignCenter);
   reason_label_->setWordWrap(true);
-  reason_label_->setMinimumHeight(40);
+  reason_label_->setMinimumHeight(120);
   layout->addWidget(reason_label_);
 
   auto selector_title = new QLabel("Changer d'état");

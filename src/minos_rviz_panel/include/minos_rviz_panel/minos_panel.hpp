@@ -22,7 +22,6 @@ enum class State
   ARRET_URGENCE,
   AUTONOME,
   MANUEL,
-  SUIVEUR,
   STOP
 };
 

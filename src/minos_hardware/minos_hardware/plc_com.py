@@ -92,7 +92,6 @@ class PlcCommunication(Node):
             "Start": 2,
             "Autonome": 3,
             "Manuel": 3,
-            "Suiveur": 3,
         }
 
         self.state_reverse_map = {

@@ -89,7 +89,7 @@ class KeyController(Node):
         )
         self.get_logger().info("Pour changer l'état de la machine à état utilisez:")
         self.get_logger().info(
-            "P: Manuel, O: Automatique, I: Follower, U: Urgence, Y: Fin urgence"
+            "P: Manuel, O: Automatique, U: Urgence, Y: Fin urgence"
         )
 
     def clip_speed(self, cmd: Twist) -> Twist:
@@ -121,11 +121,10 @@ class KeyController(Node):
     def publish_command(self):
         last_key_pressed = self._read_key()
 
-        if last_key_pressed in ["p", "o", "i", "u", "y"]:
+        if last_key_pressed in ["p", "o", "u", "y"]:
             mapping = {
                 "p": "Manuel",
                 "o": "Autonome",
-                "i": "Follower",
                 "u": "Urgence",
                 "y": "Fin",
             }

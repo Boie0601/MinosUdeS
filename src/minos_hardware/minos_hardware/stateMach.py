@@ -16,7 +16,6 @@ class RobotStateMachine(Node): # Hérite de Node
     ARRET_URGENCE = "Arret_Urgence"
     AUTONOME = "Autonome"
     MANUEL = "Manuel"
-    SUIVEUR = "Suiveur"
     STOP = "Stop"
 
     def __init__(self):
@@ -266,10 +265,6 @@ class RobotStateMachine(Node): # Hérite de Node
             self.get_logger().info("Bouton B")
             self.Joy()
 
-        if msg.buttons[2] == 1 and self.last_buttons_state[2] == 0:
-            self.get_logger().info("Bouton X")
-            self.Follower()
-
         if msg.buttons[8] == 1 and self.last_buttons_state[8] == 0:
             self.get_logger().info("Bouton Xbox (Logo)")
             self.Urgence("Arret d'urgence depuis la manette")
@@ -289,10 +284,6 @@ class RobotStateMachine(Node): # Hérite de Node
         if msg.data == "Autonome":
             self.get_logger().info("Bouton o")
             self.Auto()
-
-        if msg.data == "Follower":
-            self.get_logger().info("Bouton i")
-            self.Follower()
 
         if msg.data == "Urgence":
             self.get_logger().info("Bouton u")
@@ -318,8 +309,6 @@ class RobotStateMachine(Node): # Hérite de Node
             self.Auto()
         elif requested == self.MANUEL:
             self.Joy()
-        elif requested == self.SUIVEUR:
-            self.Follower()
         elif requested == self.ARRET_URGENCE:
             self.Urgence("Bouton ARRÊT D'URGENCE du panneau RViz")
         elif requested == self.START:
@@ -427,7 +416,7 @@ class RobotStateMachine(Node): # Hérite de Node
             self._refuse(self.START)
 
     def Auto(self):
-        if self.current_state in (self.START, self.SUIVEUR, self.MANUEL):
+        if self.current_state in (self.START, self.MANUEL):
             self._transition(self.AUTONOME)
         elif self.current_state == self.AUTONOME:
             self.get_logger().info(f"Déjà à l'état {self.current_state}")
@@ -438,7 +427,7 @@ class RobotStateMachine(Node): # Hérite de Node
 
 
     def Joy(self):
-        if self.current_state in (self.START, self.SUIVEUR, self.AUTONOME):
+        if self.current_state in (self.START, self.AUTONOME):
             self._transition(self.MANUEL)
         elif self.current_state == self.MANUEL:
             self.get_logger().info(f"Déjà à l'état {self.current_state}")
@@ -448,19 +437,8 @@ class RobotStateMachine(Node): # Hérite de Node
             self._refuse(self.MANUEL)
 
 
-    def Follower(self):
-        if self.current_state in (self.START, self.AUTONOME, self.MANUEL):
-            self._transition(self.SUIVEUR)
-        elif self.current_state == self.SUIVEUR:
-            self.get_logger().info(f"Déjà à l'état {self.current_state}")
-        elif self.current_state == self.ARRET_URGENCE:
-            self._refuse(self.SUIVEUR, f"Refusé : arrêt d'urgence actif ({self.last_emergency_reason}).")
-        else:
-            self._refuse(self.SUIVEUR)
-
-
     def Fin(self):
-        if self.current_state in (self.AUTONOME, self.MANUEL, self.SUIVEUR, self.STOP):
+        if self.current_state in (self.AUTONOME, self.MANUEL, self.STOP):
             self._transition(self.START)
         elif self.current_state == self.START:
             self.get_logger().info(f"Déjà à l'état {self.current_state}")
@@ -489,7 +467,7 @@ class RobotStateMachine(Node): # Hérite de Node
         if self.current_state != self.STOP and self.current_state != self.ARRET_URGENCE:
             self._transition(self.STOP)
         elif self.current_state == self.ARRET_URGENCE:
-            self._refuse(self.STOP, "Refusé : Stop impossible pendant l'urgence, faire Fin_Urgence.")
+            self._refuse(self.STOP, "Refusé : Stop impossible pendant l'urgence, faire Start.")
         else:
             self.get_logger().info("Déjà en Stop")
 
@@ -505,13 +483,6 @@ class RobotStateMachine(Node): # Hérite de Node
         self._set_stop_lock(False)
         msg = Bool()
         msg.data = False
-        self.lock_autonome.publish(msg)
-
-    def on_enter_Suiveur(self, event):
-        self.get_logger().info("Mode Suiveur activé")
-        self._set_stop_lock(False)
-        msg = Bool()
-        msg.data = True
         self.lock_autonome.publish(msg)
 
     def on_enter_Start(self, source):
