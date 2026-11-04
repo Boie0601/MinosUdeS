@@ -142,7 +142,7 @@ def generate_launch_description():
         # RTAB-Map owns map -> odom
         inc(
             'minos_rtabmap',
-            'rtabmap.launch.py',
+            'rtabmap_cam.launch.py',
             {
                 'use_sim_time': 'false',
                 'frame_id': 'base_footprint',
@@ -160,7 +160,7 @@ def generate_launch_description():
                 'scan_topic': '/scan',
 
                 'visual_odometry': 'false',
-                'icp_odometry': 'false',
+                'icp_odometry': 'true',
                 'odom_topic': '/odometry/filtered',
 
                 'imu_topic': '/imu/data',

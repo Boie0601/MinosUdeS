@@ -174,7 +174,7 @@ def generate_launch_description():
                 'initial_pose': initial_pose,
 
                 'visual_odometry': 'false',
-                'icp_odometry': 'false',
+                'icp_odometry': 'true',
                 'odom_topic': '/odometry/filtered',
 
                 'imu_topic': '/imu/data',
