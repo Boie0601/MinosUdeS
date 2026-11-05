@@ -237,14 +237,17 @@ def launch_setup(context, *args, **kwargs):
             namespace=LaunchConfiguration('namespace')),
 
         # ICP odometry
+        # Lidar odometry is an input of the EKF (odom1 in minos_localization/config/ekf.yaml),
+        # not rtabmap's odometry: it publishes on icp_odom_topic, never publishes TF
+        # (the EKF owns odom -> base_footprint) and uses the EKF's odom frame as motion guess.
         Node(
             package='rtabmap_odom', executable='icp_odometry', name="icp_odometry", output="screen",
             emulate_tty=True,
             condition=IfCondition(LaunchConfiguration('icp_odometry')),
             parameters=[{
                 "frame_id": LaunchConfiguration('frame_id'),
-                "odom_frame_id": LaunchConfiguration('vo_frame_id'),
-                "publish_tf": LaunchConfiguration('publish_tf_odom'),
+                "odom_frame_id": LaunchConfiguration('icp_odom_frame_id'),
+                "publish_tf": False,
                 "ground_truth_frame_id": LaunchConfiguration('ground_truth_frame_id').perform(context),
                 "ground_truth_base_frame_id": LaunchConfiguration('ground_truth_base_frame_id').perform(context),
                 "wait_for_transform": LaunchConfiguration('wait_for_transform'),
@@ -254,15 +257,27 @@ def launch_setup(context, *args, **kwargs):
                 "config_path": LaunchConfiguration('cfg').perform(context),
                 "topic_queue_size": LaunchConfiguration('topic_queue_size'),
                 "sync_queue_size": LaunchConfiguration('sync_queue_size'),
-                "qos": LaunchConfiguration('qos_image'),
+                "qos": LaunchConfiguration('qos_scan'),
                 "qos_imu": LaunchConfiguration('qos_imu'),
-                "guess_frame_id": LaunchConfiguration('odom_guess_frame_id').perform(context),
+                "guess_frame_id": LaunchConfiguration('icp_guess_frame_id').perform(context),
                 "guess_min_translation": LaunchConfiguration('odom_guess_min_translation'),
-                "guess_min_rotation": LaunchConfiguration('odom_guess_min_rotation')}],
+                "guess_min_rotation": LaunchConfiguration('odom_guess_min_rotation'),
+
+                # The rtabmap node's Reg/Icp parameters below don't apply to this node
+                "Reg/Force3DoF": "true",              # ground robot: x, y, yaw only
+                "Icp/VoxelSize": "0.05",
+                "Icp/MaxCorrespondenceDistance": "0.1",
+                "Icp/Iterations": "30",
+                "Icp/Epsilon": "0.001",
+                "Odom/ScanKeyFrameThr": "0.6",        # new keyframe when <60% of points match the local map
+                "OdomF2M/ScanSubtractRadius": "0.05", # same as Icp/VoxelSize
+                "OdomF2M/ScanMaxSize": "15000",
+                "Odom/ResetCountdown": "1",           # auto-reset when lost; the EKF only fuses velocities
+            }],
             remappings=[
                 ("scan", LaunchConfiguration('scan_topic')),
                 ("scan_cloud", LaunchConfiguration('scan_cloud_topic')),
-                ("odom", LaunchConfiguration('odom_topic')),
+                ("odom", LaunchConfiguration('icp_odom_topic')),
                 ("imu", LaunchConfiguration('imu_topic'))],
             arguments=[LaunchConfiguration("args"), LaunchConfiguration("odom_args"), "--ros-args", "--log-level", [LaunchConfiguration('namespace'), '.icp_odometry:=', LaunchConfiguration('odom_log_level')], "--log-level", ['icp_odometry:=', LaunchConfiguration('odom_log_level')]],
             prefix=LaunchConfiguration('launch_prefix'),
@@ -279,7 +294,8 @@ def launch_setup(context, *args, **kwargs):
                 "subscribe_scan": LaunchConfiguration('subscribe_scan'),
                 "subscribe_scan_cloud": LaunchConfiguration('subscribe_scan_cloud'),
                 "subscribe_user_data": LaunchConfiguration('subscribe_user_data'),
-                "subscribe_odom_info": ConditionalBool(True, False, IfCondition(PythonExpression(["'", LaunchConfiguration('icp_odometry'), "' == 'true' or '", LaunchConfiguration('visual_odometry'), "' == 'true'"]))._predicate_func(context)).perform(context),
+                # icp_odometry feeds the EKF, so its odom_info would not sync with odom_topic
+                "subscribe_odom_info": ConditionalBool(True, False, IfCondition(LaunchConfiguration('visual_odometry'))._predicate_func(context)).perform(context),
                 "frame_id": LaunchConfiguration('frame_id'),
                 "map_frame_id": LaunchConfiguration('map_frame_id'),
                 "odom_frame_id": LaunchConfiguration('odom_frame_id').perform(context),
@@ -364,7 +380,8 @@ def launch_setup(context, *args, **kwargs):
                 "subscribe_scan": LaunchConfiguration('subscribe_scan'),
                 "subscribe_scan_cloud": LaunchConfiguration('subscribe_scan_cloud'),
                 "subscribe_user_data": LaunchConfiguration('subscribe_user_data'),
-                "subscribe_odom_info": ConditionalBool(True, False, IfCondition(PythonExpression(["'", LaunchConfiguration('icp_odometry'), "' == 'true' or '", LaunchConfiguration('visual_odometry'), "' == 'true'"]))._predicate_func(context)).perform(context),
+                # icp_odometry feeds the EKF, so its odom_info would not sync with odom_topic
+                "subscribe_odom_info": ConditionalBool(True, False, IfCondition(LaunchConfiguration('visual_odometry'))._predicate_func(context)).perform(context),
                 "frame_id": LaunchConfiguration('frame_id'),
                 "odom_frame_id": LaunchConfiguration('odom_frame_id').perform(context),
                 "wait_for_transform": LaunchConfiguration('wait_for_transform'),
@@ -433,7 +450,7 @@ def generate_launch_description():
         DeclareLaunchArgument('stereo', default_value='false', description='Use stereo input instead of RGB-D.'),
 
         DeclareLaunchArgument('localization', default_value='false', description='Launch in localization mode.'),
-        DeclareLaunchArgument('rtabmap_viz',  default_value='true',  description='Launch RTAB-Map UI (optional).'),
+        DeclareLaunchArgument('rtabmap_viz',  default_value='false',  description='Launch RTAB-Map UI (optional).'),
         # DeclareLaunchArgument('rviz',         default_value='false', description='Launch RVIZ (optional).'),
 
         DeclareLaunchArgument('use_sim_time', default_value='false', description='Use simulation (Gazebo) clock if true'),
@@ -508,9 +525,12 @@ def generate_launch_description():
         # Use external wheel/EKF odometry on odom_topic; keep camera input active.
         # This disables both rgbd_odometry and stereo_odometry by default.
         DeclareLaunchArgument('visual_odometry',            default_value='false', description='Launch rtabmap visual odometry node.'),
-        DeclareLaunchArgument('icp_odometry',               default_value='false', description='Launch rtabmap icp odometry node.'),
+        DeclareLaunchArgument('icp_odometry',               default_value='true',  description='Launch rtabmap icp (lidar) odometry node, fused by the EKF.'),
+        DeclareLaunchArgument('icp_odom_topic',             default_value='/icp_odom', description='ICP odometry output topic (EKF input odom1).'),
+        DeclareLaunchArgument('icp_odom_frame_id',          default_value='icp_odom',  description='ICP odometry frame ID (header of icp_odom_topic, no TF published).'),
+        DeclareLaunchArgument('icp_guess_frame_id',         default_value='odom',      description='Frame used as motion guess for ICP (EKF odom frame).'),
         DeclareLaunchArgument('odom_topic',                 default_value='/odometry/filtered',  description='Odometry topic name.'),
-        DeclareLaunchArgument('vo_frame_id',                default_value=LaunchConfiguration('odom_topic'), description='Visual/Icp odometry frame ID for TF.'),
+        DeclareLaunchArgument('vo_frame_id',                default_value='vo_odom', description='Visual odometry frame ID for TF.'),
         DeclareLaunchArgument('publish_tf_odom',            default_value='true',  description=''),
         DeclareLaunchArgument('odom_tf_angular_variance',   default_value='0.01',    description='If TF is used to get odometry, this is the default angular variance'),
         DeclareLaunchArgument('odom_tf_linear_variance',    default_value='0.001',   description='If TF is used to get odometry, this is the default linear variance'),
