@@ -1,5 +1,6 @@
 import rclpy
 from rclpy.node import Node
+from rclpy.duration import Duration
 from std_msgs.msg import String
 from std_msgs.msg import Bool
 from geometry_msgs.msg import TwistStamped, Twist
@@ -33,6 +34,11 @@ class RobotStateMachine(Node): # Hérite de Node
         info_qos.reliability = ReliabilityPolicy.RELIABLE
         self.info_pub = self.create_publisher(StateInfo, '/minos/state_info', info_qos)
         self.last_emergency_reason = ""
+
+        # Demande de mode (Autonome/Manuel) en attente que le PLC soit en Start (un seul slot)
+        self.pending_target = None
+        self.pending_deadline = None
+        self.pending_timeout_sec = 10.0
 
         #Pour publier l'état de la machine à été a un fréquence voulu
         self.timer = self.create_timer(1.0, self.publish_current_state)
@@ -155,6 +161,40 @@ class RobotStateMachine(Node): # Hérite de Node
         msg.reason = text
         self.info_pub.publish(msg)
 
+    def _plc_ready(self):
+        return self.plc_state_str == "Start"
+
+    def _request_mode(self, target):
+        if self.current_state == self.ARRET_URGENCE:
+            self._refuse(target, f"Refusé : arrêt d'urgence actif ({self.last_emergency_reason}).")
+        elif self.current_state == self.STOP:
+            self._refuse(target)
+        elif self.current_state == target:
+            self._clear_pending("déjà dans cet état")
+            self.get_logger().info(f"Déjà à l'état {self.current_state}")
+        elif self._plc_ready():
+            self._clear_pending("remplacée")
+            self._transition(target)
+        elif self.plc_state_str in (None, "Arret_Urgence", "Stop"):
+            self._refuse(target, f"Refusé : PLC en état {self.plc_state_str}.")
+        else:
+            # un seul slot : une nouvelle demande remplace l'ancienne
+            self.pending_target = target
+            self.pending_deadline = self.get_clock().now() + Duration(seconds=self.pending_timeout_sec)
+            text = f"En attente du PLC Start -> {target}"
+            self.get_logger().info(text)
+            self._publish_info(StateInfo.KIND_PENDING, text, requested=target)
+
+    def _clear_pending(self, why):
+        if self.pending_target is None:
+            return
+        target = self.pending_target
+        self.pending_target = None
+        self.pending_deadline = None
+        text = f"Demande {target} annulée ({why})"
+        self.get_logger().info(text)
+        self._publish_info(StateInfo.KIND_CANCELLED, text, requested=target)
+
     def _refuse(self, to_state: str, reason: str = None):
         text = reason or f"Transition impossible: {self.current_state} -> {to_state}"
         self.get_logger().error(text)
@@ -172,6 +212,18 @@ class RobotStateMachine(Node): # Hérite de Node
         if new_state == previous:
             return
         self.get_logger().info(f"PLC State: {previous} -> {new_state}")
+
+        # Exécute la demande en attente sur le front "PLC entre en Start", garde revérifiée
+        if new_state == "Start" and self.pending_target:
+            target = self.pending_target
+            self.pending_target = None
+            self.pending_deadline = None
+            if self.current_state in (self.START, self.AUTONOME, self.MANUEL):
+                self._transition(target)
+            else:
+                self._publish_info(StateInfo.KIND_CANCELLED,
+                                   f"Demande {target} annulée ({self.current_state})",
+                                   requested=target)
 
         # PLC entre en urgence -> état neutre Start (pas Urgence, le PLC attend notre reset)
         if new_state == "Arret_Urgence":
@@ -299,6 +351,7 @@ class RobotStateMachine(Node): # Hérite de Node
 
         if msg.data == "Start":
             self.get_logger().info("Bouton r")
+            self._clear_pending("annulée par l'opérateur")
             self.Fin()
 
     def panel_request_callback(self, msg):
@@ -311,7 +364,10 @@ class RobotStateMachine(Node): # Hérite de Node
             self.Joy()
         elif requested == self.ARRET_URGENCE:
             self.Urgence("Bouton ARRÊT D'URGENCE du panneau RViz")
+        elif requested == "Cancel":
+            self._clear_pending("annulée par l'opérateur")
         elif requested == self.START:
+            self._clear_pending("annulée par l'opérateur")
             if self.current_state == self.ARRET_URGENCE:
                 self.Fin_Urgence()
             else:
@@ -322,6 +378,10 @@ class RobotStateMachine(Node): # Hérite de Node
             self._refuse("UNKNOWN", f"Demande panneau inconnue: '{requested}'")
 
     def check_system_health(self):
+        if self.pending_target and self.get_clock().now() > self.pending_deadline:
+            self._refuse(self.pending_target, "Timeout : PLC pas en état Start")
+            self._clear_pending("timeout")
+
         startup_delay = (
             self.get_clock().now() - self.start_time
         ).nanoseconds / 1e9
@@ -388,6 +448,8 @@ class RobotStateMachine(Node): # Hérite de Node
             self.Joy()
 
     def _transition(self, to_state):
+        if to_state in (self.ARRET_URGENCE, self.STOP):
+            self._clear_pending(to_state)
         source_id = self.current_state
         self.current_state = to_state
         
@@ -416,28 +478,13 @@ class RobotStateMachine(Node): # Hérite de Node
             self._refuse(self.START)
 
     def Auto(self):
-        if self.current_state in (self.START, self.MANUEL):
-            self._transition(self.AUTONOME)
-        elif self.current_state == self.AUTONOME:
-            self.get_logger().info(f"Déjà à l'état {self.current_state}")
-        elif self.current_state == self.ARRET_URGENCE:
-            self._refuse(self.AUTONOME, f"Refusé : arrêt d'urgence actif ({self.last_emergency_reason}).")
-        else:
-            self._refuse(self.AUTONOME)
-
+        self._request_mode(self.AUTONOME)
 
     def Joy(self):
-        if self.current_state in (self.START, self.AUTONOME):
-            self._transition(self.MANUEL)
-        elif self.current_state == self.MANUEL:
-            self.get_logger().info(f"Déjà à l'état {self.current_state}")
-        elif self.current_state == self.ARRET_URGENCE:
-            self._refuse(self.MANUEL, f"Refusé : arrêt d'urgence actif ({self.last_emergency_reason}).")
-        else:
-            self._refuse(self.MANUEL)
-
+        self._request_mode(self.MANUEL)
 
     def Fin(self):
+        self._clear_pending("Fin")
         if self.current_state in (self.AUTONOME, self.MANUEL, self.STOP):
             self._transition(self.START)
         elif self.current_state == self.START:
