@@ -146,6 +146,7 @@ void MyPanel::onInitialize()
     kInfoTopic,
     rclcpp::QoS(1).reliable().transient_local(),
     [this](minos_interfaces::msg::StateInfo::ConstSharedPtr msg) {
+      // pending/cancelled reuse the transient banner used for refusals
       QString kind = (msg->kind == minos_interfaces::msg::StateInfo::KIND_EMERGENCY)
         ? "emergency" : "refused";
       QMetaObject::invokeMethod(
