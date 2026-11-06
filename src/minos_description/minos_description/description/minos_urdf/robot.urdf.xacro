@@ -32,9 +32,9 @@
   <xacro:property name="base_length" value="0.634175"/>
   <xacro:property name="base_height" value="0.153175"/>
 
-  <xacro:property name="wheel_radius" value="0.05"/>
+  <xacro:property name="wheel_radius" value="0.04931"/>  <!-- matches minos_hardware/config/constants.py RAYON_ROUE -->
   <xacro:property name="wheel_width" value="0.04"/>
-  <xacro:property name="wheel_separation" value="0.40005"/>
+  <xacro:property name="wheel_separation" value="0.334"/>  <!-- matches minos_hardware/config/constants.py DISTANCE_ENTRE_ROUES -->
 
   <!--
     Wheel axle height below chassis_link (Onshape root frame).
@@ -71,8 +71,8 @@
     <child link="base_link"/>
 
     <!--
-      base_link is 0.237564 m above the floor:
-      wheel_zoff + wheel_radius = 0.187564 + 0.05
+      base_link is 0.236874 m above the floor:
+      wheel_zoff + wheel_radius = 0.187564 + 0.04931
     -->
     <origin
       xyz="0 0 ${wheel_zoff + wheel_radius}"

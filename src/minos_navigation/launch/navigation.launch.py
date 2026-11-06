@@ -13,18 +13,75 @@
 # limitations under the License.
 
 import os
+import tempfile
 
+import yaml
 from ament_index_python.packages import get_package_share_directory
 
+import launch.logging
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, GroupAction, SetEnvironmentVariable
 from launch.conditions import IfCondition
+from launch.substitution import Substitution
 from launch.substitutions import LaunchConfiguration, PythonExpression, PathJoinSubstitution
+from launch.utilities import normalize_to_list_of_substitutions, perform_substitutions
 from launch_ros.actions import LoadComposableNodes, SetParameter
 from launch_ros.actions import Node
 from launch_ros.descriptions import ComposableNode, ParameterFile
 from launch_ros.substitutions import FindPackageShare
 from nav2_common.launch import RewrittenYaml
+
+
+class FootprintFromParams(Substitution):
+    """
+    Build the costmap footprints from the top-level 'robot_footprint' block of the params file.
+
+    YAML cannot do arithmetic, so the rectangle (with padding only in front) is computed here,
+    written into local_costmap and global_costmap, and the 'robot_footprint' block (not a ROS
+    node) is removed. Returns the path of a temporary params file. If the block is absent,
+    the original file is returned unchanged.
+    """
+
+    COSTMAPS = ('local_costmap', 'global_costmap')
+
+    def __init__(self, source_file):
+        super().__init__()
+        self._source_file = normalize_to_list_of_substitutions(source_file)
+
+    def describe(self):
+        return 'FootprintFromParams'
+
+    def perform(self, context):
+        source_path = perform_substitutions(context, self._source_file)
+        with open(source_path, 'r') as f:
+            params = yaml.safe_load(f)
+
+        fp = params.pop('robot_footprint', None)
+        if fp is None:
+            return source_path
+
+        half_length = fp['length'] / 2.0
+        half_width = fp['width'] / 2.0
+        front = round(half_length + fp.get('front_padding', 0.0), 4)
+        back = round(-half_length - fp.get('back_padding', 0.0), 4)
+        left = round(half_width + fp.get('left_padding', 0.0), 4)
+        right = round(-half_width - fp.get('right_padding', 0.0), 4)
+        polygon = f'[[{front}, {left}], [{front}, {right}], [{back}, {right}], [{back}, {left}]]'
+        padding = fp.get('padding', 0.0)
+
+        for name in self.COSTMAPS:
+            costmap = params[name][name]['ros__parameters']
+            costmap['footprint'] = polygon
+            costmap['footprint_padding'] = padding
+
+        launch.logging.get_logger('navigation.launch').info(
+            f'Costmap footprint: {polygon}, footprint_padding: {padding}'
+        )
+
+        out = tempfile.NamedTemporaryFile(mode='w', suffix='.yaml', delete=False)
+        with out:
+            yaml.safe_dump(params, out, sort_keys=False)
+        return out.name
 
 
 def generate_launch_description():
@@ -67,7 +124,7 @@ def generate_launch_description():
 
     configured_params = ParameterFile(
         RewrittenYaml(
-            source_file=params_file,
+            source_file=FootprintFromParams(params_file),
             root_key=namespace,
             param_rewrites=param_substitutions,
             convert_types=True,

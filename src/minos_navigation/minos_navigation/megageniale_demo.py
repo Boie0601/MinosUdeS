@@ -12,7 +12,7 @@ class AllerRetourNode(Node):
         super().__init__('aller_retour')
         # Points dans le frame 'map' : [x, y, yaw]
         self.declare_parameter('point_a', [0.0, 0.0, 0.0])
-        self.declare_parameter('point_b', [-4.763, 1.982, 3.14])
+        self.declare_parameter('point_b', [-3.419, -0.689, -2.005])
 
         self.client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
         # Pour vrai robot

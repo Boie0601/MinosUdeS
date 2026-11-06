@@ -132,6 +132,18 @@ controller_server:
       max_angular_accel: 0.5
       stateful: true
 
+# ROBOT FOOTPRINT - single source of truth for local_costmap AND global_costmap.
+# Not a ROS node: navigation.launch.py reads this block, removes it, and writes
+# 'footprint' + 'footprint_padding' into both costmaps. Frame: base_footprint (x forward).
+robot_footprint:
+  length: 0.6          # m, along x. URDF body is 0.6 m, centered on the wheel axle
+  width: 0.4           # m, along y. URDF body is 0.4 m (wheels at +/-0.167 m stay inside)
+  front_padding: 0.1   # m, extra margin added ONLY in front (moves the front edge forward)
+  left_padding: 0.05
+  right_padding: 0.05
+  back_padding: 0.0
+  padding: 0.05        # m, uniform margin on all sides (Nav2 'footprint_padding'), on top of front_padding
+
 local_costmap:
   local_costmap:
     ros__parameters:
@@ -144,8 +156,7 @@ local_costmap:
       height: 3
       resolution: 0.05
       # robot_radius: 0.22  # <<< A VOIR YYOOOOOO CHANGED: removed, footprint below is used instead
-      footprint: "[[0.3, 0.25], [0.3, -0.25], [-0.3, -0.25], [-0.3, 0.25]]"
-      footprint_padding: 0.02
+      # footprint / footprint_padding: generated from 'robot_footprint' above by navigation.launch.py
       plugins: ["voxel_layer", "inflation_layer"]
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
@@ -183,9 +194,8 @@ global_costmap:
       publish_frequency: 1.0
       global_frame: map
       robot_base_frame: base_footprint
-      # robot_radius: 0.22  # <<< A VOIR YYOOOOOO CHANGED: was smaller than the real 0.6 x 0.5 m robot
-      footprint: "[[0.35, 0.25], [0.35, -0.25], [-0.35, -0.25], [-0.35, 0.25]]"  # <<< A VOIR YYOOOOOO CHANGED: same as local costmap
-      footprint_padding: 0.02  # <<< A VOIR YYOOOOOO CHANGED
+      # robot_radius: 0.22  # <<< A VOIR YYOOOOOO CHANGED: was smaller than the real 0.6 x 0.4 m robot
+      # footprint / footprint_padding: generated from 'robot_footprint' above by navigation.launch.py
       resolution: 0.05
       track_unknown_space: true
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
