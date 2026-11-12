@@ -109,7 +109,7 @@ class PlcCommunication(Node):
 
         self.sub = self.create_subscription(Twist, "/cmd_vel_state_mach", self.twist_callback, qos)
         self.speed_limit_sub = self.create_subscription(
-            Float64, "/minos/linear_speed_limit/request", self.speed_limit_callback, 10)
+            Float64, "/minos/linear_speed_limit/approved", self.speed_limit_callback, 10)
         self.speed_limit_pub = self.create_publisher(
             Float64, "/minos/linear_speed_limit", 10)
         self.nav2_speed_limit_pub = self.create_publisher(SpeedLimit, "/speed_limit", 10)
@@ -189,6 +189,14 @@ class PlcCommunication(Node):
             self.get_logger().error(
                 f"Limite de vitesse invalide: {msg.data}; "
                 f"valeurs permises: {MIN_LINEAR_SPEED_LIMIT} à {MAX_LINEAR_SPEED_LIMIT} m/s")
+            return
+        # State and approval arrive on separate topics; a pre-emergency approval may arrive late.
+        if self.robot_state == "Arret_Urgence" and msg.data > self.linear_speed_limit:
+            self.get_logger().warn(
+                "Limite approuvée ignorée pendant l'arrêt d'urgence; "
+                "publication de la limite actuellement appliquée."
+            )
+            self.publish_speed_limit()
             return
         self.linear_speed_limit = msg.data
         self.get_logger().info(f"Limite de vitesse linéaire: {msg.data:.2f} m/s")

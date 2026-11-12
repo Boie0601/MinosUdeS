@@ -13,7 +13,7 @@ from geometry_msgs.msg import Twist
 from nav2_msgs.msg import SpeedLimit
 from std_msgs.msg import Float64
 
-from minos_hardware import key_controller, plc_com
+from minos_hardware import key_controller, plc_com, stateMach
 
 
 def test_configured_linear_ceilings_match():
@@ -36,6 +36,7 @@ def test_configured_linear_ceilings_match():
 def test_speed_limit_requests_validate_and_publish():
     node = SimpleNamespace(
         linear_speed_limit=0.5,
+        robot_state="Manuel",
         publish_speed_limit=Mock(),
         get_logger=Mock(return_value=Mock()),
     )
@@ -143,6 +144,11 @@ def test_ros_speed_limit_round_trip(monkeypatch):
     topics = (
         "/minos/linear_speed_limit/request", "/minos/linear_speed_limit", "/speed_limit",
         "/manuel_active", "/cmd_vel_teleop", "/cmd_vel", "/key_state",
+        "/minos/linear_speed_limit/approved", "/minos/linear_speed_limit/info",
+        "/robot_state", "/cmd_vel_state_mach", "/emergency_stop_2", "/block_stop",
+        "/block_autonome", "/minos/state_info", "/emergency_stop", "/plc_state",
+        "/motor_left_state", "/motor_right_state", "/camera/camera/color/image_raw",
+        "/scan", "/joy", "/minos/state_request",
     )
     args = ["--ros-args"]
     for index, topic in enumerate(topics):
@@ -151,15 +157,26 @@ def test_ros_speed_limit_round_trip(monkeypatch):
     monkeypatch.setattr(plc_com.threading, "Thread", Mock())
     monkeypatch.setattr(key_controller, "_setup_terminal", Mock())
     monkeypatch.setattr(key_controller.KeyController, "_read_key", Mock(return_value=""))
+    received_approvals = []
+    original_callback = plc_com.PlcCommunication.speed_limit_callback
+
+    def observe_approval(node, msg):
+        received_approvals.append(msg.data)
+        original_callback(node, msg)
+
+    monkeypatch.setattr(plc_com.PlcCommunication, "speed_limit_callback", observe_approval)
     rclpy.init(args=args)
     plc = None
     observer = None
     keyboard = None
+    machine = None
     try:
         plc = plc_com.PlcCommunication()
+        machine = stateMach.RobotStateMachine()
         keyboard = key_controller.KeyController()
         observer = rclpy.create_node("speed_limit_test")
         request = observer.create_publisher(Float64, topics[0], 10)
+        delayed_approval = observer.create_publisher(Float64, topics[7], 10)
         limits = []
         nav_limits = []
         observer.create_subscription(Float64, topics[1], lambda msg: limits.append(msg.data), 10)
@@ -169,11 +186,13 @@ def test_ros_speed_limit_round_trip(monkeypatch):
             deadline = time.monotonic() + 8.0
             while time.monotonic() < deadline and not predicate():
                 rclpy.spin_once(plc, timeout_sec=0.05)
+                rclpy.spin_once(machine, timeout_sec=0.05)
                 rclpy.spin_once(keyboard, timeout_sec=0.05)
                 rclpy.spin_once(observer, timeout_sec=0.05)
             assert predicate()
 
-        wait_until(lambda: request.get_subscription_count() > 0 and bool(limits) and bool(nav_limits))
+        wait_until(lambda: request.get_subscription_count() > 0 and bool(limits) and bool(nav_limits)
+                   and machine.approved_speed_limit == 0.5)
         assert plc.linear_speed_limit == 0.5
         assert limits[-1] == 0.5
         assert nav_limits[-1] == 0.5
@@ -185,6 +204,42 @@ def test_ros_speed_limit_round_trip(monkeypatch):
         wait_until(lambda: plc.linear_speed_limit == 0.30 and
                    keyboard.speed_limit_requested is None and 0.30 in nav_limits)
         assert keyboard.speed_limit == 0.30
+        machine.Urgence("test")
+        wait_until(lambda: plc.robot_state == "Arret_Urgence")
+        keyboard.request_speed_limit_change(1)
+        wait_until(lambda: keyboard.speed_limit_requested is None)
+        assert machine.approved_speed_limit == 0.30
+        assert plc.linear_speed_limit == 0.30
+        keyboard.request_speed_limit_change(-1)
+        wait_until(lambda: plc.linear_speed_limit == 0.25 and keyboard.speed_limit_requested is None)
+        assert machine.approved_speed_limit == 0.25
+        wait_until(lambda: delayed_approval.get_subscription_count() > 0)
+        limits.clear()
+        received_approvals.clear()
+        delayed_approval.publish(Float64(data=0.4))
+        wait_until(lambda: 0.4 in received_approvals and 0.25 in limits)
+        assert plc.linear_speed_limit == 0.25
+        assert machine.approved_speed_limit == 0.25
+        machine.Fin_Urgence()
+        wait_until(lambda: plc.robot_state != "Arret_Urgence")
+        keyboard.request_speed_limit_change(1)
+        wait_until(lambda: plc.linear_speed_limit == 0.30 and keyboard.speed_limit_requested is None)
+        plc.close_all()
+        plc.destroy_node()
+        plc = plc_com.PlcCommunication()
+        assert plc.linear_speed_limit == 0.5
+        wait_until(lambda: plc.linear_speed_limit == 0.3)
+        machine.destroy_node()
+        machine = None
+        request.publish(Float64(data=0.1))
+        deadline = time.monotonic() + 0.3
+        while time.monotonic() < deadline:
+            rclpy.spin_once(plc, timeout_sec=0.05)
+            rclpy.spin_once(observer, timeout_sec=0.05)
+        assert plc.linear_speed_limit == 0.3
+        machine = stateMach.RobotStateMachine()
+        assert machine.approved_speed_limit is None
+        wait_until(lambda: machine.approved_speed_limit == 0.3)
     finally:
         if plc is not None:
             plc.close_all()
@@ -193,4 +248,6 @@ def test_ros_speed_limit_round_trip(monkeypatch):
             observer.destroy_node()
         if keyboard is not None:
             keyboard.destroy_node()
+        if machine is not None:
+            machine.destroy_node()
         rclpy.shutdown()

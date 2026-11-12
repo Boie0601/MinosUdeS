@@ -13,6 +13,7 @@ from geometry_msgs.msg import Twist  # pyright: ignore[reportMissingImports]
 from rclpy.node import Node  # pyright: ignore[reportMissingImports]
 from rclpy.qos import QoSProfile, DurabilityPolicy  # Pour le Transient Local
 from std_msgs.msg import String, Bool, Float64
+from minos_interfaces.msg import StateInfo
 
 from minos_hardware.config.constants import MIN_LINEAR_SPEED_LIMIT, MAX_LINEAR_SPEED_LIMIT
 
@@ -80,6 +81,8 @@ class KeyController(Node):
 
         # QoS pour que le message soit conservé (Transient Local)
         latch_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.speed_info_sub = self.create_subscription(
+            StateInfo, "/minos/linear_speed_limit/info", self.speed_info_callback, 10)
 
         # Publisher pour notifier la State Machine
         self.status_pub = self.create_publisher(Bool, "/manuel_active", latch_qos)
@@ -142,18 +145,36 @@ class KeyController(Node):
             self.speed_limit_requested_at = None
             self.get_logger().warning("Limite de vitesse non confirmée par le PLC.")
 
+    def speed_info_callback(self, msg):
+        if msg.kind != StateInfo.KIND_REFUSED or not msg.requested.startswith("speed_limit:"):
+            return
+        try:
+            limit = float(msg.requested[len("speed_limit:"):])
+        except ValueError:
+            self.get_logger().error(f"Refus de limite invalide: {msg.requested}")
+            return
+        if self.speed_limit_requested is not None and math.isclose(
+            limit, self.speed_limit_requested, abs_tol=0.0001
+        ):
+            self.speed_limit_requested = None
+            self.speed_limit_requested_at = None
+            self.get_logger().warning(f"Limite de vitesse refusée: {msg.reason}")
+
     def request_speed_limit_change(self, direction):
         if self.speed_limit_received_at is None or (
             time.monotonic() - self.speed_limit_received_at > SPEED_LIMIT_TIMEOUT
         ):
             self.get_logger().warning("Limite indisponible: PLC hors ligne ou non disponible.")
             return
-        if self.speed_limit_requested is not None:
+        if self.speed_limit_requested is not None and direction > 0:
             self.get_logger().warning("Attendez la confirmation de la limite demandée.")
             return
-        limit = round(self.speed_limit + direction * SPEED_LIMIT_STEP, 2)
+        base = self.speed_limit
+        if self.speed_limit_requested is not None:
+            base = min(base, self.speed_limit_requested)
+        limit = round(base + direction * SPEED_LIMIT_STEP, 2)
         limit = max(MIN_LINEAR_SPEED_LIMIT, min(MAX_LINEAR_SPEED_LIMIT, limit))
-        if math.isclose(limit, self.speed_limit, abs_tol=0.0001):
+        if math.isclose(limit, base, abs_tol=0.0001):
             self.get_logger().info(f"Limite déjà à {limit:.2f} m/s.")
             return
         self.speed_limit_requested = limit

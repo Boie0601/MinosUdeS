@@ -4,6 +4,7 @@ from unittest.mock import Mock
 
 import pytest
 from geometry_msgs.msg import Twist
+from minos_interfaces.msg import StateInfo
 from std_msgs.msg import Float64
 
 from minos_hardware.key_controller import KeyController
@@ -56,7 +57,7 @@ def test_unavailable_stale_and_unconfirmed_requests(controller):
 
     KeyController.speed_limit_callback(controller, Float64(data=0.5))
     KeyController.request_speed_limit_change(controller, -1)
-    KeyController.request_speed_limit_change(controller, -1)
+    KeyController.request_speed_limit_change(controller, 1)
     assert controller.speed_limit_request_pub.publish.call_count == 1
     KeyController.speed_limit_callback(controller, Float64(data=0.5))
     assert controller.speed_limit_requested == 0.45
@@ -73,6 +74,25 @@ def test_external_limit_change_is_used_for_next_request(controller):
     KeyController.speed_limit_callback(controller, Float64(data=0.2))
     KeyController.request_speed_limit_change(controller, 1)
     assert controller.speed_limit_request_pub.publish.call_args.args[0].data == 0.25
+
+
+def test_further_decrease_allowed_while_request_pending(controller):
+    KeyController.speed_limit_callback(controller, Float64(data=0.5))
+    KeyController.request_speed_limit_change(controller, -1)
+    KeyController.request_speed_limit_change(controller, -1)
+    assert controller.speed_limit_request_pub.publish.call_args.args[0].data == 0.4
+    assert controller.speed_limit_requested == 0.4
+    KeyController.speed_limit_callback(controller, Float64(data=0.45))
+    assert controller.speed_limit_requested == 0.4
+
+
+def test_matching_refusal_clears_pending_and_reports_reason(controller):
+    KeyController.speed_limit_callback(controller, Float64(data=0.3))
+    KeyController.request_speed_limit_change(controller, 1)
+    KeyController.speed_info_callback(controller, StateInfo(
+        kind=StateInfo.KIND_REFUSED, requested="speed_limit:0.35", reason="urgence"))
+    assert controller.speed_limit_requested is None
+    assert "urgence" in controller.get_logger.return_value.warning.call_args.args[0]
 
 
 @pytest.mark.parametrize("value", [float("nan"), float("inf"), 0.0, 0.51])

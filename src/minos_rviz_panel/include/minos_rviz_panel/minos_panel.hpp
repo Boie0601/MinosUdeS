@@ -46,6 +46,7 @@ public Q_SLOTS:
   void setStateFromString(const QString & s);
   void setInfo(const QString & kind, const QString & text);
   void setSpeedLimit(double limit);
+  void setSpeedLimitRefused(double limit, const QString & reason);
 
 private Q_SLOTS:
   void requestState(minos_rviz_panel::State state);
@@ -65,6 +66,7 @@ private:
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr request_pub_;
   rclcpp::Subscription<std_msgs::msg::String>::SharedPtr state_sub_;
   rclcpp::Subscription<minos_interfaces::msg::StateInfo>::SharedPtr info_sub_;
+  rclcpp::Subscription<minos_interfaces::msg::StateInfo>::SharedPtr speed_info_sub_;
   rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr speed_request_pub_;
   rclcpp::Subscription<std_msgs::msg::Float64>::SharedPtr speed_limit_sub_;
 
@@ -91,6 +93,7 @@ private:
   double requested_speed_limit_{0.0};
   bool speed_request_pending_{false};
   bool speed_request_failed_{false};
+  QString speed_request_failure_reason_;
 
   QString emergency_reason_;
   QString refusal_text_;

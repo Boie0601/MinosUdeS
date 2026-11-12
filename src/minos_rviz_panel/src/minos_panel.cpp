@@ -194,6 +194,25 @@ void MyPanel::onInitialize()
         Q_ARG(QString, QString::fromStdString(msg->data)));
     });
 
+  speed_info_sub_ = node->create_subscription<minos_interfaces::msg::StateInfo>(
+    "/minos/linear_speed_limit/info", 10,
+    [this](minos_interfaces::msg::StateInfo::ConstSharedPtr msg) {
+      const QString requested = QString::fromStdString(msg->requested);
+      if (msg->kind == minos_interfaces::msg::StateInfo::KIND_REFUSED &&
+        requested.startsWith("speed_limit:"))
+      {
+        bool ok = false;
+        const double limit = requested.mid(QString("speed_limit:").length()).toDouble(&ok);
+        if (ok) {
+          QMetaObject::invokeMethod(
+            this, "setSpeedLimitRefused", Qt::QueuedConnection,
+            Q_ARG(double, limit), Q_ARG(QString, QString::fromStdString(msg->reason)));
+        } else {
+          RCLCPP_ERROR(rclcpp::get_logger("minos_rviz_panel"), "Invalid speed-limit refusal");
+        }
+      }
+    });
+
   info_sub_ = node->create_subscription<minos_interfaces::msg::StateInfo>(
     kInfoTopic,
     rclcpp::QoS(1).reliable().transient_local(),
@@ -230,6 +249,7 @@ void MyPanel::checkTimeouts()
   } else if (speed_request_pending_ && speed_request_elapsed_.elapsed() > kRequestTimeoutMs) {
     speed_request_pending_ = false;
     speed_request_failed_ = true;
+    speed_request_failure_reason_ = "Limite demandée non confirmée";
     speed_limit_status_->setText("Limite non confirmée par le PLC");
   }
 
@@ -267,6 +287,7 @@ void MyPanel::requestSpeedLimit()
   requested_speed_limit_ = speed_limit_input_->value();
   speed_request_pending_ = true;
   speed_request_failed_ = false;
+  speed_request_failure_reason_.clear();
   speed_request_elapsed_.restart();
   speed_limit_status_->setText("Limite : en attente de confirmation");
   std_msgs::msg::Float64 msg;
@@ -292,12 +313,24 @@ void MyPanel::setSpeedLimit(double limit)
   }
   if (speed_request_failed_ && std::abs(limit - requested_speed_limit_) > 0.0001) {
     speed_limit_status_->setText(
-      QString("Limite demandée non confirmée ; actuelle : %1 m/s").arg(limit, 0, 'f', 2));
+      QString("%1 ; actuelle : %2 m/s")
+      .arg(speed_request_failure_reason_).arg(limit, 0, 'f', 2));
     return;
   }
   speed_request_pending_ = false;
   speed_request_failed_ = false;
   speed_limit_status_->setText(QString("Limite appliquée : %1 m/s").arg(limit, 0, 'f', 2));
+}
+
+void MyPanel::setSpeedLimitRefused(double limit, const QString & reason)
+{
+  if (!speed_request_pending_ || std::abs(limit - requested_speed_limit_) > 0.0001) {
+    return;
+  }
+  speed_request_pending_ = false;
+  speed_request_failed_ = true;
+  speed_request_failure_reason_ = reason;
+  speed_limit_status_->setText(reason);
 }
 
 void MyPanel::requestState(State state)
