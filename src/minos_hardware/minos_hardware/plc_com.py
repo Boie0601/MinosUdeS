@@ -41,6 +41,7 @@ PORT_send = 2000
 
 ACC_MAX = 1.5  # <<< CHANGED (was 0.5): m/s² par roue, filet de sécurité seulement, au-dessus des limites de Nav2
 CMD_TIMEOUT = 0.5  # <<< CHANGED (nouveau): arrêt si aucune commande reçue depuis 0.5 s
+MOTOR_STATE_TIMEOUT = 0.2  # s, si le PLC n'envoie plus de retour moteur, on publie une vitesse nulle
 
 
 class PlcCommunication(Node):
@@ -76,6 +77,15 @@ class PlcCommunication(Node):
         self.pub_emergency = self.create_publisher(Bool, 'emergency_stop', 10)
         self.pub_left_motor = self.create_publisher(MotorState, 'motor_left_state', 10)
         self.pub_right_motor = self.create_publisher(MotorState, 'motor_right_state', 10)
+
+        # Watchdog retour moteur: si le PLC n'envoie plus de trames (Stop, arrêt d'urgence,
+        # déconnexion), on republie le dernier état connu avec une vitesse nulle pour que
+        # l'odométrie n'intègre pas la dernière vitesse reçue à l'infini.
+        self.motor_lock = threading.Lock()
+        self.last_motor_rx_time = time.monotonic()
+        self.last_msg_l = None
+        self.last_msg_r = None
+        self.motor_watchdog_timer = self.create_timer(0.05, self.motor_state_watchdog)
         latched_qos = QoSProfile(
             history=HistoryPolicy.KEEP_LAST,
             depth=1,
@@ -348,6 +358,11 @@ class PlcCommunication(Node):
             msg_r.err = data[11]
             self.pub_right_motor.publish(msg_r)
 
+            with self.motor_lock:
+                self.last_msg_l = msg_l
+                self.last_msg_r = msg_r
+                self.last_motor_rx_time = time.monotonic()
+
             state_code = data[12]
             state_str = self.state_reverse_map.get(state_code, "Inconnu")
             if state_str != self.last_plc_state:
@@ -361,6 +376,34 @@ class PlcCommunication(Node):
         except Exception as e:
             self.get_logger().error(f"Erreur lors du traitement des données PLC : {e}")
 
+
+    def motor_state_watchdog(self):
+        """Publie une vitesse nulle si aucun retour moteur n'est reçu depuis MOTOR_STATE_TIMEOUT."""
+        with self.motor_lock:
+            if time.monotonic() - self.last_motor_rx_time <= MOTOR_STATE_TIMEOUT:
+                return
+            last_l = self.last_msg_l
+            last_r = self.last_msg_r
+
+        if last_l is None or last_r is None:
+            return  # Aucun retour reçu depuis le démarrage, rien à republier
+
+        self.get_logger().warn(
+            "Aucun retour moteur du PLC, publication d'une vitesse nulle.",
+            throttle_duration_sec=1.0,
+        )
+        now = self.get_clock().now().to_msg()
+        for last, pub in ((last_l, self.pub_left_motor), (last_r, self.pub_right_motor)):
+            msg = MotorState()
+            msg.stamp = now
+            msg.can_id = last.can_id
+            msg.pos_deg = last.pos_deg
+            msg.pos_rad = last.pos_rad
+            msg.cur_a = 0
+            msg.spd_erpm = 0
+            msg.temp_c = last.temp_c
+            msg.err = last.err
+            pub.publish(msg)
 
     def _drop_conn(self, name):
         """Ferme proprement une connexion client et remet l'attribut à None."""
