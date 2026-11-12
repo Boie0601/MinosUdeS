@@ -1,3 +1,5 @@
+import signal
+
 import rclpy
 from rclpy.node import Node
 from rclpy.action import ActionClient
@@ -14,11 +16,14 @@ class AllerRetourNode(Node):
         self.declare_parameter('point_a', [-3.538, 2.507, -0.756])
         self.declare_parameter('point_b', [-0.393, 0.514, 2.479])
 
+        # Vrai robot: 'robot_state' (publié par la machine à état, voit aussi le bouton PLC,
+        # le clavier, la manette et les arrêts d'urgence automatiques).
+        # Simulation sans machine à état: '/minos/state_request'.
+        self.declare_parameter('state_topic', 'robot_state')
+
         self.client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
-        # Pour vrai robot
-        # self.create_subscription(String, 'robot_state', self.state_cb, 10)
-        # Pour simuler
-        self.create_subscription(String, '/minos/state_request', self.state_cb, 10)
+        state_topic = self.get_parameter('state_topic').value
+        self.create_subscription(String, state_topic, self.state_cb, 10)
         # Flag du bras UR : True = ok pour bouger vers le prochain but
         self.create_subscription(Bool, '/minos/bras_ur_done', self.bras_ur_cb, 10)
 
@@ -105,12 +110,32 @@ class AllerRetourNode(Node):
     def cancel_goal(self):
         if self.goal_handle is not None:
             self.get_logger().info("Annulation du but Nav2")
-            self.goal_handle.cancel_goal_async()
+            return self.goal_handle.cancel_goal_async()
+        return None
 
 
 def main():
-    rclpy.init()
-    rclpy.spin(AllerRetourNode())
+    # On gère Ctrl+C / SIGTERM nous-mêmes pour garder le contexte ROS vivant
+    # le temps d'annuler le but Nav2 (sinon Nav2 continue après la mort du noeud).
+    rclpy.init(signal_handler_options=rclpy.signals.SignalHandlerOptions.NO)
+
+    def _raise_interrupt(signum, frame):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGINT, _raise_interrupt)
+    signal.signal(signal.SIGTERM, _raise_interrupt)
+
+    node = AllerRetourNode()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.active = False
+        future = node.cancel_goal()
+        if future is not None:
+            rclpy.spin_until_future_complete(node, future, timeout_sec=2.0)
+        node.destroy_node()
+        rclpy.try_shutdown()
 
 
 if __name__ == '__main__':
