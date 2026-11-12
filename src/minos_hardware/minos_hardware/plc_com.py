@@ -24,6 +24,8 @@ from minos_hardware.config.constants import (
     DRIVE_LEFT_ID,
     DRIVE_RIGHT_ID,
     LEFT_MOTOR_DIRECTION,
+    MAX_LINEAR_SPEED_LIMIT,
+    MIN_LINEAR_SPEED_LIMIT,
     POLE_PAIRS,
     RAD_S_TO_RPM,
     RAYON_ROUE,
@@ -42,8 +44,6 @@ PORT_send = 2000
 
 ACC_MAX = 1.5  # <<< CHANGED (was 0.5): m/s² par roue, filet de sécurité seulement, au-dessus des limites de Nav2
 CMD_TIMEOUT = 0.5  # <<< CHANGED (nouveau): arrêt si aucune commande reçue depuis 0.5 s
-MIN_LINEAR_SPEED_LIMIT = 0.05  # m/s; Nav2 uses zero to mean no speed limit
-MAX_LINEAR_SPEED_LIMIT = 0.5  # m/s; matches Nav2's FollowPath.desired_linear_vel
 
 
 class PlcCommunication(Node):

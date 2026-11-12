@@ -15,6 +15,10 @@ RIGHT_MOTOR_DIRECTION = 1
 POLE_PAIRS = 14.0
 GEAR_RATIO = 6.0
 
+# ---- Runtime linear speed limits ----
+MIN_LINEAR_SPEED_LIMIT = 0.05  # m/s; Nav2 uses zero to mean no speed limit
+MAX_LINEAR_SPEED_LIMIT = 0.5  # m/s; matches Nav2's FollowPath.desired_linear_vel
+
 # ---- Drive IDs ----
 DRIVE_RIGHT_ID = 1
 DRIVE_LEFT_ID = 2

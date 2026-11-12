@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 import atexit
+import math
 import select
 import sys
 import termios
+import time
 import tty
 from typing import Optional
 
@@ -10,10 +12,14 @@ import rclpy  # pyright: ignore[reportMissingImports]
 from geometry_msgs.msg import Twist  # pyright: ignore[reportMissingImports]
 from rclpy.node import Node  # pyright: ignore[reportMissingImports]
 from rclpy.qos import QoSProfile, DurabilityPolicy  # Pour le Transient Local
-from std_msgs.msg import String, Bool
+from std_msgs.msg import String, Bool, Float64
+
+from minos_hardware.config.constants import MIN_LINEAR_SPEED_LIMIT, MAX_LINEAR_SPEED_LIMIT
 
 LINEAR_SPEED = 0.25  # m/s
-MAX_LINEAR_SPEED = 0.5  # m/s
+MAX_LINEAR_SPEED = MAX_LINEAR_SPEED_LIMIT  # m/s
+SPEED_LIMIT_STEP = 0.05  # m/s
+SPEED_LIMIT_TIMEOUT = 3.0  # seconds
 # À CONFIRMER ON VEUT QUOI
 ANGULAR_SPEED = 0.3  # rad/s
 
@@ -63,6 +69,14 @@ class KeyController(Node):
         self.publisher = self.create_publisher(Twist, "/cmd_vel_teleop", 1)
         self.publisher_sim = self.create_publisher(Twist, "/cmd_vel", 1)
         self.publisher_state = self.create_publisher(String, "/key_state", 1)
+        self.speed_limit_request_pub = self.create_publisher(
+            Float64, "/minos/linear_speed_limit/request", 10)
+        self.speed_limit_sub = self.create_subscription(
+            Float64, "/minos/linear_speed_limit", self.speed_limit_callback, 10)
+        self.speed_limit = None
+        self.speed_limit_received_at = None
+        self.speed_limit_requested = None
+        self.speed_limit_requested_at = None
 
         # QoS pour que le message soit conservé (Transient Local)
         latch_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -85,6 +99,9 @@ class KeyController(Node):
         self.get_logger().info("Keyboard Controller started.")
         self.get_logger().info("Use WASD to move. Space to stop. Ctrl+C to quit.")
         self.get_logger().info(
+            "+/= : augmenter la limite de vitesse; - : diminuer la limite de 0.05 m/s."
+        )
+        self.get_logger().info(
             "W: Forward, S: Backward, A: Turn Left, D: Turn Right, "
             "X: Stop turning, SPACE: Stop"
         )
@@ -100,6 +117,49 @@ class KeyController(Node):
 
     def robot_state_callback(self, msg):
         self.robot_state = msg.data
+
+    def speed_limit_callback(self, msg):
+        if not math.isfinite(msg.data) or not MIN_LINEAR_SPEED_LIMIT <= msg.data <= MAX_LINEAR_SPEED_LIMIT:
+            self.get_logger().error(f"Limite de vitesse reçue invalide: {msg.data}")
+            return
+        previous = self.speed_limit
+        self.speed_limit = msg.data
+        self.speed_limit_received_at = time.monotonic()
+        if self.speed_limit_requested is not None and math.isclose(
+            msg.data, self.speed_limit_requested, abs_tol=0.0001
+        ):
+            self.speed_limit_requested = None
+            self.speed_limit_requested_at = None
+            self.get_logger().info(f"Limite de vitesse confirmée: {msg.data:.2f} m/s")
+        elif previous != msg.data:
+            self.get_logger().info(f"Limite de vitesse actuelle: {msg.data:.2f} m/s")
+
+    def check_speed_limit_timeout(self):
+        if self.speed_limit_requested_at is not None and (
+            time.monotonic() - self.speed_limit_requested_at > SPEED_LIMIT_TIMEOUT
+        ):
+            self.speed_limit_requested = None
+            self.speed_limit_requested_at = None
+            self.get_logger().warning("Limite de vitesse non confirmée par le PLC.")
+
+    def request_speed_limit_change(self, direction):
+        if self.speed_limit_received_at is None or (
+            time.monotonic() - self.speed_limit_received_at > SPEED_LIMIT_TIMEOUT
+        ):
+            self.get_logger().warning("Limite indisponible: PLC hors ligne ou non disponible.")
+            return
+        if self.speed_limit_requested is not None:
+            self.get_logger().warning("Attendez la confirmation de la limite demandée.")
+            return
+        limit = round(self.speed_limit + direction * SPEED_LIMIT_STEP, 2)
+        limit = max(MIN_LINEAR_SPEED_LIMIT, min(MAX_LINEAR_SPEED_LIMIT, limit))
+        if math.isclose(limit, self.speed_limit, abs_tol=0.0001):
+            self.get_logger().info(f"Limite déjà à {limit:.2f} m/s.")
+            return
+        self.speed_limit_requested = limit
+        self.speed_limit_requested_at = time.monotonic()
+        self.speed_limit_request_pub.publish(Float64(data=limit))
+        self.get_logger().info(f"Limite demandée: {limit:.2f} m/s; attente de confirmation.")
 
     def _read_key(self) -> str:
         """Vide tout le tampon clavier et retourne seulement la DERNIÈRE touche.
@@ -121,6 +181,10 @@ class KeyController(Node):
 
     def publish_command(self):
         last_key_pressed = self._read_key()
+        self.check_speed_limit_timeout()
+
+        if last_key_pressed in ("+", "=", "-"):
+            self.request_speed_limit_change(-1 if last_key_pressed == "-" else 1)
 
         if last_key_pressed in ["p", "o", "u", "y"]:
             mapping = {

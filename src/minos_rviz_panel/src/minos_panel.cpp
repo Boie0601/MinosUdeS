@@ -3,6 +3,8 @@
 #include <QHBoxLayout>
 #include <QGridLayout>
 #include <QFont>
+#include <QLineEdit>
+#include <QKeyEvent>
 #include <rviz_common/display_context.hpp>
 #include <pluginlib/class_list_macros.hpp>
 #include <rclcpp/qos.hpp>
@@ -137,6 +139,7 @@ MyPanel::MyPanel(QWidget * parent) : Panel(parent)
   speed_limit_button_ = new QPushButton("Appliquer");
   speed_limit_button_->setEnabled(false);
   connect(speed_limit_button_, &QPushButton::clicked, this, &MyPanel::requestSpeedLimit);
+  speed_limit_input_->findChild<QLineEdit *>()->installEventFilter(this);
   speed_layout->addWidget(speed_limit_input_);
   speed_layout->addWidget(speed_limit_button_);
   layout->addLayout(speed_layout);
@@ -152,6 +155,21 @@ MyPanel::MyPanel(QWidget * parent) : Panel(parent)
   timeout_timer_->start(200);
 
   setState(State::UNKNOWN);
+}
+
+bool MyPanel::eventFilter(QObject * watched, QEvent * event)
+{
+  if (watched == speed_limit_input_->findChild<QLineEdit *>() &&
+    event->type() == QEvent::KeyPress)
+  {
+    const auto * key = static_cast<QKeyEvent *>(event);
+    if (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter) {
+      speed_limit_input_->interpretText();
+      requestSpeedLimit();
+      return true;
+    }
+  }
+  return rviz_common::Panel::eventFilter(watched, event);
 }
 
 void MyPanel::onInitialize()

@@ -25,8 +25,9 @@ RTAB-Map can be enabled separately with `rtabmap:=true` after its real D455 topi
 
 ## Runtime linear-speed limit
 
-In RViz's **Minos interface**, select a limit from 0.05 to 0.50 m/s and click
-**Appliquer**. The displayed value is confirmed by the PLC communication node;
+In RViz's **Minos interface**, select or type a limit from 0.05 to 0.50 m/s and
+click **Appliquer** or press Enter while the speed field is focused. The
+displayed value is confirmed by the PLC communication node;
 the control is unavailable if that node is offline. The limit applies to both
 manual and autonomous linear commands, in either direction. When limiting a
 moving command, angular velocity is scaled proportionally to preserve its
@@ -44,6 +45,15 @@ cause Nav2's progress checker to time out. This control is for the real-robot
 PLC path, not Gazebo simulation.
 Build and restart the updated packages once to install the feature; subsequent
 limit changes do not require a rebuild or restart.
+
+To change the same shared limit from the keyboard controller, run
+`ros2 run minos_hardware key_controller` in a terminal and focus that terminal.
+Press `-` to decrease it or `+` / `=` to increase it by 0.05 m/s. Wait for the
+PLC confirmation in the terminal before making another change. Requests are
+rejected while the PLC feedback is unavailable; a missing confirmation is
+reported after three seconds. RViz and the keyboard controller both reflect
+changes made by the other. Increasing the limit can immediately increase motion
+if a higher speed is already commanded; use Space or the emergency stop to stop.
 
 ## Simulation smoke test
 ```bash

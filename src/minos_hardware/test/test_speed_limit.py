@@ -140,17 +140,24 @@ def test_lower_limit_uses_existing_deceleration_ramp(monkeypatch):
 
 def test_ros_speed_limit_round_trip(monkeypatch):
     prefix = f"/speed_limit_test_{uuid.uuid4().hex}"
-    topics = ("/minos/linear_speed_limit/request", "/minos/linear_speed_limit", "/speed_limit")
+    topics = (
+        "/minos/linear_speed_limit/request", "/minos/linear_speed_limit", "/speed_limit",
+        "/manuel_active", "/cmd_vel_teleop", "/cmd_vel", "/key_state",
+    )
     args = ["--ros-args"]
     for index, topic in enumerate(topics):
         args.extend(["-r", f"{topic}:={prefix}/topic_{index}"])
     monkeypatch.setattr(plc_com.socket, "socket", Mock())
     monkeypatch.setattr(plc_com.threading, "Thread", Mock())
+    monkeypatch.setattr(key_controller, "_setup_terminal", Mock())
+    monkeypatch.setattr(key_controller.KeyController, "_read_key", Mock(return_value=""))
     rclpy.init(args=args)
     plc = None
     observer = None
+    keyboard = None
     try:
         plc = plc_com.PlcCommunication()
+        keyboard = key_controller.KeyController()
         observer = rclpy.create_node("speed_limit_test")
         request = observer.create_publisher(Float64, topics[0], 10)
         limits = []
@@ -162,6 +169,7 @@ def test_ros_speed_limit_round_trip(monkeypatch):
             deadline = time.monotonic() + 8.0
             while time.monotonic() < deadline and not predicate():
                 rclpy.spin_once(plc, timeout_sec=0.05)
+                rclpy.spin_once(keyboard, timeout_sec=0.05)
                 rclpy.spin_once(observer, timeout_sec=0.05)
             assert predicate()
 
@@ -172,10 +180,17 @@ def test_ros_speed_limit_round_trip(monkeypatch):
         request.publish(Float64(data=0.25))
         wait_until(lambda: 0.25 in limits and 0.25 in nav_limits)
         assert plc.linear_speed_limit == 0.25
+        wait_until(lambda: keyboard.speed_limit == 0.25)
+        keyboard.request_speed_limit_change(1)
+        wait_until(lambda: plc.linear_speed_limit == 0.30 and
+                   keyboard.speed_limit_requested is None and 0.30 in nav_limits)
+        assert keyboard.speed_limit == 0.30
     finally:
         if plc is not None:
             plc.close_all()
             plc.destroy_node()
         if observer is not None:
             observer.destroy_node()
+        if keyboard is not None:
+            keyboard.destroy_node()
         rclpy.shutdown()

@@ -38,6 +38,9 @@ public:
   static State stateFromString(const QString & s);
   static QString stateToString(State s);
 
+protected:
+  bool eventFilter(QObject * watched, QEvent * event) override;
+
 public Q_SLOTS:
   void setState(minos_rviz_panel::State state);
   void setStateFromString(const QString & s);
