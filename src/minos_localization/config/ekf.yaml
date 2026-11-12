@@ -42,7 +42,7 @@ ekf_filter_node:
                   false, false, true,
                   false, false, false,
                   false, false, true,
-                  true, true, false]
+                  false, false, false]
     imu0_relative: false
     imu0_differential: false
     imu0_queue_size: 10
