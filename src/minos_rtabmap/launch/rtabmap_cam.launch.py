@@ -14,6 +14,12 @@ from launch_ros.actions import SetParameter
 from typing import Text
 from ament_index_python.packages import get_package_share_directory
 
+# Same map location/file as minos_bringup/robot.launch.py, so running this
+# launch file on its own saves/loads the same database.
+# SQLite does not create missing directories, so make sure it exists.
+MAPS_DIR = os.path.expanduser('~/Minos/src/minos_navigation/maps')
+os.makedirs(MAPS_DIR, exist_ok=True)
+
 #Based on https://answers.ros.org/question/363763/ros2-how-best-to-conditionally-include-a-prefix-in-a-launchpy-file/
 class ConditionalText(Substitution):
     def __init__(self, text_if, text_else, condition):
@@ -468,7 +474,7 @@ def generate_launch_description():
         DeclareLaunchArgument('map_topic',      default_value='map',               description='Map topic name (absolute so Nav2/RViz find it despite the namespace).'),
         DeclareLaunchArgument('publish_tf_map', default_value='true',               description='Publish TF between map and odomerty.'),
         DeclareLaunchArgument('namespace',      default_value='',            description=''),
-        DeclareLaunchArgument('database_path',  default_value='~/.ros/rtabmap.db',  description='Where is the map saved/loaded.'),
+        DeclareLaunchArgument('database_path',  default_value=os.path.join(MAPS_DIR, 'minos_real.db'),  description='Where is the map saved/loaded (same file as robot.launch.py).'),
         DeclareLaunchArgument('topic_queue_size', default_value='10',               description='Queue size of individual topic subscribers.'),
         DeclareLaunchArgument('queue_size',     default_value='10',                 description='Backward compatibility, use "sync_queue_size" instead.'),
         DeclareLaunchArgument('qos',            default_value='2',                  description='General QoS used for sensor input data: 0=system default, 1=Reliable, 2=Best Effort.'),
