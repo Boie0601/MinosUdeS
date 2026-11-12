@@ -1,10 +1,12 @@
 #include "minos_rviz_panel/minos_panel.hpp"
 #include <QVBoxLayout>
+#include <QHBoxLayout>
 #include <QGridLayout>
 #include <QFont>
 #include <rviz_common/display_context.hpp>
 #include <pluginlib/class_list_macros.hpp>
 #include <rclcpp/qos.hpp>
+#include <cmath>
 
 namespace minos_rviz_panel
 {
@@ -16,6 +18,10 @@ static constexpr int kRequestTimeoutMs = 3000;
 static const char * kRequestTopic = "/minos/state_request";
 static const char * kInfoTopic = "/minos/state_info";
 static constexpr int kRefusalDisplayMs = 8000;
+static const char * kSpeedLimitRequestTopic = "/minos/linear_speed_limit/request";
+static const char * kSpeedLimitTopic = "/minos/linear_speed_limit";
+static constexpr double kMinLinearSpeedLimit = 0.05;
+static constexpr double kMaxLinearSpeedLimit = 0.5;
 
 static constexpr std::array<State, 4> kModes = {
   State::START, State::AUTONOME, State::MANUEL, State::STOP};
@@ -118,6 +124,27 @@ MyPanel::MyPanel(QWidget * parent) : Panel(parent)
   layout->addSpacing(6);
   layout->addWidget(estop_button_);
 
+  auto speed_title = new QLabel("Limite de vitesse linéaire");
+  speed_title->setAlignment(Qt::AlignCenter);
+  layout->addWidget(speed_title);
+  auto speed_layout = new QHBoxLayout;
+  speed_limit_input_ = new QDoubleSpinBox;
+  speed_limit_input_->setRange(kMinLinearSpeedLimit, kMaxLinearSpeedLimit);
+  speed_limit_input_->setDecimals(2);
+  speed_limit_input_->setSingleStep(0.05);
+  speed_limit_input_->setSuffix(" m/s");
+  speed_limit_input_->setValue(kMaxLinearSpeedLimit);
+  speed_limit_button_ = new QPushButton("Appliquer");
+  speed_limit_button_->setEnabled(false);
+  connect(speed_limit_button_, &QPushButton::clicked, this, &MyPanel::requestSpeedLimit);
+  speed_layout->addWidget(speed_limit_input_);
+  speed_layout->addWidget(speed_limit_button_);
+  layout->addLayout(speed_layout);
+  speed_limit_status_ = new QLabel("Limite : en attente du PLC");
+  speed_limit_status_->setAlignment(Qt::AlignCenter);
+  speed_limit_status_->setWordWrap(true);
+  layout->addWidget(speed_limit_status_);
+
   layout->addStretch();
 
   timeout_timer_ = new QTimer(this);
@@ -133,6 +160,13 @@ void MyPanel::onInitialize()
   auto node = node_ptr_->get_raw_node();
 
   request_pub_ = node->create_publisher<std_msgs::msg::String>(kRequestTopic, 10);
+  speed_request_pub_ = node->create_publisher<std_msgs::msg::Float64>(kSpeedLimitRequestTopic, 10);
+  speed_limit_sub_ = node->create_subscription<std_msgs::msg::Float64>(
+    kSpeedLimitTopic, 10,
+    [this](std_msgs::msg::Float64::ConstSharedPtr msg) {
+      QMetaObject::invokeMethod(
+        this, "setSpeedLimit", Qt::QueuedConnection, Q_ARG(double, msg->data));
+    });
 
   state_sub_ = node->create_subscription<std_msgs::msg::String>(
     kStateTopic, 10,
@@ -171,6 +205,16 @@ void MyPanel::checkTimeouts()
 {
   bool changed = false;
 
+  if (!last_speed_limit_msg_.isValid() || last_speed_limit_msg_.elapsed() > kStaleTimeoutMs) {
+    speed_limit_button_->setEnabled(false);
+    speed_limit_status_->setText("Limite : PLC hors ligne ou non disponible");
+    speed_request_pending_ = false;
+  } else if (speed_request_pending_ && speed_request_elapsed_.elapsed() > kRequestTimeoutMs) {
+    speed_request_pending_ = false;
+    speed_request_failed_ = true;
+    speed_limit_status_->setText("Limite non confirmée par le PLC");
+  }
+
   const bool stale = current_state_ != State::UNKNOWN &&
     last_state_msg_.isValid() && last_state_msg_.elapsed() > kStaleTimeoutMs;
   if (stale != stale_) {
@@ -195,6 +239,47 @@ void MyPanel::checkTimeouts()
   if (changed) {
     refreshStyles();
   }
+}
+
+void MyPanel::requestSpeedLimit()
+{
+  if (!speed_request_pub_ || !speed_limit_button_->isEnabled()) {
+    return;
+  }
+  requested_speed_limit_ = speed_limit_input_->value();
+  speed_request_pending_ = true;
+  speed_request_failed_ = false;
+  speed_request_elapsed_.restart();
+  speed_limit_status_->setText("Limite : en attente de confirmation");
+  std_msgs::msg::Float64 msg;
+  msg.data = requested_speed_limit_;
+  speed_request_pub_->publish(msg);
+}
+
+void MyPanel::setSpeedLimit(double limit)
+{
+  if (!std::isfinite(limit) || limit < kMinLinearSpeedLimit || limit > kMaxLinearSpeedLimit) {
+    speed_limit_button_->setEnabled(false);
+    speed_limit_status_->setText("Limite reçue du PLC invalide");
+    return;
+  }
+  const bool first_message = !last_speed_limit_msg_.isValid();
+  last_speed_limit_msg_.restart();
+  speed_limit_button_->setEnabled(true);
+  if (first_message) {
+    speed_limit_input_->setValue(limit);
+  }
+  if (speed_request_pending_ && std::abs(limit - requested_speed_limit_) > 0.0001) {
+    return;
+  }
+  if (speed_request_failed_ && std::abs(limit - requested_speed_limit_) > 0.0001) {
+    speed_limit_status_->setText(
+      QString("Limite demandée non confirmée ; actuelle : %1 m/s").arg(limit, 0, 'f', 2));
+    return;
+  }
+  speed_request_pending_ = false;
+  speed_request_failed_ = false;
+  speed_limit_status_->setText(QString("Limite appliquée : %1 m/s").arg(limit, 0, 'f', 2));
 }
 
 void MyPanel::requestState(State state)

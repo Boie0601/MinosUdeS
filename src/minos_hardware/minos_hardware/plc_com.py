@@ -11,9 +11,10 @@ import rclpy
 from geometry_msgs.msg import Twist, TwistStamped
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
-from std_msgs.msg import Bool
+from std_msgs.msg import Bool, Float64
 from std_msgs.msg import String
 from minos_interfaces.msg import MotorState
+from nav2_msgs.msg import SpeedLimit
 from rclpy.executors import ExternalShutdownException
 
 from minos_hardware.config.constants import (
@@ -41,6 +42,8 @@ PORT_send = 2000
 
 ACC_MAX = 1.5  # <<< CHANGED (was 0.5): m/s² par roue, filet de sécurité seulement, au-dessus des limites de Nav2
 CMD_TIMEOUT = 0.5  # <<< CHANGED (nouveau): arrêt si aucune commande reçue depuis 0.5 s
+MIN_LINEAR_SPEED_LIMIT = 0.05  # m/s; Nav2 uses zero to mean no speed limit
+MAX_LINEAR_SPEED_LIMIT = 0.5  # m/s; matches Nav2's FollowPath.desired_linear_vel
 
 
 class PlcCommunication(Node):
@@ -64,6 +67,7 @@ class PlcCommunication(Node):
 
         self.v_left_ms = 0.0
         self.v_right_ms = 0.0
+        self.linear_speed_limit = MAX_LINEAR_SPEED_LIMIT
 
         # 2. QoS et Publishers / Subscribers
         qos = QoSProfile(
@@ -104,6 +108,12 @@ class PlcCommunication(Node):
         self.sub_state = self.create_subscription(String, 'robot_state', self.robot_state_callback, qos)
 
         self.sub = self.create_subscription(Twist, "/cmd_vel_state_mach", self.twist_callback, qos)
+        self.speed_limit_sub = self.create_subscription(
+            Float64, "/minos/linear_speed_limit/request", self.speed_limit_callback, 10)
+        self.speed_limit_pub = self.create_publisher(
+            Float64, "/minos/linear_speed_limit", 10)
+        self.nav2_speed_limit_pub = self.create_publisher(SpeedLimit, "/speed_limit", 10)
+        self.speed_limit_timer = self.create_timer(1.0, self.publish_speed_limit)
         self.lin = None
         self.ang = None
 
@@ -174,6 +184,24 @@ class PlcCommunication(Node):
         self.ang = msg.angular
         self.last_cmd_rx_time = time.monotonic()  # <<< CHANGED (nouveau): pour le watchdog
 
+    def speed_limit_callback(self, msg: Float64):
+        if not math.isfinite(msg.data) or not MIN_LINEAR_SPEED_LIMIT <= msg.data <= MAX_LINEAR_SPEED_LIMIT:
+            self.get_logger().error(
+                f"Limite de vitesse invalide: {msg.data}; "
+                f"valeurs permises: {MIN_LINEAR_SPEED_LIMIT} à {MAX_LINEAR_SPEED_LIMIT} m/s")
+            return
+        self.linear_speed_limit = msg.data
+        self.get_logger().info(f"Limite de vitesse linéaire: {msg.data:.2f} m/s")
+        self.publish_speed_limit()
+
+    def publish_speed_limit(self):
+        self.speed_limit_pub.publish(Float64(data=self.linear_speed_limit))
+        nav_limit = SpeedLimit()
+        nav_limit.header.stamp = self.get_clock().now().to_msg()
+        nav_limit.percentage = False
+        nav_limit.speed_limit = self.linear_speed_limit
+        self.nav2_speed_limit_pub.publish(nav_limit)
+
     def robot_state_callback(self, msg: String):
         try:
             self.robot_state = str(msg.data)
@@ -211,8 +239,11 @@ class PlcCommunication(Node):
                 v_right_ms_des = 0.0
                 #self.get_logger().warn("Aucune commande reçue, arrêt du robot.", throttle_duration_sec=1.0)
             else:
-                v_left_ms_des = lin.x - ang.z * DISTANCE_ENTRE_ROUES / 2
-                v_right_ms_des = lin.x + ang.z * DISTANCE_ENTRE_ROUES / 2
+                scale = min(1.0, self.linear_speed_limit / abs(lin.x)) if lin.x else 1.0
+                linear = lin.x * scale
+                angular = ang.z * scale
+                v_left_ms_des = linear - angular * DISTANCE_ENTRE_ROUES / 2
+                v_right_ms_des = linear + angular * DISTANCE_ENTRE_ROUES / 2
             # <<< FIN CHANGED
 
             # +++++++++++++++++++ RAMPE acceleration +++++++++++++++++++

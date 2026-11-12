@@ -13,6 +13,7 @@ from rclpy.qos import QoSProfile, DurabilityPolicy  # Pour le Transient Local
 from std_msgs.msg import String, Bool
 
 LINEAR_SPEED = 0.25  # m/s
+MAX_LINEAR_SPEED = 0.5  # m/s
 # À CONFIRMER ON VEUT QUOI
 ANGULAR_SPEED = 0.3  # rad/s
 
@@ -93,7 +94,7 @@ class KeyController(Node):
         )
 
     def clip_speed(self, cmd: Twist) -> Twist:
-        cmd.linear.x = min(max(cmd.linear.x, -LINEAR_SPEED), LINEAR_SPEED)
+        cmd.linear.x = min(max(cmd.linear.x, -MAX_LINEAR_SPEED), MAX_LINEAR_SPEED)
         cmd.angular.z = min(max(cmd.angular.z, -ANGULAR_SPEED), ANGULAR_SPEED)
         return cmd
 
@@ -137,8 +138,7 @@ class KeyController(Node):
             print("État d'urgence activé, les commandes de vitesse ne sont pas envoyées.")
             return
 
-        # Chaque touche FIXE la vitesse de SON axe (pas d'accumulation),
-        # sans toucher à l'autre axe -> on peut avancer et tourner en même temps.
+        # Chaque touche ajuste son axe sans toucher à l'autre.
         cmd = self.command_message
         if last_key_pressed == "w":
             cmd.linear.x += LINEAR_SPEED

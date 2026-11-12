@@ -23,6 +23,28 @@ ros2 launch minos_bringup robot.launch.py navigation:=true
 ```
 RTAB-Map can be enabled separately with `rtabmap:=true` after its real D455 topic arguments are verified.
 
+## Runtime linear-speed limit
+
+In RViz's **Minos interface**, select a limit from 0.05 to 0.50 m/s and click
+**Appliquer**. The displayed value is confirmed by the PLC communication node;
+the control is unavailable if that node is offline. The limit applies to both
+manual and autonomous linear commands, in either direction. When limiting a
+moving command, angular velocity is scaled proportionally to preserve its
+curvature. Existing acceleration ramping still applies, so reducing the limit
+is not an emergency stop. Use the existing emergency-stop controls to stop.
+
+The limit resets to 0.50 m/s when the PLC node restarts. It is an upper bound,
+not a requested speed. Nav2, joystick (including turbo), and keyboard use a
+0.50 m/s linear ceiling; the keyboard adjusts speed in 0.25 m/s steps. The PLC
+node also publishes the selected limit to Nav2's
+`/speed_limit` topic; do not run another publisher on this topic without
+coordinating the limits. If changing Nav2's `FollowPath.desired_linear_vel`,
+also update the PLC, RViz, joystick and keyboard ceilings. Very low limits can
+cause Nav2's progress checker to time out. This control is for the real-robot
+PLC path, not Gazebo simulation.
+Build and restart the updated packages once to install the feature; subsequent
+limit changes do not require a rebuild or restart.
+
 ## Simulation smoke test
 ```bash
 ros2 launch minos_bringup sim.launch.py world:=office

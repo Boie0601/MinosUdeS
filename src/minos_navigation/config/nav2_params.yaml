@@ -78,6 +78,7 @@ controller_server:
     goal_checker_plugins: ["general_goal_checker"] # "precise_goal_checker"
     controller_plugins: ["FollowPath"]
     use_realtime_priority: false
+    speed_limit_topic: "/speed_limit"
 
     enable_stamped_cmd_vel: false
 
@@ -101,7 +102,7 @@ controller_server:
     FollowPath:
       plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
 
-      desired_linear_vel: 0.5  # <<< A VOIR YYOOOOOO CHANGED (was 1.0): match velocity_smoother max
+      desired_linear_vel: 0.5  # Keep MAX_LINEAR_SPEED_LIMIT in plc_com.py in sync.
       # desired_angular_vel: 0.5  # <<< A VOIR YYOOOOOO CHANGED: not an RPP parameter, had no effect
 
       lookahead_dist: 0.6
