@@ -292,7 +292,9 @@ def launch_setup(context, *args, **kwargs):
         Node(
             package='rtabmap_slam', executable='rtabmap', name="rtabmap", output="screen",
             emulate_tty=True,
-            parameters=[{
+            # Tuning (loop closure, ICP, AprilTag markers, ...) lives in rtabmap_params.
+            # The dict below only wires topics/frames/modes and overrides the file.
+            parameters=[LaunchConfiguration('rtabmap_params'), {
                 "subscribe_depth": LaunchConfiguration('depth'),
                 "subscribe_rgbd": LaunchConfiguration('subscribe_rgbd'),
                 "subscribe_rgb": LaunchConfiguration('subscribe_rgb'),
@@ -331,46 +333,6 @@ def launch_setup(context, *args, **kwargs):
                 "landmark_angular_variance": LaunchConfiguration('tag_angular_variance'),
                 "Mem/IncrementalMemory": ConditionalText("true", "false", IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' != 'true'"]))._predicate_func(context)).perform(context),
                 "Mem/InitWMWithAllNodes": ConditionalText("true", "false", IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' == 'true'"]))._predicate_func(context)).perform(context),
-
-                # ---- Loop closure / localization: robust AND repeatable ----
-                # Philosophy: let MANY candidates in (permissive BoW gate, lidar
-                # proximity), then reject the bad ones with strict geometric checks
-                # (visual inliers -> ICP fit -> graph error). A strict gate up front
-                # only makes closures appear "sometimes", which hurts repeatability.
-                "Reg/Force3DoF": "true",              # ground robot: x, y, yaw only
-                "Reg/Strategy": "2",                  # visual guess, then ICP on /scan must also agree
-
-                # 0) Lidar proximity detection: closes loops / relocalizes from
-                #    /scan alone (ICP vs. nearby map nodes), so it still works when
-                #    the camera fails (lighting change, different viewpoint).
-                "RGBD/ProximityBySpace": "true",      # CHANGED: added explicitly (default true); proximity detection by space
-                "RGBD/ProximityPathMaxNeighbors": "10",  # CHANGED: default 0 = scan-merged proximity OFF; 10 is typical for 2D lidar
-                "RGBD/ProximityMaxGraphDepth": "0",      # CHANGED: 0 = no graph-depth limit (needed in localization mode)
-                "RGBD/ProximityAngle": "90",             # CHANGED: default 45 deg; a 2D lidar tolerates bigger heading differences
-
-                # 1) Visual candidate + check
-                "Rtabmap/LoopThr": "0.11",            # CHANGED: default; 0.15 discarded good candidates before verification ran
-                "Kp/MaxFeatures": "1000",             # CHANGED: default 500; more BoW words = more stable loop hypotheses
-                "Vis/MaxFeatures": "1000",            # CHANGED: added explicitly (default 1000); features used for the inlier (PnP) check
-                "Vis/MinInliers": "25",               # default 20; minimum visual inliers to accept the transform
-                "Vis/MinInliersDistribution": "0.05", # CHANGED: reject if inliers are all clustered in one image spot (weak geometry)
-                "Vis/MaxDepth": "4.0",                # ignore noisy RealSense depth beyond ~4 m
-                "Kp/MaxDepth": "4.0",                 # same for the bag-of-words features
-
-                # 2) Lidar check (ICP refinement of the visual guess must actually fit)
-                "Icp/CorrespondenceRatio": "0.3",     # default 0.1; reject if <30% of scan points match
-                "Icp/VoxelSize": "0.05",              # downsample scan to 5 cm
-                "Icp/MaxCorrespondenceDistance": "0.15", # CHANGED: ~3x voxel; 0.1 made ICP fail when the visual guess was >10 cm off
-                "Icp/PointToPlane": "true",           # CHANGED: point-to-line in 2D: slides along walls, much more robust in corridors
-                "Icp/PointToPlaneK": "20",            # CHANGED: neighbors used to compute scan normals (required by PointToPlane)
-                "Icp/Iterations": "30",               # CHANGED: added explicitly (default 30); max ICP iterations
-
-                # 3) Graph consistency check (catches what slips through 1 and 2)
-                # NOTE: this is a ratio of the link's std dev (from /odometry/filtered
-                # covariance), NOT meters. If the EKF covariance is tiny/unbounded,
-                # rejection becomes erratic -> go back to 3.0 (default) or fix the EKF.
-                "RGBD/OptimizeMaxError": "1.0",       # default 3.0; reject closure if it distorts the graph
-                "RGBD/NeighborLinkRefining": "true",  # refine odometry links with ICP on /scan
             }],
             remappings=[
                 ("map", LaunchConfiguration('map_topic')),
@@ -485,6 +447,7 @@ def generate_launch_description():
         DeclareLaunchArgument('log_level',    default_value='info', description="ROS logging level (debug, info, warn, error). For RTAB-Map\'s logger level, use \"args\" argument."),
 
         # Config files
+        DeclareLaunchArgument('rtabmap_params', default_value=os.path.join(get_package_share_directory('minos_rtabmap'), 'config', 'rtabmap.yaml'), description='YAML file with RTAB-Map tuning parameters (loop closure, ICP, AprilTag markers...).'),
         DeclareLaunchArgument('cfg',      default_value='',                        description='To change RTAB-Map\'s parameters, set the path of config file (*.ini) generated by the standalone app.'),
         DeclareLaunchArgument('gui_cfg',  default_value='~/.ros/rtabmap_gui.ini',  description='Configuration path of rtabmap_viz.'),
         # DeclareLaunchArgument('rviz_cfg', default_value=config_rviz,               description='Configuration path of rviz2.'),
