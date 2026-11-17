@@ -37,6 +37,11 @@ configurable_parameters = [{'name': 'camera_name',                  'default': '
                            {'name': 'rgb_camera.color_profile',     'default': '640,480,15', 'description': 'color stream profile'},
                            {'name': 'rgb_camera.color_format',      'default': 'RGB8', 'description': 'color stream format'},
                            {'name': 'rgb_camera.enable_auto_exposure', 'default': 'true', 'description': 'enable/disable auto exposure for color image'},
+                           # Image sharpness tuning (same resolution): stronger on-sensor sharpening and
+                           # no frame-rate-lowering long exposures, which cause motion blur while the robot moves.
+                           {'name': 'rgb_camera.sharpness',         'default': '75', 'description': 'color sensor sharpness [0-100], driver default 50'},
+                           # TODO:A VOIR SI C"EST CHILL
+                           {'name': 'rgb_camera.auto_exposure_priority', 'default': 'false', 'description': 'false = keep exposure within frame time (less motion blur)'},
                            {'name': 'enable_depth',                 'default': 'true', 'description': 'enable depth stream'},
                            {'name': 'enable_infra',                 'default': 'false', 'description': 'enable infra0 stream'},
                            {'name': 'enable_infra1',                'default': 'false', 'description': 'enable infra1 stream'},
@@ -61,7 +66,7 @@ configurable_parameters = [{'name': 'camera_name',                  'default': '
                            {'name': 'depth_module.inter_cam_sync_mode',               'default': "0", 'description': '[0-Default, 1-Master, 2-Slave]'},
                            {'name': 'enable_rgbd',                  'default': 'false', 'description': "'enable rgbd topic'"},
                            {'name': 'enable_gyro',                  'default': 'false', 'description': "'enable gyro stream'"},
-                           {'name': 'enable_accel',                 'default': 'false', 'description': "'enable accel stream'"},                           
+                           {'name': 'enable_accel',                 'default': 'false', 'description': "'enable accel stream'"},
                            {'name': 'enable_motion',                'default': 'false', 'description': "'enable motion stream (IMU) for DDS devices'"},
                            {'name': 'gyro_fps',                     'default': '0', 'description': "''"},
                            {'name': 'accel_fps',                    'default': '0', 'description': "''"},
@@ -118,13 +123,13 @@ def launch_setup(context, params, param_name_suffix=''):
 
     # Get list of supported parameters
     supported_params = set(param['name'] for param in configurable_parameters)
-    
+
     # Check for unsupported parameters in command line arguments
     # Warn for any launch arguments not in supported_params
     for param_name in context.launch_configurations.keys():
         if param_name not in supported_params:
             print(f"\033[33mWarning: Parameter '{param_name}' is not supported. Supported parameters are:\n{sorted(supported_params)}\033[0m")
-    
+
     # Check for unsupported parameters in config file
     if params_from_file:
         for param_name in params_from_file.keys():
@@ -139,7 +144,7 @@ def launch_setup(context, params, param_name_suffix=''):
     use_lifecycle_node = lifecycle_params.get("use_lifecycle_node", False)
 
     _output = LaunchConfiguration('output' + param_name_suffix)
-    
+
     # Dynamically choose Node or LifecycleNode
     node_action = launch_ros.actions.LifecycleNode if use_lifecycle_node else launch_ros.actions.Node
     log_message = "Launching as LifecycleNode" if use_lifecycle_node else "Launching as Normal ROS Node"
