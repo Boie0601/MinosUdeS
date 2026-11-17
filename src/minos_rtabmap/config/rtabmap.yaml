@@ -19,15 +19,11 @@
     RGBD/MarkerDetection: "true"
     Marker/Strategy: "0"                      # 0=OpenCV (this rtabmap build has no libapriltag)
     Marker/Dictionary: "20"                   # 17=APRILTAG_16h5, 18=25h9, 19=36h10, 20=36h11 (0-16 = ArUco)
-<<<<<<< HEAD
-    Marker/Length: "0.162"                    # TODO: measure! tag edge (black square) in m. 0 = estimate from depth on first detection
+    Marker/Length: "0.108"                    # measured tag edge (black square) in m
     # Only detect tags 1..586 (all of 36h11 except ID 0): RTAB-Map stores tag N as
     # landmark -N, so tag 0 is invalid ("IDs should be > 0") and is never used.
     # Overrides Marker/Length for these IDs: keep both lengths in sync!
-    Marker/Lengths: "1:586 0.162"
-=======
-    Marker/Length: "0.108"                    # TODO: measure! tag edge (black square) in m. 0 = estimate from depth on first detection
->>>>>>> 3162160d (Fix the tag dimensions)
+    Marker/Lengths: "1:586 0.108"
     Marker/MaxRange: "4.0"                    # ignore tags farther than this (m), 0 = unlimited
     Marker/VarianceLinear: "0.0001"
     Marker/VarianceAngular: "9999.0"          # >=9999: tag rotation ignored in optimization
