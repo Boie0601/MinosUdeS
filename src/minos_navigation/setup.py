@@ -26,6 +26,7 @@ setup(
         'console_scripts': [
             'megageniale_demo = minos_navigation.megageniale_demo:main',
             'nav2_cancel_space = minos_navigation.nav2_cancel_space:main',
+            'ur_publisher = minos_navigation.ur_publisher:main',
         ],
     },
 )
