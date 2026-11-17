@@ -37,6 +37,7 @@ def generate_launch_description():
     teleop = LaunchConfiguration('teleop')
     rtabmap_viz = LaunchConfiguration('rtabmap_viz')
     localization = LaunchConfiguration('localization')
+    localization_tags_only = LaunchConfiguration('localization_tags_only')
     database_path = LaunchConfiguration('database_path')
     initial_pose = LaunchConfiguration('initial_pose')
     twist_mux = LaunchConfiguration('twist_mux')
@@ -88,12 +89,20 @@ def generate_launch_description():
         #
         # Mapping:       localization:=false (default)
         # Load the map:  localization:=true
+        # Tags only:     localization:=true localization_tags_only:=true
         # ----------------------------------------------------------
         DeclareLaunchArgument(
             'localization',
             default_value='false',
             description='true = load the saved map and localize in it; '
                         'false = mapping (adds to the database).'
+        ),
+
+        DeclareLaunchArgument(
+            'localization_tags_only',
+            default_value='false',
+            description='With localization:=true: relocalize from AprilTags only '
+                        '(no camera image matching, no lidar proximity). Ignored when mapping.'
         ),
 
         DeclareLaunchArgument(
@@ -170,6 +179,7 @@ def generate_launch_description():
 
                 # Mapping vs. localization, and which map file to use
                 'localization': localization,
+                'localization_tags_only': localization_tags_only,
                 'database_path': database_path,
                 'initial_pose': initial_pose,
 

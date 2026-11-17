@@ -36,6 +36,7 @@ def generate_launch_description():
     rviz = LaunchConfiguration('rviz')
     twist_mux = LaunchConfiguration('twist_mux')
     localization = LaunchConfiguration('localization')
+    localization_tags_only = LaunchConfiguration('localization_tags_only')
     database_path = LaunchConfiguration('database_path')
     initial_pose = LaunchConfiguration('initial_pose')
 
@@ -58,11 +59,18 @@ def generate_launch_description():
         #
         # Mapping:       localization:=false (default)
         # Load the map:  localization:=true
+        # Tags only:     localization:=true localization_tags_only:=true
         DeclareLaunchArgument(
             'localization',
             default_value='false',
             description='true = load the saved map and localize in it; '
                         'false = mapping (adds to the database).'
+        ),
+        DeclareLaunchArgument(
+            'localization_tags_only',
+            default_value='false',
+            description='With localization:=true: relocalize from AprilTags only '
+                        '(no camera image matching, no lidar proximity). Ignored when mapping.'
         ),
         DeclareLaunchArgument(
             'database_path',
@@ -149,6 +157,7 @@ def generate_launch_description():
 
                 # Mapping vs. localization, and which map file to use
                 'localization': localization,
+                'localization_tags_only': localization_tags_only,
                 'database_path': database_path,
                 'initial_pose': initial_pose,
 
@@ -160,7 +169,7 @@ def generate_launch_description():
                 'scan_topic': '/scan',
 
                 'visual_odometry': 'false',
-                'icp_odometry': 'true',
+                'icp_odometry': 'false',
                 'odom_topic': '/odometry/filtered',
 
                 'imu_topic': '/imu/data',

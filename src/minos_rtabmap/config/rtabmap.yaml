@@ -5,7 +5,8 @@
 #
 # Kept in the launch file on purpose (they depend on launch arguments):
 #   topics/remappings, frames, QoS, subscribe_*, database_path, and
-#   Mem/IncrementalMemory + Mem/InitWMWithAllNodes (set from "localization").
+#   Mem/IncrementalMemory + Mem/InitWMWithAllNodes (set from "localization"),
+#   Grid/Sensor (set from "grid_from_depth").
 # The launch file's own values override this file if a key is in both.
 #
 # Full list of parameters + defaults:  rtabmap-console --params
@@ -44,8 +45,13 @@
     Rtabmap/LoopThr: "0.11"                   # CHANGED: default; 0.15 discarded good candidates before verification ran
     Kp/MaxFeatures: "1000"                    # CHANGED: default 500; more BoW words = more stable loop hypotheses
     Vis/MaxFeatures: "1000"                   # CHANGED: added explicitly (default 1000); features used for the inlier (PnP) check
-    Vis/MinInliers: "25"                      # default 20; minimum visual inliers to accept the transform
-    Vis/MinInliersDistribution: "0.05"        # CHANGED: reject if inliers are all clustered in one image spot (weak geometry)
+    # The visual step only provides the initial guess: ICP on /scan (step 2)
+    # and the graph check (step 3) still reject bad closures, so keep this
+    # step at RTAB-Map's defaults. 25 inliers + 0.05 distribution rejected
+    # nearly every real loop (distributions of 0.01-0.035, 10-24 inliers
+    # after bundle adjustment on the low-mounted D415).
+    Vis/MinInliers: "20"                      # default 20; minimum visual inliers to accept the transform
+    Vis/MinInliersDistribution: "0.0"         # default 0 (off); was 0.05, rejected most real loops
     Vis/MaxDepth: "4.0"                       # ignore noisy RealSense depth beyond ~4 m
     Kp/MaxDepth: "4.0"                        # same for the bag-of-words features
 
@@ -61,5 +67,22 @@
     # NOTE: this is a ratio of the link's std dev (from /odometry/filtered
     # covariance), NOT meters. If the EKF covariance is tiny/unbounded,
     # rejection becomes erratic -> go back to 3.0 (default) or fix the EKF.
-    RGBD/OptimizeMaxError: "1.0"              # default 3.0; reject closure if it distorts the graph
+    RGBD/OptimizeMaxError: "3.0"              # default 3.0; 1.0 rejected good localizations (odom link yaw stddev is only ~0.0007 rad)
     RGBD/NeighborLinkRefining: "true"         # refine odometry links with ICP on /scan
+
+    # ---- Occupancy grid: /scan + camera depth ----
+    # The 2D lidar misses table tops, shelves and overhangs; the camera
+    # depth fills them in. Built once per map node (~1 Hz), so the cost
+    # is low as long as the expensive normals segmentation stays off.
+    # Heights are relative to frame_id (base_footprint = floor level).
+    # Grid/Sensor is set in the launch file (launch argument grid_from_depth).
+    Grid/CellSize: "0.05"                     # same as Icp/VoxelSize
+    # RangeMax applies to the lidar too, so keep RTAB-Map's default.
+    # Camera depth range is limited at the source instead
+    # (realsense clip_distance on the robot, <far> in the sim camera).
+    Grid/RangeMax: "5.0"
+    Grid/RayTracing: "true"                   # fill free space sensor -> hit; without it the depth floor is speckled
+    Grid/DepthDecimation: "4"                 # 640x480 -> 160x120 points; keep it cheap on the Atom
+    Grid/NormalsSegmentation: "false"         # use height thresholds instead (Reg/Force3DoF ground robot)
+    Grid/MaxGroundHeight: "0.05"              # depth points below 5 cm = floor
+    Grid/MaxObstacleHeight: "0.5"             # robot is ~0.35 m tall (lidar top); ignore anything above it

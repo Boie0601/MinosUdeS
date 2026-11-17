@@ -47,6 +47,18 @@ class ConditionalBool(Substitution):
 
 def launch_setup(context, *args, **kwargs):
 
+    # localization:=true localization_tags_only:=true -> relocalize from AprilTags only.
+    # Applied last so it overrides rtabmap_params. Mapping and plain
+    # localization:=true are unchanged.
+    tags_only_params = {}
+    if (LaunchConfiguration('localization').perform(context).lower() == 'true'
+            and LaunchConfiguration('localization_tags_only').perform(context).lower() == 'true'):
+        tags_only_params = {
+            "Kp/MaxFeatures": "-1",              # no camera bag-of-words loop closures
+            "RGBD/ProximityBySpace": "false",    # no lidar proximity links
+            "Marker/VarianceAngular": LaunchConfiguration('tags_only_angular_variance').perform(context),  # use tag orientation so one tag also fixes heading
+        }
+
     return [
         DeclareLaunchArgument('depth', default_value=ConditionalText('false', 'true', IfCondition(PythonExpression(["'", LaunchConfiguration('stereo'), "' == 'true'"]))._predicate_func(context)), description=''),
         DeclareLaunchArgument('subscribe_rgb', default_value=LaunchConfiguration('depth'), description=''),
@@ -333,7 +345,9 @@ def launch_setup(context, *args, **kwargs):
                 "landmark_angular_variance": LaunchConfiguration('tag_angular_variance'),
                 "Mem/IncrementalMemory": ConditionalText("true", "false", IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' != 'true'"]))._predicate_func(context)).perform(context),
                 "Mem/InitWMWithAllNodes": ConditionalText("true", "false", IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' == 'true'"]))._predicate_func(context)).perform(context),
-            }],
+                # 0=scan only, 2=scan + camera depth (other Grid/* params in rtabmap_params)
+                "Grid/Sensor": ConditionalText("2", "0", IfCondition(LaunchConfiguration('grid_from_depth'))._predicate_func(context)).perform(context),
+            }, tags_only_params],
             remappings=[
                 ("map", LaunchConfiguration('map_topic')),
                 ("rgb/image", LaunchConfiguration('rgb_topic_relay')),
@@ -439,6 +453,8 @@ def generate_launch_description():
         DeclareLaunchArgument('stereo', default_value='false', description='Use stereo input instead of RGB-D.'),
 
         DeclareLaunchArgument('localization', default_value='false', description='Launch in localization mode.'),
+        DeclareLaunchArgument('localization_tags_only', default_value='false', description='With localization:=true, relocalize from AprilTags only (no camera bag-of-words, no lidar proximity). Ignored when mapping.'),
+        DeclareLaunchArgument('tags_only_angular_variance', default_value='0.01', description='Marker/VarianceAngular used with localization_tags_only:=true (the mapping value 9999 ignores tag orientation).'),
         DeclareLaunchArgument('rtabmap_viz',  default_value='false',  description='Launch RTAB-Map UI (optional).'),
         # DeclareLaunchArgument('rviz',         default_value='false', description='Launch RVIZ (optional).'),
 
@@ -510,6 +526,7 @@ def generate_launch_description():
         DeclareLaunchArgument('subscribe_scan_cloud', default_value='false',       description=''),
         DeclareLaunchArgument('scan_cloud_topic',     default_value='/scan_cloud', description=''),
         DeclareLaunchArgument('scan_normal_k',        default_value='0',           description=''),
+        DeclareLaunchArgument('grid_from_depth',      default_value='true',        description='Add camera depth to the occupancy grid (Grid/Sensor 2). false = lidar only (Grid/Sensor 0).'),
 
         # Odometry
         # Use external wheel/EKF odometry on odom_topic; keep camera input active.
