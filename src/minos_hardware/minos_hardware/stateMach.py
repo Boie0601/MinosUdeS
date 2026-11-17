@@ -187,7 +187,6 @@ class RobotStateMachine(Node): # Hérite de Node
         self.applied_speed_limit = msg.data
         if self.approved_speed_limit is None:
             self.approved_speed_limit = msg.data
-            self.get_logger().info(f"Limite de vitesse synchronisée: {msg.data:.2f} m/s")
             self.publish_approved_speed_limit()
         elif self.current_state == self.ARRET_URGENCE and msg.data < self.approved_speed_limit:
             self.approved_speed_limit = msg.data
@@ -214,7 +213,6 @@ class RobotStateMachine(Node): # Hérite de Node
             self.refuse_speed_limit(requested, "Augmentation de la limite refusée pendant l'arrêt d'urgence.")
         else:
             self.approved_speed_limit = msg.data
-            self.get_logger().info(f"Limite de vitesse approuvée: {msg.data:.2f} m/s")
             self.publish_approved_speed_limit()
 
     def _plc_ready(self):

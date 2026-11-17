@@ -209,7 +209,6 @@ class PlcCommunication(Node):
             self.publish_speed_limit()
             return
         self.linear_speed_limit = msg.data
-        self.get_logger().info(f"Limite de vitesse linéaire: {msg.data:.2f} m/s")
         self.publish_speed_limit()
 
     def publish_speed_limit(self):
