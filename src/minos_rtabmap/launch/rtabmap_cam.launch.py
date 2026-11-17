@@ -479,7 +479,7 @@ def generate_launch_description():
         DeclareLaunchArgument('subscribe_scan_cloud', default_value='false',       description=''),
         DeclareLaunchArgument('scan_cloud_topic',     default_value='/scan_cloud', description=''),
         DeclareLaunchArgument('scan_normal_k',        default_value='0',           description=''),
-        DeclareLaunchArgument('grid_from_depth',      default_value='true',        description='Add camera depth to the occupancy grid (Grid/Sensor 2). false = lidar only (Grid/Sensor 0).'),
+        DeclareLaunchArgument('grid_from_depth',      default_value='false',       description='Occupancy grid source: false = lidar only (Grid/Sensor 0, like main), true = lidar + camera depth (Grid/Sensor 2).'),
 
         # Odometry
         # Use external wheel/EKF odometry on odom_topic; keep camera input active.

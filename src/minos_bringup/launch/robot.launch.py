@@ -38,6 +38,7 @@ def generate_launch_description():
     rtabmap_viz = LaunchConfiguration('rtabmap_viz')
     localization = LaunchConfiguration('localization')
     localization_tags_only = LaunchConfiguration('localization_tags_only')
+    grid_from_depth = LaunchConfiguration('grid_from_depth')
     database_path = LaunchConfiguration('database_path')
     initial_pose = LaunchConfiguration('initial_pose')
 
@@ -73,6 +74,12 @@ def generate_launch_description():
             default_value='false',
             description='With localization:=true: relocalize from AprilTags only '
                         '(no camera image matching, no lidar proximity). Ignored when mapping.'
+        ),
+        DeclareLaunchArgument(
+            'grid_from_depth',
+            default_value='false',
+            description='Occupancy grid source: false = lidar only (like main), '
+                        'true = lidar + camera depth (sees tables, shelves, overhangs).'
         ),
         DeclareLaunchArgument(
             'database_path',
@@ -160,6 +167,7 @@ def generate_launch_description():
                 # Mapping vs. localization, and which map file to use
                 'localization': localization,
                 'localization_tags_only': localization_tags_only,
+                'grid_from_depth': grid_from_depth,
                 'database_path': database_path,
                 'initial_pose': initial_pose,
 
