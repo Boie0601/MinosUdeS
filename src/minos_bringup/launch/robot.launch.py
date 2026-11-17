@@ -171,7 +171,6 @@ def generate_launch_description():
                 'scan_topic': '/scan',
 
                 'visual_odometry': 'false',
-                'icp_odometry': 'false',
                 'odom_topic': '/odometry/filtered',
 
                 'imu_topic': '/imu/data',
