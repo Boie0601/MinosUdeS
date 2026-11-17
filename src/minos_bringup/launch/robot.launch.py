@@ -35,6 +35,7 @@ def generate_launch_description():
     hardware = LaunchConfiguration('hardware')
     rviz = LaunchConfiguration('rviz')
     twist_mux = LaunchConfiguration('twist_mux')
+    rtabmap_viz = LaunchConfiguration('rtabmap_viz')
     localization = LaunchConfiguration('localization')
     localization_tags_only = LaunchConfiguration('localization_tags_only')
     database_path = LaunchConfiguration('database_path')
@@ -47,6 +48,7 @@ def generate_launch_description():
         DeclareLaunchArgument('lidar', default_value='true'),
         DeclareLaunchArgument('camera', default_value='true'),
         DeclareLaunchArgument('imu', default_value='true'),
+        DeclareLaunchArgument('rtabmap_viz', default_value='false', description='Launch the RTAB-Map GUI (rtabmap_viz).'),
         DeclareLaunchArgument('rviz', default_value='false'),
         DeclareLaunchArgument('twist_mux', default_value='true'),
         DeclareLaunchArgument(
@@ -178,7 +180,7 @@ def generate_launch_description():
                 'publish_tf_map': 'true',
 
                 'rviz': 'false',
-                'rtabmap_viz': 'false',
+                'rtabmap_viz': rtabmap_viz,
 
                 'log_level': 'warn',   # hides the rtabmap INFO stats line
             },
