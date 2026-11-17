@@ -14,6 +14,12 @@ from launch_ros.actions import SetParameter
 from typing import Text
 from ament_index_python.packages import get_package_share_directory
 
+# Same map location/file as minos_bringup/robot.launch.py, so running this
+# launch file on its own saves/loads the same database.
+# SQLite does not create missing directories, so make sure it exists.
+MAPS_DIR = os.path.expanduser('~/Minos/src/minos_navigation/maps')
+os.makedirs(MAPS_DIR, exist_ok=True)
+
 #Based on https://answers.ros.org/question/363763/ros2-how-best-to-conditionally-include-a-prefix-in-a-launchpy-file/
 class ConditionalText(Substitution):
     def __init__(self, text_if, text_else, condition):
@@ -40,6 +46,18 @@ class ConditionalBool(Substitution):
             return self.text_else
 
 def launch_setup(context, *args, **kwargs):
+
+    # localization:=true localization_tags_only:=true -> relocalize from AprilTags only.
+    # Applied last so it overrides rtabmap_params. Mapping and plain
+    # localization:=true are unchanged.
+    tags_only_params = {}
+    if (LaunchConfiguration('localization').perform(context).lower() == 'true'
+            and LaunchConfiguration('localization_tags_only').perform(context).lower() == 'true'):
+        tags_only_params = {
+            "Kp/MaxFeatures": "-1",              # no camera bag-of-words loop closures
+            "RGBD/ProximityBySpace": "false",    # no lidar proximity links
+            "Marker/VarianceAngular": LaunchConfiguration('tags_only_angular_variance').perform(context),  # use tag orientation so one tag also fixes heading
+        }
 
     return [
         DeclareLaunchArgument('depth', default_value=ConditionalText('false', 'true', IfCondition(PythonExpression(["'", LaunchConfiguration('stereo'), "' == 'true'"]))._predicate_func(context)), description=''),
@@ -165,7 +183,7 @@ def launch_setup(context, *args, **kwargs):
         Node(
             package='rtabmap_odom', executable='rgbd_odometry', name="rgbd_odometry", output="screen",
             emulate_tty=True,
-            condition=IfCondition(PythonExpression(["'", LaunchConfiguration('icp_odometry'), "' != 'true' and '", LaunchConfiguration('visual_odometry'), "' == 'true' and '", LaunchConfiguration('stereo'), "' != 'true'"])),
+            condition=IfCondition(PythonExpression(["'", LaunchConfiguration('visual_odometry'), "' == 'true' and '", LaunchConfiguration('stereo'), "' != 'true'"])),
             parameters=[{
                 "frame_id": LaunchConfiguration('frame_id'),
                 "odom_frame_id": LaunchConfiguration('vo_frame_id'),
@@ -202,7 +220,7 @@ def launch_setup(context, *args, **kwargs):
         Node(
             package='rtabmap_odom', executable='stereo_odometry', name="stereo_odometry", output="screen",
             emulate_tty=True,
-            condition=IfCondition(PythonExpression(["'", LaunchConfiguration('icp_odometry'), "' != 'true' and '", LaunchConfiguration('visual_odometry'), "' == 'true' and '", LaunchConfiguration('stereo'), "' == 'true'"])),
+            condition=IfCondition(PythonExpression(["'", LaunchConfiguration('visual_odometry'), "' == 'true' and '", LaunchConfiguration('stereo'), "' == 'true'"])),
             parameters=[{
                 "frame_id": LaunchConfiguration('frame_id'),
                 "odom_frame_id": LaunchConfiguration('vo_frame_id'),
@@ -236,57 +254,12 @@ def launch_setup(context, *args, **kwargs):
             prefix=LaunchConfiguration('launch_prefix'),
             namespace=LaunchConfiguration('namespace')),
 
-        # ICP odometry
-        # Lidar odometry is an input of the EKF (odom1 in minos_localization/config/ekf.yaml),
-        # not rtabmap's odometry: it publishes on icp_odom_topic, never publishes TF
-        # (the EKF owns odom -> base_footprint) and uses the EKF's odom frame as motion guess.
-        Node(
-            package='rtabmap_odom', executable='icp_odometry', name="icp_odometry", output="screen",
-            emulate_tty=True,
-            condition=IfCondition(LaunchConfiguration('icp_odometry')),
-            parameters=[{
-                "frame_id": LaunchConfiguration('frame_id'),
-                "odom_frame_id": LaunchConfiguration('icp_odom_frame_id'),
-                "publish_tf": False,
-                "ground_truth_frame_id": LaunchConfiguration('ground_truth_frame_id').perform(context),
-                "ground_truth_base_frame_id": LaunchConfiguration('ground_truth_base_frame_id').perform(context),
-                "wait_for_transform": LaunchConfiguration('wait_for_transform'),
-                "wait_imu_to_init": LaunchConfiguration('wait_imu_to_init'),
-                "always_check_imu_tf": LaunchConfiguration('always_check_imu_tf'),
-                "approx_sync": LaunchConfiguration('approx_sync'),
-                "config_path": LaunchConfiguration('cfg').perform(context),
-                "topic_queue_size": LaunchConfiguration('topic_queue_size'),
-                "sync_queue_size": LaunchConfiguration('sync_queue_size'),
-                "qos": LaunchConfiguration('qos_scan'),
-                "qos_imu": LaunchConfiguration('qos_imu'),
-                "guess_frame_id": LaunchConfiguration('icp_guess_frame_id').perform(context),
-                "guess_min_translation": LaunchConfiguration('odom_guess_min_translation'),
-                "guess_min_rotation": LaunchConfiguration('odom_guess_min_rotation'),
-
-                # The rtabmap node's Reg/Icp parameters below don't apply to this node
-                "Reg/Force3DoF": "true",              # ground robot: x, y, yaw only
-                "Icp/VoxelSize": "0.05",
-                "Icp/MaxCorrespondenceDistance": "0.1",
-                "Icp/Iterations": "30",
-                "Icp/Epsilon": "0.001",
-                "Odom/ScanKeyFrameThr": "0.6",        # new keyframe when <60% of points match the local map
-                "OdomF2M/ScanSubtractRadius": "0.05", # same as Icp/VoxelSize
-                "OdomF2M/ScanMaxSize": "15000",
-                "Odom/ResetCountdown": "1",           # auto-reset when lost; the EKF only fuses velocities
-            }],
-            remappings=[
-                ("scan", LaunchConfiguration('scan_topic')),
-                ("scan_cloud", LaunchConfiguration('scan_cloud_topic')),
-                ("odom", LaunchConfiguration('icp_odom_topic')),
-                ("imu", LaunchConfiguration('imu_topic'))],
-            arguments=[LaunchConfiguration("args"), LaunchConfiguration("odom_args"), "--ros-args", "--log-level", [LaunchConfiguration('namespace'), '.icp_odometry:=', LaunchConfiguration('odom_log_level')], "--log-level", ['icp_odometry:=', LaunchConfiguration('odom_log_level')]],
-            prefix=LaunchConfiguration('launch_prefix'),
-            namespace=LaunchConfiguration('namespace')),
-
         Node(
             package='rtabmap_slam', executable='rtabmap', name="rtabmap", output="screen",
             emulate_tty=True,
-            parameters=[{
+            # Tuning (loop closure, ICP, AprilTag markers, ...) lives in rtabmap_params.
+            # The dict below only wires topics/frames/modes and overrides the file.
+            parameters=[LaunchConfiguration('rtabmap_params'), {
                 "subscribe_depth": LaunchConfiguration('depth'),
                 "subscribe_rgbd": LaunchConfiguration('subscribe_rgbd'),
                 "subscribe_rgb": LaunchConfiguration('subscribe_rgb'),
@@ -294,7 +267,7 @@ def launch_setup(context, *args, **kwargs):
                 "subscribe_scan": LaunchConfiguration('subscribe_scan'),
                 "subscribe_scan_cloud": LaunchConfiguration('subscribe_scan_cloud'),
                 "subscribe_user_data": LaunchConfiguration('subscribe_user_data'),
-                # icp_odometry feeds the EKF, so its odom_info would not sync with odom_topic
+                # odom_info only exists with rtabmap's own visual odometry (EKF odometry otherwise)
                 "subscribe_odom_info": ConditionalBool(True, False, IfCondition(LaunchConfiguration('visual_odometry'))._predicate_func(context)).perform(context),
                 "frame_id": LaunchConfiguration('frame_id'),
                 "map_frame_id": LaunchConfiguration('map_frame_id'),
@@ -325,26 +298,9 @@ def launch_setup(context, *args, **kwargs):
                 "landmark_angular_variance": LaunchConfiguration('tag_angular_variance'),
                 "Mem/IncrementalMemory": ConditionalText("true", "false", IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' != 'true'"]))._predicate_func(context)).perform(context),
                 "Mem/InitWMWithAllNodes": ConditionalText("true", "false", IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' == 'true'"]))._predicate_func(context)).perform(context),
-
-                # ---- Loop closure robustness ----
-                "Reg/Force3DoF": "true",              # ground robot: x, y, yaw only
-                "Reg/Strategy": "2",                  # visual guess, then ICP on /scan must also agree
-
-                # 1) Stricter visual check
-                "Vis/MinInliers": "25",               # default is 20 (not 15); 15 makes it MORE permissive
-                "Vis/MaxDepth": "4.0",                # ignore noisy RealSense depth beyond ~4 m
-                "Kp/MaxDepth": "4.0",                 # same for the bag-of-words features
-                "Rtabmap/LoopThr": "0.15",            # default 0.11; needs a stronger BoW hypothesis
-
-                # 2) Lidar check (ICP refinement must actually fit)
-                "Icp/CorrespondenceRatio": "0.3",     # default 0.1; reject if <30% of scan points match
-                "Icp/VoxelSize": "0.05",
-                "Icp/MaxCorrespondenceDistance": "0.1",
-
-                # 3) Graph consistency check (catches what slips through 1 and 2)
-                "RGBD/OptimizeMaxError": "1.0",       # default 3.0; reject closure if it distorts the graph
-                "RGBD/NeighborLinkRefining": "true",
-            }],
+                # 0=scan only, 2=scan + camera depth (other Grid/* params in rtabmap_params)
+                "Grid/Sensor": ConditionalText("2", "0", IfCondition(LaunchConfiguration('grid_from_depth'))._predicate_func(context)).perform(context),
+            }, tags_only_params],
             remappings=[
                 ("map", LaunchConfiguration('map_topic')),
                 ("rgb/image", LaunchConfiguration('rgb_topic_relay')),
@@ -380,7 +336,7 @@ def launch_setup(context, *args, **kwargs):
                 "subscribe_scan": LaunchConfiguration('subscribe_scan'),
                 "subscribe_scan_cloud": LaunchConfiguration('subscribe_scan_cloud'),
                 "subscribe_user_data": LaunchConfiguration('subscribe_user_data'),
-                # icp_odometry feeds the EKF, so its odom_info would not sync with odom_topic
+                # odom_info only exists with rtabmap's own visual odometry (EKF odometry otherwise)
                 "subscribe_odom_info": ConditionalBool(True, False, IfCondition(LaunchConfiguration('visual_odometry'))._predicate_func(context)).perform(context),
                 "frame_id": LaunchConfiguration('frame_id'),
                 "odom_frame_id": LaunchConfiguration('odom_frame_id').perform(context),
@@ -450,6 +406,8 @@ def generate_launch_description():
         DeclareLaunchArgument('stereo', default_value='false', description='Use stereo input instead of RGB-D.'),
 
         DeclareLaunchArgument('localization', default_value='false', description='Launch in localization mode.'),
+        DeclareLaunchArgument('localization_tags_only', default_value='false', description='With localization:=true, relocalize from AprilTags only (no camera bag-of-words, no lidar proximity). Ignored when mapping.'),
+        DeclareLaunchArgument('tags_only_angular_variance', default_value='0.1', description='Marker/VarianceAngular used with localization_tags_only:=true (the mapping value 9999 ignores tag orientation).'),
         DeclareLaunchArgument('rtabmap_viz',  default_value='false',  description='Launch RTAB-Map UI (optional).'),
         # DeclareLaunchArgument('rviz',         default_value='false', description='Launch RVIZ (optional).'),
 
@@ -458,6 +416,7 @@ def generate_launch_description():
         DeclareLaunchArgument('log_level',    default_value='info', description="ROS logging level (debug, info, warn, error). For RTAB-Map\'s logger level, use \"args\" argument."),
 
         # Config files
+        DeclareLaunchArgument('rtabmap_params', default_value=os.path.join(get_package_share_directory('minos_rtabmap'), 'config', 'rtabmap.yaml'), description='YAML file with RTAB-Map tuning parameters (loop closure, ICP, AprilTag markers...).'),
         DeclareLaunchArgument('cfg',      default_value='',                        description='To change RTAB-Map\'s parameters, set the path of config file (*.ini) generated by the standalone app.'),
         DeclareLaunchArgument('gui_cfg',  default_value='~/.ros/rtabmap_gui.ini',  description='Configuration path of rtabmap_viz.'),
         # DeclareLaunchArgument('rviz_cfg', default_value=config_rviz,               description='Configuration path of rviz2.'),
@@ -468,7 +427,7 @@ def generate_launch_description():
         DeclareLaunchArgument('map_topic',      default_value='map',               description='Map topic name (absolute so Nav2/RViz find it despite the namespace).'),
         DeclareLaunchArgument('publish_tf_map', default_value='true',               description='Publish TF between map and odomerty.'),
         DeclareLaunchArgument('namespace',      default_value='',            description=''),
-        DeclareLaunchArgument('database_path',  default_value='~/.ros/rtabmap.db',  description='Where is the map saved/loaded.'),
+        DeclareLaunchArgument('database_path',  default_value=os.path.join(MAPS_DIR, 'minos_real.db'),  description='Where is the map saved/loaded (same file as robot.launch.py).'),
         DeclareLaunchArgument('topic_queue_size', default_value='10',               description='Queue size of individual topic subscribers.'),
         DeclareLaunchArgument('queue_size',     default_value='10',                 description='Backward compatibility, use "sync_queue_size" instead.'),
         DeclareLaunchArgument('qos',            default_value='2',                  description='General QoS used for sensor input data: 0=system default, 1=Reliable, 2=Best Effort.'),
@@ -520,15 +479,12 @@ def generate_launch_description():
         DeclareLaunchArgument('subscribe_scan_cloud', default_value='false',       description=''),
         DeclareLaunchArgument('scan_cloud_topic',     default_value='/scan_cloud', description=''),
         DeclareLaunchArgument('scan_normal_k',        default_value='0',           description=''),
+        DeclareLaunchArgument('grid_from_depth',      default_value='false',       description='Occupancy grid source: false = lidar only (Grid/Sensor 0, like main), true = lidar + camera depth (Grid/Sensor 2).'),
 
         # Odometry
         # Use external wheel/EKF odometry on odom_topic; keep camera input active.
         # This disables both rgbd_odometry and stereo_odometry by default.
         DeclareLaunchArgument('visual_odometry',            default_value='false', description='Launch rtabmap visual odometry node.'),
-        DeclareLaunchArgument('icp_odometry',               default_value='true',  description='Launch rtabmap icp (lidar) odometry node, fused by the EKF.'),
-        DeclareLaunchArgument('icp_odom_topic',             default_value='/icp_odom', description='ICP odometry output topic (EKF input odom1).'),
-        DeclareLaunchArgument('icp_odom_frame_id',          default_value='icp_odom',  description='ICP odometry frame ID (header of icp_odom_topic, no TF published).'),
-        DeclareLaunchArgument('icp_guess_frame_id',         default_value='odom',      description='Frame used as motion guess for ICP (EKF odom frame).'),
         DeclareLaunchArgument('odom_topic',                 default_value='/odometry/filtered',  description='Odometry topic name.'),
         DeclareLaunchArgument('vo_frame_id',                default_value='vo_odom', description='Visual odometry frame ID for TF.'),
         DeclareLaunchArgument('publish_tf_odom',            default_value='true',  description=''),

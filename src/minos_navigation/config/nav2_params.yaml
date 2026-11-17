@@ -96,8 +96,8 @@ controller_server:
     general_goal_checker:
       stateful: True
       plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.2  # <<< A VOIR YYOOOOOO CHANGED (was 0.5)
-      yaw_goal_tolerance: 0.2  # <<< A VOIR YYOOOOOO CHANGED (was 0.05): 3 deg was too strict for a sliding pivot
+      xy_goal_tolerance: 0.1  # <<< A VOIR YYOOOOOO CHANGED (was 0.5)
+      yaw_goal_tolerance: 0.12  # <<< A VOIR YYOOOOOO CHANGED (was 0.05): 3 deg was too strict for a sliding pivot
 
     FollowPath:
       plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
@@ -130,7 +130,7 @@ controller_server:
       use_cost_regulated_linear_velocity_scaling: false
 
       allow_reversing: false
-      max_angular_accel: 0.5
+      max_angular_accel: 0.7
       stateful: true
 
 # ROBOT FOOTPRINT - single source of truth for local_costmap AND global_costmap.

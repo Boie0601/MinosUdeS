@@ -35,7 +35,10 @@ def generate_launch_description():
     hardware = LaunchConfiguration('hardware')
     rviz = LaunchConfiguration('rviz')
     twist_mux = LaunchConfiguration('twist_mux')
+    rtabmap_viz = LaunchConfiguration('rtabmap_viz')
     localization = LaunchConfiguration('localization')
+    localization_tags_only = LaunchConfiguration('localization_tags_only')
+    grid_from_depth = LaunchConfiguration('grid_from_depth')
     database_path = LaunchConfiguration('database_path')
     initial_pose = LaunchConfiguration('initial_pose')
 
@@ -46,6 +49,7 @@ def generate_launch_description():
         DeclareLaunchArgument('lidar', default_value='true'),
         DeclareLaunchArgument('camera', default_value='true'),
         DeclareLaunchArgument('imu', default_value='true'),
+        DeclareLaunchArgument('rtabmap_viz', default_value='false', description='Launch the RTAB-Map GUI (rtabmap_viz).'),
         DeclareLaunchArgument('rviz', default_value='false'),
         DeclareLaunchArgument('twist_mux', default_value='true'),
         DeclareLaunchArgument(
@@ -58,11 +62,24 @@ def generate_launch_description():
         #
         # Mapping:       localization:=false (default)
         # Load the map:  localization:=true
+        # Tags only:     localization:=true localization_tags_only:=true
         DeclareLaunchArgument(
             'localization',
             default_value='false',
             description='true = load the saved map and localize in it; '
                         'false = mapping (adds to the database).'
+        ),
+        DeclareLaunchArgument(
+            'localization_tags_only',
+            default_value='false',
+            description='With localization:=true: relocalize from AprilTags only '
+                        '(no camera image matching, no lidar proximity). Ignored when mapping.'
+        ),
+        DeclareLaunchArgument(
+            'grid_from_depth',
+            default_value='false',
+            description='Occupancy grid source: false = lidar only (like main), '
+                        'true = lidar + camera depth (sees tables, shelves, overhangs).'
         ),
         DeclareLaunchArgument(
             'database_path',
@@ -149,6 +166,8 @@ def generate_launch_description():
 
                 # Mapping vs. localization, and which map file to use
                 'localization': localization,
+                'localization_tags_only': localization_tags_only,
+                'grid_from_depth': grid_from_depth,
                 'database_path': database_path,
                 'initial_pose': initial_pose,
 
@@ -160,7 +179,6 @@ def generate_launch_description():
                 'scan_topic': '/scan',
 
                 'visual_odometry': 'false',
-                'icp_odometry': 'true',
                 'odom_topic': '/odometry/filtered',
 
                 'imu_topic': '/imu/data',
@@ -169,7 +187,7 @@ def generate_launch_description():
                 'publish_tf_map': 'true',
 
                 'rviz': 'false',
-                'rtabmap_viz': 'false',
+                'rtabmap_viz': rtabmap_viz,
 
                 'log_level': 'warn',   # hides the rtabmap INFO stats line
             },

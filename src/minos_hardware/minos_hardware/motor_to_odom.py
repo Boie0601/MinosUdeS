@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import math
+import time
 from typing import Optional
 
 import rclpy
@@ -20,6 +21,9 @@ from minos_hardware.config.constants import (
     RIGHT_CAN_ID,
 )
 from minos_interfaces.msg import MotorState
+
+# s, if no motor feedback is received within this delay, assume the wheels are stopped
+MOTOR_TIMEOUT = 0.2
 
 
 class MotorStateToOdom(Node):
@@ -45,6 +49,8 @@ class MotorStateToOdom(Node):
         # ---- State ----
         self.left_state: Optional[MotorState] = None
         self.right_state: Optional[MotorState] = None
+        self.last_left_rx_time = 0.0
+        self.last_right_rx_time = 0.0
 
         self.x = 0.0
         self.y = 0.0
@@ -84,11 +90,13 @@ class MotorStateToOdom(Node):
 
     def left_motor_state_callback(self, msg: MotorState):
         self.left_state = msg
+        self.last_left_rx_time = time.monotonic()
         # self.get_logger().info(
         #     f"Moteur GAUCHE - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
 
     def right_motor_state_callback(self, msg: MotorState):
         self.right_state = msg
+        self.last_right_rx_time = time.monotonic()
         # self.get_logger().info(
         #     f"Moteur DROIT  - ID: {msg.can_id} | RPM: {msg.spd_erpm:.2f} | Temp: {msg.temp_c}°C")
 
@@ -114,13 +122,8 @@ class MotorStateToOdom(Node):
         omega = rpm_mech * 2.0 * math.pi / 60.0
         return omega
 
-    def publish_joint_states(self, now, dt: float):
-        if self.left_state is None or self.right_state is None:
-            return
-
-        # Wheel angular velocities in rad/s
-        left_vel = self.erpm_to_wheel_angular_speed(self.left_state.spd_erpm)
-        right_vel = self.erpm_to_wheel_angular_speed(self.right_state.spd_erpm)
+    def publish_joint_states(self, now, dt: float, left_vel: float, right_vel: float):
+        # left_vel / right_vel: wheel angular velocities in rad/s
 
         self.left_joint_pos += left_vel * dt
         self.right_joint_pos += right_vel * dt
@@ -160,12 +163,29 @@ class MotorStateToOdom(Node):
         #     )
         #     return
 
-        # Convert each wheel speed from eRPM to linear velocity
-        v_left = self.erpm_to_wheel_linear_speed(self.left_state.spd_erpm)
-        v_right = self.erpm_to_wheel_linear_speed(self.right_state.spd_erpm)
+        # Watchdog: if motor feedback stopped arriving (PLC stop, e-stop, lost connection),
+        # assume zero velocity instead of integrating the last received speed forever.
+        # Keep publishing /odom (with zero twist) so the EKF does not coast on its last velocity.
+        t = time.monotonic()
+        if (
+            t - self.last_left_rx_time > MOTOR_TIMEOUT
+            or t - self.last_right_rx_time > MOTOR_TIMEOUT
+        ):
+            self.get_logger().warn(
+                "Motor feedback timeout, assuming zero velocity",
+                throttle_duration_sec=1.0,
+            )
+            left_w = right_w = 0.0
+        else:
+            left_w = self.erpm_to_wheel_angular_speed(self.left_state.spd_erpm)
+            right_w = self.erpm_to_wheel_angular_speed(self.right_state.spd_erpm)
+
+        # Wheel linear velocities (m/s)
+        v_left = left_w * RAYON_ROUE
+        v_right = right_w * RAYON_ROUE
 
         # Publish joint states for RViz / robot_state_publisher
-        self.publish_joint_states(now, dt)
+        self.publish_joint_states(now, dt, left_w, right_w)
 
         # Differential-drive kinematics
         v = 0.5 * (v_left + v_right)
