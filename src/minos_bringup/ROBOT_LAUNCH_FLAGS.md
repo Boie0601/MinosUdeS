@@ -33,7 +33,7 @@ EKF (`minos_localization`, publishes `/odometry/filtered` and `odom -> base_foot
 
 ```bash
 # Map (lidar grid, camera + tags for loop closure) ET DELETE LA MAP
-ros2 launch minos_bringup robot.launch.py rtabmap_args:=--delete_db_on_start
+ros2 launch minos_bringup robot.launch.py rtabmap_viz:=true rtabmap_args:=--delete_db_on_start
 
 # Map (lidar grid, camera + tags for loop closure)
 ros2 launch minos_bringup robot.launch.py
