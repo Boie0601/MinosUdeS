@@ -1,5 +1,6 @@
 import math
 import time
+from pathlib import PurePosixPath
 
 import rclpy
 from action_msgs.msg import GoalStatus
@@ -12,14 +13,14 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
-from ur_dashboard_msgs.srv import Load
+from ur_dashboard_msgs.srv import GetProgramState, Load
 
 
 class AllerRetourNode(Node):
     def __init__(self):
         super().__init__('aller_retour')
-        self.declare_parameter('point_a', [-3.538, 2.507, -0.756])
-        self.declare_parameter('point_b', [-0.393, 0.514, 2.479])
+        self.declare_parameter('point_a', [0.141, 1.405, 2.167])
+        self.declare_parameter('point_b', [0.707, -1.175, 1.647])
         self.programmes = (
             self.declare_parameter('programme_drop', 'AA_MINOS_DROP.urp').value,
             self.declare_parameter('programme_pick', 'AA_MINOS_PICK.urp').value,
@@ -32,6 +33,9 @@ class AllerRetourNode(Node):
         self.stop_ur = self.create_client(Trigger, '/dashboard_client/stop')
         self.load_ur = self.create_client(Load, '/dashboard_client/load_program')
         self.play_ur = self.create_client(Trigger, '/dashboard_client/play')
+        self.program_state_ur = self.create_client(
+            GetProgramState, '/dashboard_client/program_state'
+        )
         self.create_subscription(String, state_topic, self.state_cb, 10)
         self.create_subscription(
             RtdeBool,
@@ -48,10 +52,11 @@ class AllerRetourNode(Node):
         self.goal_handle = None
         self.cancel_requested = False
 
-        self.rtde_done_value = None
         self.ur_phase = None
         self.ur_future = None
         self.ur_aborted = False
+        self.rtde_done_value = None
+        self.rtde_sample_at = None
         self.ur_done = False
         self.ur_deadline = 0.0
         self.ur_next_call = 0.0
@@ -66,7 +71,6 @@ class AllerRetourNode(Node):
         active = msg.data.strip() == 'Autonome'
         if self.failed or active == self.active:
             return
-
         self.active = active
         if not active:
             if self.goal_pending or self.goal_handle is not None:
@@ -77,20 +81,23 @@ class AllerRetourNode(Node):
                 self.ur_aborted = True
 
     def play_requested(self):
-        return self.ur_phase == 'DONE' or (
+        return self.ur_phase in ('VERIFY_PLAY', 'DONE') or (
             self.ur_phase == 'PLAY' and self.ur_future is not None
         )
 
     def done_cb(self, msg):
+        previous = self.rtde_done_value
         self.rtde_done_value = msg.data
-        if msg.data and self.play_requested() and not self.failed and not self.ur_done:
+        self.rtde_sample_at = time.monotonic()
+        if previous != msg.data and self.ur_phase is not None:
+            self.get_logger().info(f'RTDE 64 = {msg.data}, étape {self.ur_phase}.')
+        if msg.data and not self.failed and not self.ur_done and self.play_requested():
             self.ur_done = True
             self.get_logger().info('DONE=True reçu sur RTDE 64.')
 
     def tick(self):
         if self.failed:
             return
-
         try:
             if self.ur_phase is not None:
                 self.advance_ur(time.monotonic())
@@ -98,9 +105,7 @@ class AllerRetourNode(Node):
                 if self.nav.server_is_ready():
                     self.send_goal()
                 else:
-                    self.get_logger().warning(
-                        'Attente de Nav2.', throttle_duration_sec=5.0
-                    )
+                    self.get_logger().warning('Attente de Nav2.', throttle_duration_sec=5.0)
         except Exception as exc:
             self.fail(str(exc))
 
@@ -146,7 +151,6 @@ class AllerRetourNode(Node):
         except Exception as exc:
             self.fail(f'Résultat Nav2 indisponible : {exc}')
             return
-
         if status != GoalStatus.STATUS_SUCCEEDED:
             self.fail(f'Navigation terminée avec le statut {status}.')
             return
@@ -162,9 +166,7 @@ class AllerRetourNode(Node):
         self.ur_done = False
         self.ur_deadline = now + self.timeout_ur
         self.ur_next_call = now
-        self.get_logger().info(
-            f'Arrivé à B, cycle UR : {self.programmes[self.programme_idx]}.'
-        )
+        self.get_logger().info(f'Arrivé à B, cycle UR : {self.programmes[self.programme_idx]}.')
 
     def advance_ur(self, now):
         if now >= self.ur_deadline:
@@ -179,15 +181,32 @@ class AllerRetourNode(Node):
             if self.ur_aborted:
                 self.ur_phase = None
                 return
-
             response = future.result()
-            if not response.success:
-                self.fail(f'UR {self.ur_phase} refusé : {response}')
+            if self.ur_phase == 'VERIFY_PLAY':
+                expected = PurePosixPath(self.programmes[self.programme_idx]).name
+                if (
+                    response.success
+                    and response.state.state.strip().upper() == 'PLAYING'
+                    and PurePosixPath(response.program_name.strip()).name == expected
+                ):
+                    self.ur_phase = 'DONE'
+                    self.get_logger().info(
+                        f'{expected} confirmé PLAYING. Attente de DONE=True.'
+                    )
+                else:
+                    self.fail(f'Exécution de {expected} non confirmée : {response}')
                 return
 
-            self.ur_phase = {
-                'STOP': 'LOAD', 'LOAD': 'PLAY', 'PLAY': 'DONE'
-            }[self.ur_phase]
+            if not response.success:
+                if self.ur_phase == 'PLAY':
+                    self.ur_phase = 'VERIFY_PLAY'
+                    self.get_logger().warning(
+                        f'PLAY refusé : {response}. Vérification du programme en cours.'
+                    )
+                else:
+                    self.fail(f'UR {self.ur_phase} refusé : {response}')
+                return
+            self.ur_phase = {'STOP': 'LOAD', 'LOAD': 'PLAY', 'PLAY': 'DONE'}[self.ur_phase]
             self.ur_next_call = now + self.pause_dashboard
             if self.ur_phase == 'DONE':
                 self.get_logger().info('PLAY confirmé. Attente de DONE=True.')
@@ -196,18 +215,24 @@ class AllerRetourNode(Node):
         if self.ur_aborted:
             self.ur_phase = None
             return
-
         if self.ur_phase == 'DONE':
             if self.ur_done:
                 self.get_logger().info(
-                    f'Cycle {self.programmes[self.programme_idx]} terminé. '
-                    'Prochaine cible A.'
+                    f'DONE reçu pour {self.programmes[self.programme_idx]}, prochaine cible A.'
                 )
                 self.programme_idx = 1 - self.programme_idx
                 self.target = 'A'
                 self.ur_phase = None
             return
-
+        if self.ur_phase == 'VERIFY_PLAY':
+            if self.program_state_ur.service_is_ready():
+                self.ur_future = self.program_state_ur.call_async(GetProgramState.Request())
+            else:
+                self.get_logger().warning(
+                    'Attente du service Dashboard program_state.',
+                    throttle_duration_sec=5.0,
+                )
+            return
         if not self.active or now < self.ur_next_call:
             return
 
@@ -217,9 +242,13 @@ class AllerRetourNode(Node):
             client = self.load_ur
             request = Load.Request(filename=self.programmes[self.programme_idx])
         else:
-            if self.rtde_done_value is not False:
+            if (
+                self.rtde_done_value is not False
+                or self.rtde_sample_at is None
+                or not 0.0 <= now - self.rtde_sample_at <= 0.5
+            ):
                 self.get_logger().warning(
-                    'Avant PLAY, attente du registre 64 au repos (False).',
+                    'Avant PLAY, attente du registre 64 au repos (False récent).',
                     throttle_duration_sec=5.0,
                 )
                 return
@@ -236,7 +265,7 @@ class AllerRetourNode(Node):
     def fail(self, message):
         self.failed = True
         self.active = False
-        self.get_logger().error(f'{message} Démo arrêtée.')
+        self.get_logger().error(f'{message} Démo arrêtée. Vérifie les robots avant de relancer.')
 
 
 def main():
