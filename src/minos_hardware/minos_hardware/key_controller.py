@@ -17,12 +17,21 @@ from minos_interfaces.msg import StateInfo
 
 from minos_hardware.config.constants import MIN_LINEAR_SPEED_LIMIT, MAX_LINEAR_SPEED_LIMIT
 
-LINEAR_SPEED = 0.25  # m/s
+LINEAR_SPEED = 0.2  # m/s
 MAX_LINEAR_SPEED = MAX_LINEAR_SPEED_LIMIT  # m/s
 SPEED_LIMIT_STEP = 0.05  # m/s
 SPEED_LIMIT_TIMEOUT = 3.0  # seconds
 # À CONFIRMER ON VEUT QUOI
 ANGULAR_SPEED = 0.3  # rad/s
+
+DT = 0.1  # s, période du timer de publication
+ACC_MAX_LIN = 0.2  # m/s²
+ACC_MAX_ANG = 0.2  # rad/s²
+
+
+def _ramp(current: float, target: float, max_step: float) -> float:
+    """Rapproche current de target d'au plus max_step, sans jamais le dépasser."""
+    return current + max(-max_step, min(max_step, target - current))
 
 
 # ---------------------------------------------------------------------------
@@ -94,8 +103,9 @@ class KeyController(Node):
         )
         self.robot_state = ""
 
-        self.command_message = Twist()
-        self.create_timer(0.1, self.publish_command)
+        self.target = Twist()  # consigne choisie au clavier
+        self.command_message = Twist()  # commande publiée, rampée vers la consigne
+        self.create_timer(DT, self.publish_command)
 
         _setup_terminal(self.get_logger())
 
@@ -217,7 +227,8 @@ class KeyController(Node):
                 "r": "Start",
             }
 
-            if last_key_pressed in ("r"):
+            if last_key_pressed == "r":
+                self.target = Twist()
                 self.command_message = Twist()
                 self.cmd_publisher().publish(self.command_message)
 
@@ -226,28 +237,35 @@ class KeyController(Node):
 
         if self.robot_state == "Arret_Urgence":
             # On remet la commande à zéro (le tampon clavier est déjà vidé par _read_key)
+            self.target = Twist()
             self.command_message = Twist()
             print("État d'urgence activé, les commandes de vitesse ne sont pas envoyées.")
             return
 
-        # Chaque touche ajuste son axe sans toucher à l'autre.
-        cmd = self.command_message
+        # Chaque touche ajuste la consigne de son axe sans toucher à l'autre.
+        target = self.target
         if last_key_pressed == "w":
-            cmd.linear.x += LINEAR_SPEED
+            target.linear.x += LINEAR_SPEED
         elif last_key_pressed == "s":
-            cmd.linear.x += -LINEAR_SPEED
+            target.linear.x += -LINEAR_SPEED
         elif last_key_pressed == "a":
-            cmd.angular.z += ANGULAR_SPEED
+            target.angular.z += ANGULAR_SPEED
         elif last_key_pressed == "d":
-            cmd.angular.z += -ANGULAR_SPEED
+            target.angular.z += -ANGULAR_SPEED
         # elif last_key_pressed == "x":
-        #     cmd.angular.z = 0.0  # arrête de tourner, garde la vitesse linéaire
+        #     target.angular.z = 0.0  # arrête de tourner, garde la vitesse linéaire
         elif last_key_pressed == " ":
-            cmd.linear.x = 0.0
-            cmd.angular.z = 0.0
+            # Arrêt immédiat, sans rampe (sécurité)
+            self.target = Twist()
+            self.command_message = Twist()
+        self.clip_speed(self.target)
 
-        self.cmd = self.clip_speed(self.command_message)
-        self.cmd_publisher().publish(self.cmd)
+        # Rampe d'accélération : la commande publiée suit la consigne à accélération bornée
+        cmd = self.command_message
+        cmd.linear.x = _ramp(cmd.linear.x, self.target.linear.x, ACC_MAX_LIN * DT)
+        cmd.angular.z = _ramp(cmd.angular.z, self.target.angular.z, ACC_MAX_ANG * DT)
+
+        self.cmd_publisher().publish(cmd)
         if last_key_pressed:
             self.get_logger().info(f"Touche : {last_key_pressed}")
 
