@@ -25,7 +25,7 @@
     # Overrides Marker/Length for these IDs: keep both lengths in sync!
     Marker/Lengths: "1:586 0.108"
     Marker/MaxRange: "4.0"                    # ignore tags farther than this (m), 0 = unlimited
-    Marker/VarianceLinear: "0.0001"
+    Marker/VarianceLinear: "0.01"
     Marker/VarianceAngular: "9999.0"          # >=9999: tag rotation ignored in optimization
     MarkerOpenCV/CornerRefinementMethod: "3"  # AprilTag-style corner refinement (more accurate pose)
 
