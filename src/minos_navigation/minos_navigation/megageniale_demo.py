@@ -19,8 +19,8 @@ from ur_dashboard_msgs.srv import GetProgramState, Load
 class AllerRetourNode(Node):
     def __init__(self):
         super().__init__('aller_retour')
-        self.declare_parameter('point_a', [0.141, 1.405, 2.167])
-        self.declare_parameter('point_b', [0.707, -1.175, 1.647])
+        self.declare_parameter('point_a', [0.140, -0.087, 2.795])
+        self.declare_parameter('point_b', [3.166, -0.966, 2.745])
         self.programmes = (
             self.declare_parameter('programme_drop', 'AA_MINOS_DROP.urp').value,
             self.declare_parameter('programme_pick', 'AA_MINOS_PICK.urp').value,
