@@ -407,7 +407,7 @@ def generate_launch_description():
 
         DeclareLaunchArgument('localization', default_value='false', description='Launch in localization mode.'),
         DeclareLaunchArgument('localization_tags_only', default_value='false', description='With localization:=true, relocalize from AprilTags only (no camera bag-of-words, no lidar proximity). Ignored when mapping.'),
-        DeclareLaunchArgument('tags_only_angular_variance', default_value='0.1', description='Marker/VarianceAngular used with localization_tags_only:=true (the mapping value 9999 ignores tag orientation).'),
+        DeclareLaunchArgument('tags_only_angular_variance', default_value='0.1', description='Marker/VarianceAngular used with localization_tags_only:=true (overrides the rtabmap.yaml value, 0.01).'),
         DeclareLaunchArgument('rtabmap_viz',  default_value='false',  description='Launch RTAB-Map UI (optional).'),
         # DeclareLaunchArgument('rviz',         default_value='false', description='Launch RVIZ (optional).'),
 
