@@ -100,15 +100,11 @@ def generate_launch_description():
 
     lifecycle_nodes = [
         'controller_server',
-        'smoother_server',
         'planner_server',
-        'route_server',
         'behavior_server',
         'velocity_smoother',
         'collision_monitor',
         'bt_navigator',
-        'waypoint_follower',
-        'docking_server',
     ]
 
     # Map fully qualified names to relative ones so the node's namespace can be prepended.
@@ -186,6 +182,50 @@ def generate_launch_description():
         'log_level', default_value='info', description='log level'
     )
 
+    camera_obstacles = LaunchConfiguration('camera_obstacles')
+    declare_camera_obstacles_cmd = DeclareLaunchArgument(
+        'camera_obstacles',
+        default_value='true',
+        description='Publish /camera/obstacle_cloud (downsampled D415 depth) for the local costmap. '
+                    'If false, also drop "camera" from voxel_layer observation_sources.',
+    )
+    declare_depth_topic_cmd = DeclareLaunchArgument(
+        'depth_topic',
+        default_value='/camera/camera/aligned_depth_to_color/image_raw',
+        description='Depth image used for camera obstacles',
+    )
+    declare_depth_camera_info_topic_cmd = DeclareLaunchArgument(
+        'depth_camera_info_topic',
+        default_value='/camera/camera/aligned_depth_to_color/camera_info',
+        description='Camera info matching depth_topic',
+    )
+
+    # Depth image -> small point cloud for the local costmap voxel_layer.
+    # Kept cheap for the Atom: decimation 4 (640x480 -> 160x120), 5 cm voxels
+    # (= costmap resolution), 3 m max depth (local costmap is 3x3 m).
+    camera_obstacle_cloud = Node(
+        condition=IfCondition(camera_obstacles),
+        package='rtabmap_util',
+        executable='point_cloud_xyz',
+        name='camera_obstacle_cloud',
+        output='screen',
+        parameters=[{
+            'use_sim_time': use_sim_time,
+            'decimation': 4,
+            'voxel_size': 0.05,
+            'min_depth': 0.0,
+            'max_depth': 3.0,
+            'noise_filter_radius': 0.0,  # radius search is costly, leave off
+            'approx_sync': False,
+        }],
+        remappings=[
+            ('depth/image', LaunchConfiguration('depth_topic')),
+            ('depth/camera_info', LaunchConfiguration('depth_camera_info_topic')),
+            ('cloud', '/camera/obstacle_cloud'),
+        ],
+        arguments=['--ros-args', '--log-level', log_level],
+    )
+
     load_nodes = GroupAction(
         condition=IfCondition(PythonExpression(['not ', use_composition])),
         actions=[
@@ -201,31 +241,9 @@ def generate_launch_description():
                 remappings=remappings + [('cmd_vel', 'cmd_vel_nav')],
             ),
             Node(
-                package='nav2_smoother',
-                executable='smoother_server',
-                name='smoother_server',
-                output='screen',
-                respawn=use_respawn,
-                respawn_delay=2.0,
-                parameters=[configured_params],
-                arguments=['--ros-args', '--log-level', log_level],
-                remappings=remappings,
-            ),
-            Node(
                 package='nav2_planner',
                 executable='planner_server',
                 name='planner_server',
-                output='screen',
-                respawn=use_respawn,
-                respawn_delay=2.0,
-                parameters=[configured_params],
-                arguments=['--ros-args', '--log-level', log_level],
-                remappings=remappings,
-            ),
-            Node(
-                package='nav2_route',
-                executable='route_server',
-                name='route_server',
                 output='screen',
                 respawn=use_respawn,
                 respawn_delay=2.0,
@@ -256,17 +274,6 @@ def generate_launch_description():
                 remappings=remappings,
             ),
             Node(
-                package='nav2_waypoint_follower',
-                executable='waypoint_follower',
-                name='waypoint_follower',
-                output='screen',
-                respawn=use_respawn,
-                respawn_delay=2.0,
-                parameters=[configured_params],
-                arguments=['--ros-args', '--log-level', log_level],
-                remappings=remappings,
-            ),
-            Node(
                 package='nav2_velocity_smoother',
                 executable='velocity_smoother',
                 name='velocity_smoother',
@@ -282,17 +289,6 @@ def generate_launch_description():
                 package='nav2_collision_monitor',
                 executable='collision_monitor',
                 name='collision_monitor',
-                output='screen',
-                respawn=use_respawn,
-                respawn_delay=2.0,
-                parameters=[configured_params],
-                arguments=['--ros-args', '--log-level', log_level],
-                remappings=remappings,
-            ),
-            Node(
-                package='opennav_docking',
-                executable='opennav_docking',
-                name='docking_server',
                 output='screen',
                 respawn=use_respawn,
                 respawn_delay=2.0,
@@ -326,23 +322,9 @@ def generate_launch_description():
                         remappings=remappings + [('cmd_vel', 'cmd_vel_nav')],
                     ),
                     ComposableNode(
-                        package='nav2_smoother',
-                        plugin='nav2_smoother::SmootherServer',
-                        name='smoother_server',
-                        parameters=[configured_params],
-                        remappings=remappings,
-                    ),
-                    ComposableNode(
                         package='nav2_planner',
                         plugin='nav2_planner::PlannerServer',
                         name='planner_server',
-                        parameters=[configured_params],
-                        remappings=remappings,
-                    ),
-                    ComposableNode(
-                        package='nav2_route',
-                        plugin='nav2_route::RouteServer',
-                        name='route_server',
                         parameters=[configured_params],
                         remappings=remappings,
                     ),
@@ -361,13 +343,6 @@ def generate_launch_description():
                         remappings=remappings,
                     ),
                     ComposableNode(
-                        package='nav2_waypoint_follower',
-                        plugin='nav2_waypoint_follower::WaypointFollower',
-                        name='waypoint_follower',
-                        parameters=[configured_params],
-                        remappings=remappings,
-                    ),
-                    ComposableNode(
                         package='nav2_velocity_smoother',
                         plugin='nav2_velocity_smoother::VelocitySmoother',
                         name='velocity_smoother',
@@ -379,13 +354,6 @@ def generate_launch_description():
                         package='nav2_collision_monitor',
                         plugin='nav2_collision_monitor::CollisionMonitor',
                         name='collision_monitor',
-                        parameters=[configured_params],
-                        remappings=remappings,
-                    ),
-                    ComposableNode(
-                        package='opennav_docking',
-                        plugin='opennav_docking::DockingServer',
-                        name='docking_server',
                         parameters=[configured_params],
                         remappings=remappings,
                     ),
@@ -417,6 +385,10 @@ def generate_launch_description():
     ld.add_action(declare_container_name_cmd)
     ld.add_action(declare_use_respawn_cmd)
     ld.add_action(declare_log_level_cmd)
+    ld.add_action(declare_camera_obstacles_cmd)
+    ld.add_action(declare_depth_topic_cmd)
+    ld.add_action(declare_depth_camera_info_topic_cmd)
+    ld.add_action(camera_obstacle_cloud)
     # Add the actions to launch all of the navigation nodes
     ld.add_action(load_nodes)
     ld.add_action(load_composable_nodes)

@@ -224,6 +224,8 @@ def generate_launch_description():
             'navigation.launch.py',
             {
                 'use_sim_time': 'true',
+                'depth_topic': '/depth_camera/depth_image',
+                'depth_camera_info_topic': '/depth_camera/camera_info',
             },
             condition=IfCondition(navigation),
         ),
