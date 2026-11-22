@@ -22,6 +22,7 @@ setup(
             'plc_com = minos_hardware.plc_com:main',
             'motor_to_odom = minos_hardware.motor_to_odom:main',
             'state_machine = minos_hardware.stateMach:main',
+            'sim_state_machine = minos_hardware.sim_state_machine:main',
             'key_controller = minos_hardware.key_controller:main',
 
         ],

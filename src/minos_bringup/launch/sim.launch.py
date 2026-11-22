@@ -7,6 +7,7 @@ from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
 
 
 # Simulation maps live here, one database per Gazebo world.
@@ -42,6 +43,7 @@ def generate_launch_description():
     database_path = LaunchConfiguration('database_path')
     initial_pose = LaunchConfiguration('initial_pose')
     twist_mux = LaunchConfiguration('twist_mux')
+    state_machine = LaunchConfiguration('state_machine')
 
 
     # Passed explicitly: rtabmap.launch.py also declares 'rviz_cfg' and its
@@ -54,6 +56,13 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument('twist_mux', default_value='true'),
+
+        DeclareLaunchArgument(
+            'state_machine',
+            default_value='true',
+            description='Simplified state machine (no PLC) for the RViz panel. '
+                        'The robot only moves in Autonome/Manuel.'
+        ),
 
         DeclareLaunchArgument(
             'world',
@@ -170,6 +179,20 @@ def generate_launch_description():
                 'use_sim_time': 'true',
             },
             condition=IfCondition(teleop),
+        ),
+
+        # ----------------------------------------------------------
+        # Simulated state machine (no PLC)
+        #
+        # RViz panel -> /robot_state, drives the twist_mux locks
+        # ----------------------------------------------------------
+        Node(
+            package='minos_hardware',
+            executable='sim_state_machine',
+            name='state_machine',
+            output='screen',
+            parameters=[{'use_sim_time': True}],
+            condition=IfCondition(state_machine),
         ),
 
         # ----------------------------------------------------------

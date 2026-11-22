@@ -2,5 +2,5 @@
 <package format="3"><name>minos_bringup</name><version>0.1.0</version>
 <description>Top-level launch files for Minos simulation and physical robot.</description>
 <maintainer email="minos@usherbrooke.ca">Minos</maintainer><license>Apache-2.0</license><buildtool_depend>ament_python</buildtool_depend>
-<exec_depend>minos_description</exec_depend><exec_depend>minos_localization</exec_depend><exec_depend>minos_navigation</exec_depend><exec_depend>minos_teleop</exec_depend><exec_depend>minos_rtabmap</exec_depend><exec_depend>slam_toolbox</exec_depend><exec_depend>rviz2</exec_depend><exec_depend>launch</exec_depend><exec_depend>launch_ros</exec_depend>
+<exec_depend>minos_description</exec_depend><exec_depend>minos_localization</exec_depend><exec_depend>minos_navigation</exec_depend><exec_depend>minos_teleop</exec_depend><exec_depend>minos_rtabmap</exec_depend><exec_depend>slam_toolbox</exec_depend><exec_depend>rviz2</exec_depend><exec_depend>launch</exec_depend><exec_depend>launch_ros</exec_depend><exec_depend>minos_hardware</exec_depend>
 <export><build_type>ament_python</build_type></export></package>
