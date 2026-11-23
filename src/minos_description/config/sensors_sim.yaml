@@ -15,7 +15,7 @@ lidar:
   parent: base_link
   x: -4.66978e-05
   y: 0.0
-  z: 0.083175
+  z: 0.133175
   roll: 0.0
   pitch: 0.0
   yaw: -3.14159
@@ -23,9 +23,9 @@ lidar:
 camera:          # Intel RealSense D455 (camera_link, not optical frame)
   enabled: true
   parent: base_link
-  x: 0.345087
+  x: 0.2997
   y: 0.0
-  z: 0.041175
+  z: 0.07402024
   roll: 0.0
   pitch: 0.0
   yaw: 0.0

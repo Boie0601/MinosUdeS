@@ -1,14 +1,17 @@
+import math
+
 import rclpy
 from rclpy.node import Node
 from rclpy.duration import Duration
 from std_msgs.msg import String
-from std_msgs.msg import Bool
+from std_msgs.msg import Bool, Float64
 from geometry_msgs.msg import TwistStamped, Twist
 from sensor_msgs.msg import Joy
 from minos_interfaces.msg import MotorState, StateInfo
 from sensor_msgs.msg import Image
 from sensor_msgs.msg import LaserScan
 from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
+from minos_hardware.config.constants import MIN_LINEAR_SPEED_LIMIT, MAX_LINEAR_SPEED_LIMIT
 
 
 class RobotStateMachine(Node): # Hérite de Node
@@ -34,6 +37,18 @@ class RobotStateMachine(Node): # Hérite de Node
         info_qos.reliability = ReliabilityPolicy.RELIABLE
         self.info_pub = self.create_publisher(StateInfo, '/minos/state_info', info_qos)
         self.last_emergency_reason = ""
+
+        self.approved_speed_limit = None
+        self.applied_speed_limit = None
+        self.speed_limit_pub = self.create_publisher(
+            Float64, '/minos/linear_speed_limit/approved', 10)
+        self.speed_limit_info_pub = self.create_publisher(
+            StateInfo, '/minos/linear_speed_limit/info', 10)
+        self.speed_limit_request_sub = self.create_subscription(
+            Float64, '/minos/linear_speed_limit/request', self.speed_limit_request_callback, 10)
+        self.speed_limit_feedback_sub = self.create_subscription(
+            Float64, '/minos/linear_speed_limit', self.speed_limit_feedback_callback, 10)
+        self.speed_limit_timer = self.create_timer(1.0, self.publish_approved_speed_limit)
 
         # Demande de mode (Autonome/Manuel) en attente que le PLC soit en Start (un seul slot)
         self.pending_target = None
@@ -160,6 +175,45 @@ class RobotStateMachine(Node): # Hérite de Node
         msg.requested = requested
         msg.reason = text
         self.info_pub.publish(msg)
+
+    def publish_approved_speed_limit(self):
+        if self.approved_speed_limit is not None:
+            self.speed_limit_pub.publish(Float64(data=self.approved_speed_limit))
+
+    def speed_limit_feedback_callback(self, msg):
+        if not math.isfinite(msg.data) or not MIN_LINEAR_SPEED_LIMIT <= msg.data <= MAX_LINEAR_SPEED_LIMIT:
+            self.get_logger().error(f"Limite appliquée invalide: {msg.data}")
+            return
+        self.applied_speed_limit = msg.data
+        if self.approved_speed_limit is None:
+            self.approved_speed_limit = msg.data
+            self.publish_approved_speed_limit()
+        elif self.current_state == self.ARRET_URGENCE and msg.data < self.approved_speed_limit:
+            self.approved_speed_limit = msg.data
+            self.publish_approved_speed_limit()
+
+    def refuse_speed_limit(self, requested, reason):
+        self.get_logger().error(reason)
+        msg = StateInfo()
+        msg.stamp = self.get_clock().now().to_msg()
+        msg.kind = StateInfo.KIND_REFUSED
+        msg.state = self.current_state
+        msg.requested = requested
+        msg.reason = reason
+        self.speed_limit_info_pub.publish(msg)
+
+    def speed_limit_request_callback(self, msg):
+        requested = f"speed_limit:{msg.data:.17g}"
+        if not math.isfinite(msg.data) or not MIN_LINEAR_SPEED_LIMIT <= msg.data <= MAX_LINEAR_SPEED_LIMIT:
+            self.refuse_speed_limit(requested, f"Limite de vitesse invalide: {msg.data}")
+        elif self.approved_speed_limit is None:
+            self.refuse_speed_limit(requested, "Limite de vitesse non synchronisée avec le PLC.")
+        elif (self.current_state == self.ARRET_URGENCE and
+              msg.data > min(self.approved_speed_limit, self.applied_speed_limit)):
+            self.refuse_speed_limit(requested, "Augmentation de la limite refusée pendant l'arrêt d'urgence.")
+        else:
+            self.approved_speed_limit = msg.data
+            self.publish_approved_speed_limit()
 
     def _plc_ready(self):
         return self.plc_state_str == "Start"
@@ -547,6 +601,9 @@ class RobotStateMachine(Node): # Hérite de Node
 
 
     def on_enter_Arret_Urgence(self, source):
+        if self.approved_speed_limit is not None and self.applied_speed_limit is not None:
+            self.approved_speed_limit = min(self.approved_speed_limit, self.applied_speed_limit)
+            self.publish_approved_speed_limit()
         self.get_logger().warn(f"URGENCE depuis {source.id} : {self.last_emergency_reason}")
         self._publish_info(StateInfo.KIND_EMERGENCY, self.last_emergency_reason)
         msg = Bool()

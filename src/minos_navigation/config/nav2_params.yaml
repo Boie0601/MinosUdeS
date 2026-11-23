@@ -44,7 +44,7 @@ bt_navigator:
     robot_base_frame: base_footprint
     odom_topic: /odometry/filtered
     bt_loop_duration: 10
-    default_server_timeout: 500
+    default_server_timeout: 1000
     wait_for_service_timeout: 1000
     action_server_result_timeout: 900.0
     navigators: ["navigate_to_pose", "navigate_through_poses"]
@@ -68,7 +68,7 @@ bt_navigator:
 controller_server:
   ros__parameters:
     odom_topic: /odometry/filtered
-    controller_frequency: 50.0  # <<< A VOIR YYOOOOOO CHANGED (was 10.0)
+    controller_frequency: 20.0  # <<< A VOIR YYOOOOOO CHANGED (was 10.0)
     costmap_update_timeout: 0.30
     min_x_velocity_threshold: 0.001
     min_y_velocity_threshold: 0.5
@@ -78,6 +78,7 @@ controller_server:
     goal_checker_plugins: ["general_goal_checker"] # "precise_goal_checker"
     controller_plugins: ["FollowPath"]
     use_realtime_priority: false
+    speed_limit_topic: "/speed_limit"
 
     enable_stamped_cmd_vel: false
 
@@ -96,12 +97,12 @@ controller_server:
       stateful: True
       plugin: "nav2_controller::SimpleGoalChecker"
       xy_goal_tolerance: 0.1  # <<< A VOIR YYOOOOOO CHANGED (was 0.5)
-      yaw_goal_tolerance: 0.12  # <<< A VOIR YYOOOOOO CHANGED (was 0.05): 3 deg was too strict for a sliding pivot
+      yaw_goal_tolerance: 0.14  # <<< A VOIR YYOOOOOO CHANGED (was 0.05): 3 deg was too strict for a sliding pivot
 
     FollowPath:
       plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
 
-      desired_linear_vel: 0.5  # <<< A VOIR YYOOOOOO CHANGED (was 1.0): match velocity_smoother max
+      desired_linear_vel: 0.2  # Keep MAX_LINEAR_SPEED_LIMIT in plc_com.py in sync.
       # desired_angular_vel: 0.5  # <<< A VOIR YYOOOOOO CHANGED: not an RPP parameter, had no effect
 
       lookahead_dist: 0.6
@@ -373,7 +374,7 @@ collision_monitor:
 
 docking_server:
   ros__parameters:
-    controller_frequency: 50.0
+    controller_frequency: 20.0
     initial_perception_timeout: 5.0
     wait_charge_timeout: 5.0
     dock_approach_timeout: 30.0
