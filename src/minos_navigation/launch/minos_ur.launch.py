@@ -33,7 +33,13 @@ def generate_launch_description():
         ),
         launch_arguments={
             'robot_ip': robot_ip,
-            'output_recipe': '["output_bit_register_64", "timestamp"]',
+            # 64 = DONE, 65 = échec DROP, 66 = échec PICK.
+            'output_recipe': (
+                '["output_bit_register_64", '
+                '"output_bit_register_65", '
+                '"output_bit_register_66", '
+                '"timestamp"]'
+            ),
             'rtde_frequency': '50',
         }.items(),
     )
