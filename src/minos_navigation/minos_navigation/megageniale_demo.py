@@ -7,7 +7,6 @@ from pathlib import PurePosixPath
 import yaml
 
 import rclpy
-from rclpy.node import Node
 from rcl_interfaces.msg import SetParametersResult
 from rclpy.action import ActionClient
 from std_msgs.msg import String, Bool
