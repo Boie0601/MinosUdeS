@@ -13,8 +13,8 @@ class AllerRetourNode(Node):
     def __init__(self):
         super().__init__('aller_retour')
         # Points dans le frame 'map' : [x, y, yaw]
-        self.declare_parameter('point_a', [-3.538, 2.507, -0.756])
-        self.declare_parameter('point_b', [-0.393, 0.514, 2.479])
+        self.declare_parameter('point_a', [0.140, -0.087, 2.795])
+        self.declare_parameter('point_b', [3.166, -0.966, 2.745])
 
         # Vrai robot: 'robot_state' (publié par la machine à état, voit aussi le bouton PLC,
         # le clavier, la manette et les arrêts d'urgence automatiques).
