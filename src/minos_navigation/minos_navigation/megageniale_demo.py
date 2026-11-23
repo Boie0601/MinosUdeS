@@ -1,6 +1,8 @@
 import math
 import os
 import signal
+import time
+from pathlib import PurePosixPath
 
 import yaml
 
@@ -9,9 +11,17 @@ from rclpy.node import Node
 from rcl_interfaces.msg import SetParametersResult
 from rclpy.action import ActionClient
 from std_msgs.msg import String, Bool
+from action_msgs.msg import GoalStatus
+from example_interfaces.msg import Bool as RtdeBool
 from geometry_msgs.msg import PoseStamped
 from nav2_msgs.action import NavigateToPose
-from action_msgs.msg import GoalStatus
+from rclpy.action import ActionClient
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from std_msgs.msg import String
+from std_srvs.srv import Trigger
+from ur_dashboard_msgs.srv import GetProgramState, Load
 
 
 DEFAULT_POINTS = {
@@ -48,23 +58,51 @@ class AllerRetourNode(Node):
         self.declare_parameter('point_b', saved['point_b'])
         self.add_on_set_parameters_callback(self.validate_points_cb)
         self.add_post_set_parameters_callback(self.save_points_cb)
+        self.programmes = (
+            self.declare_parameter('programme_drop', 'AA_MINOS_DROP.urp').value,
+            self.declare_parameter('programme_pick', 'AA_MINOS_PICK.urp').value,
+        )
+        self.timeout_ur = self.declare_parameter('timeout_ur', 180.0).value
+        self.pause_dashboard = self.declare_parameter('pause_dashboard', 1.0).value
+        state_topic = self.declare_parameter('state_topic', '/robot_state').value
 
-        # Vrai robot: 'robot_state' (publié par la machine à état, voit aussi le bouton PLC,
-        # le clavier, la manette et les arrêts d'urgence automatiques).
-        # Simulation sans machine à état: '/minos/state_request'.
-        self.declare_parameter('state_topic', 'robot_state')
-
-        self.client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
-        state_topic = self.get_parameter('state_topic').value
+        self.nav = ActionClient(self, NavigateToPose, 'navigate_to_pose')
+        self.stop_ur = self.create_client(Trigger, '/dashboard_client/stop')
+        self.load_ur = self.create_client(Load, '/dashboard_client/load_program')
+        self.play_ur = self.create_client(Trigger, '/dashboard_client/play')
+        self.program_state_ur = self.create_client(
+            GetProgramState, '/dashboard_client/program_state'
+        )
         self.create_subscription(String, state_topic, self.state_cb, 10)
-        # Flag du bras UR : True = ok pour bouger vers le prochain but
-        self.create_subscription(Bool, '/minos/bras_ur_done', self.bras_ur_cb, 10)
+        self.create_subscription(
+            RtdeBool,
+            '/rtde/output_bit_register_64',
+            self.done_cb,
+            qos_profile_sensor_data,
+        )
 
         self.active = False
+        self.failed = False
+        self.target = 'B'
+        self.programme_idx = 0
+        self.goal_pending = False
         self.goal_handle = None
-        self.target_idx = 1  # commence vers B
-        self.bras_ur_done = False      # dernière valeur reçue du bras
-        self.waiting_for_bras = False  # but atteint, en attente du bras
+        self.cancel_requested = False
+
+        self.ur_phase = None
+        self.ur_future = None
+        self.ur_aborted = False
+        self.rtde_done_value = None
+        self.rtde_sample_at = None
+        self.ur_done = False
+        self.ur_deadline = 0.0
+        self.ur_next_call = 0.0
+
+        self.timer = self.create_timer(0.1, self.tick)
+        self.get_logger().info(
+            f'Prêt. Attente du mode Autonome sur {state_topic}. '
+            f'Premier départ vers B, puis {self.programmes[0]}.'
+        )
 
     # --- Persistance des points ---
     def load_points(self):
@@ -111,106 +149,198 @@ class AllerRetourNode(Node):
 
     # --- Réaction à la machine à états ---
     def state_cb(self, msg):
-        if msg.data == 'Autonome' and not self.active:
-            self.active = True
-            self.send_next_goal()
-        elif msg.data != 'Autonome' and self.active:
-            self.active = False
-            self.waiting_for_bras = False
-            self.cancel_goal()
+        active = msg.data.strip() == 'Autonome'
+        if self.failed or active == self.active:
+            return
+        self.active = active
+        if not active:
+            if self.goal_pending or self.goal_handle is not None:
+                self.cancel_requested = True
+                if self.goal_handle is not None:
+                    self.goal_handle.cancel_goal_async()
+            if self.ur_phase is not None and not self.play_requested():
+                self.ur_aborted = True
 
-    # --- Flag du bras UR ---
-    def bras_ur_cb(self, msg):
-        self.bras_ur_done = msg.data
-        if self.bras_ur_done and self.waiting_for_bras and self.active:
-            self.get_logger().info("Bras UR terminé, on repart")
-            self.go_to_next_goal()
+    def play_requested(self):
+        return self.ur_phase in ('VERIFY_PLAY', 'DONE') or (
+            self.ur_phase == 'PLAY' and self.ur_future is not None
+        )
 
-    def go_to_next_goal(self):
-        self.waiting_for_bras = False
-        self.bras_ur_done = False   # consommer le flag pour le prochain arrêt
-        self.target_idx = 1 - self.target_idx   # alterne A <-> B
-        self.send_next_goal()
+    def done_cb(self, msg):
+        previous = self.rtde_done_value
+        self.rtde_done_value = msg.data
+        self.rtde_sample_at = time.monotonic()
+        if previous != msg.data and self.ur_phase is not None:
+            self.get_logger().info(f'RTDE 64 = {msg.data}, étape {self.ur_phase}.')
+        if msg.data and not self.failed and not self.ur_done and self.play_requested():
+            self.ur_done = True
+            self.get_logger().info('DONE=True reçu sur RTDE 64.')
 
     # --- Gestion des buts Nav2 ---
     def make_pose(self, p):
         pose = PoseStamped()
         pose.header.frame_id = 'map'
         pose.header.stamp = self.get_clock().now().to_msg()
-        pose.pose.position.x, pose.pose.position.y = p[0], p[1]
-        pose.pose.orientation.z = math.sin(p[2] / 2)
-        pose.pose.orientation.w = math.cos(p[2] / 2)
+        pose.pose.position.x = p[0]
+        pose.pose.position.y = p[1]
+        pose.pose.orientation.z = math.sin(p[2] / 2.0)
+        pose.pose.orientation.w = math.cos(p[2] / 2.0)
         return pose
 
-    def send_next_goal(self):
-        if not self.client.wait_for_server(timeout_sec=1.0):
-            self.get_logger().error("Nav2 indisponible")
-            return
-        if self.target_idx == 0:
-            name = 'point_a'
-        else:
-            name = 'point_b'
-        goal = NavigateToPose.Goal()
-        goal.pose = self.make_pose(self.get_parameter(name).value)
-        self.get_logger().info(f"Envoi du but vers {name}")
-        self.client.send_goal_async(goal).add_done_callback(self.goal_response_cb)
-
     def goal_response_cb(self, future):
-        gh = future.result()
-        if not gh.accepted:
-            self.get_logger().error("But refusé par Nav2")
-            return
-        self.goal_handle = gh
-        if not self.active:          # l'état a changé pendant l'envoi
-            self.cancel_goal()
-            return
-        gh.get_result_async().add_done_callback(self.result_cb)
+        self.goal_pending = False
+        try:
+            handle = future.result()
+            if handle is None or not handle.accepted:
+                self.fail('But refusé par Nav2.')
+                return
+            self.goal_handle = handle
+            handle.get_result_async().add_done_callback(self.result_cb)
+            if self.cancel_requested:
+                handle.cancel_goal_async()
+        except Exception as exc:
+            self.fail(f'Erreur Nav2 : {exc}')
 
     def result_cb(self, future):
-        status = future.result().status
         self.goal_handle = None
-        if not self.active:
+        interrupted = self.cancel_requested
+        self.cancel_requested = False
+        if interrupted or not self.active or self.failed:
             return
-        if status == GoalStatus.STATUS_SUCCEEDED:
-            if self.bras_ur_done:
-                self.go_to_next_goal()
-            else:
-                # Attend que le bras publie True sur /minos/bras_ur_done
-                self.get_logger().info("But atteint, en attente du bras UR")
-                self.waiting_for_bras = True
-        else:
-            self.get_logger().warn(f"But terminé avec statut {status}")
-            # À toi de choisir : réessayer, ou demander Start via /minos/state_request
 
-    def cancel_goal(self):
-        if self.goal_handle is not None:
-            self.get_logger().info("Annulation du but Nav2")
-            return self.goal_handle.cancel_goal_async()
-        return None
+        try:
+            status = future.result().status
+        except Exception as exc:
+            self.fail(f'Résultat Nav2 indisponible : {exc}')
+            return
+        if status != GoalStatus.STATUS_SUCCEEDED:
+            self.fail(f'Navigation terminée avec le statut {status}.')
+            return
+
+        if self.target == 'A':
+            self.get_logger().info('Arrivé à A, retour vers B.')
+            self.target = 'B'
+            return
+
+        now = time.monotonic()
+        self.ur_phase = 'STOP'
+        self.ur_aborted = False
+        self.ur_done = False
+        self.ur_deadline = now + self.timeout_ur
+        self.ur_next_call = now
+        self.get_logger().info(f'Arrivé à B, cycle UR : {self.programmes[self.programme_idx]}.')
+
+    def advance_ur(self, now):
+        if now >= self.ur_deadline:
+            self.fail(f'Délai dépassé à l’étape UR {self.ur_phase}.')
+            return
+
+        if self.ur_future is not None:
+            if not self.ur_future.done():
+                return
+            future = self.ur_future
+            self.ur_future = None
+            if self.ur_aborted:
+                self.ur_phase = None
+                return
+            response = future.result()
+            if self.ur_phase == 'VERIFY_PLAY':
+                expected = PurePosixPath(self.programmes[self.programme_idx]).name
+                if (
+                    response.success
+                    and response.state.state.strip().upper() == 'PLAYING'
+                    and PurePosixPath(response.program_name.strip()).name == expected
+                ):
+                    self.ur_phase = 'DONE'
+                    self.get_logger().info(
+                        f'{expected} confirmé PLAYING. Attente de DONE=True.'
+                    )
+                else:
+                    self.fail(f'Exécution de {expected} non confirmée : {response}')
+                return
+
+            if not response.success:
+                if self.ur_phase == 'PLAY':
+                    self.ur_phase = 'VERIFY_PLAY'
+                    self.get_logger().warning(
+                        f'PLAY refusé : {response}. Vérification du programme en cours.'
+                    )
+                else:
+                    self.fail(f'UR {self.ur_phase} refusé : {response}')
+                return
+            self.ur_phase = {'STOP': 'LOAD', 'LOAD': 'PLAY', 'PLAY': 'DONE'}[self.ur_phase]
+            self.ur_next_call = now + self.pause_dashboard
+            if self.ur_phase == 'DONE':
+                self.get_logger().info('PLAY confirmé. Attente de DONE=True.')
+            return
+
+        if self.ur_aborted:
+            self.ur_phase = None
+            return
+        if self.ur_phase == 'DONE':
+            if self.ur_done:
+                self.get_logger().info(
+                    f'DONE reçu pour {self.programmes[self.programme_idx]}, prochaine cible A.'
+                )
+                self.programme_idx = 1 - self.programme_idx
+                self.target = 'A'
+                self.ur_phase = None
+            return
+        if self.ur_phase == 'VERIFY_PLAY':
+            if self.program_state_ur.service_is_ready():
+                self.ur_future = self.program_state_ur.call_async(GetProgramState.Request())
+            else:
+                self.get_logger().warning(
+                    'Attente du service Dashboard program_state.',
+                    throttle_duration_sec=5.0,
+                )
+            return
+        if not self.active or now < self.ur_next_call:
+            return
+
+        if self.ur_phase == 'STOP':
+            client, request = self.stop_ur, Trigger.Request()
+        elif self.ur_phase == 'LOAD':
+            client = self.load_ur
+            request = Load.Request(filename=self.programmes[self.programme_idx])
+        else:
+            if (
+                self.rtde_done_value is not False
+                or self.rtde_sample_at is None
+                or not 0.0 <= now - self.rtde_sample_at <= 0.5
+            ):
+                self.get_logger().warning(
+                    'Avant PLAY, attente du registre 64 au repos (False récent).',
+                    throttle_duration_sec=5.0,
+                )
+                return
+            client, request = self.play_ur, Trigger.Request()
+
+        if client.service_is_ready():
+            self.ur_future = client.call_async(request)
+        else:
+            self.get_logger().warning(
+                f'Attente du service Dashboard pour {self.ur_phase}.',
+                throttle_duration_sec=5.0,
+            )
+
+    def fail(self, message):
+        self.failed = True
+        self.active = False
+        self.get_logger().error(f'{message} Démo arrêtée. Vérifie les robots avant de relancer.')
 
 
 def main():
-    # On gère Ctrl+C / SIGTERM nous-mêmes pour garder le contexte ROS vivant
-    # le temps d'annuler le but Nav2 (sinon Nav2 continue après la mort du noeud).
-    rclpy.init(signal_handler_options=rclpy.signals.SignalHandlerOptions.NO)
-
-    def _raise_interrupt(signum, frame):
-        raise KeyboardInterrupt
-    signal.signal(signal.SIGINT, _raise_interrupt)
-    signal.signal(signal.SIGTERM, _raise_interrupt)
-
+    rclpy.init()
     node = AllerRetourNode()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
-        node.active = False
-        future = node.cancel_goal()
-        if future is not None:
-            rclpy.spin_until_future_complete(node, future, timeout_sec=2.0)
         node.destroy_node()
-        rclpy.try_shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':
