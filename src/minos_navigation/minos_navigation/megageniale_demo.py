@@ -1,6 +1,5 @@
 import math
 import os
-import signal
 import time
 from pathlib import PurePosixPath
 
@@ -9,12 +8,10 @@ import yaml
 import rclpy
 from rcl_interfaces.msg import SetParametersResult
 from rclpy.action import ActionClient
-from std_msgs.msg import String, Bool
 from action_msgs.msg import GoalStatus
 from example_interfaces.msg import Bool as RtdeBool
 from geometry_msgs.msg import PoseStamped
 from nav2_msgs.action import NavigateToPose
-from rclpy.action import ActionClient
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
@@ -29,6 +26,12 @@ DEFAULT_POINTS = {
 }
 DEFAULT_POINTS_FILE = os.path.expanduser(
     '~/Minos/src/minos_navigation/maps/aller_retour_points.yaml')
+
+# Même ordre que self.programmes : DROP, PICK.
+FAIL_REGISTERS = (65, 66)
+RTDE_MAX_AGE = 0.5
+# Les bits arrivent sur des topics séparés : laisser le résultat se propager.
+RTDE_RESULT_DELAY = 0.2
 
 
 def valid_point(value):
@@ -79,6 +82,13 @@ class AllerRetourNode(Node):
             self.done_cb,
             qos_profile_sensor_data,
         )
+        for register in FAIL_REGISTERS:
+            self.create_subscription(
+                RtdeBool,
+                f'/rtde/output_bit_register_{register}',
+                lambda msg, reg=register: self.fail_register_cb(reg, msg),
+                qos_profile_sensor_data,
+            )
 
         self.active = False
         self.failed = False
@@ -93,7 +103,10 @@ class AllerRetourNode(Node):
         self.ur_aborted = False
         self.rtde_done_value = None
         self.rtde_sample_at = None
+        self.rtde_fail_values = {reg: None for reg in FAIL_REGISTERS}
+        self.rtde_fail_sample_at = {reg: None for reg in FAIL_REGISTERS}
         self.ur_done = False
+        self.ur_done_at = None
         self.ur_deadline = 0.0
         self.ur_next_call = 0.0
 
@@ -171,9 +184,54 @@ class AllerRetourNode(Node):
         self.rtde_sample_at = time.monotonic()
         if previous != msg.data and self.ur_phase is not None:
             self.get_logger().info(f'RTDE 64 = {msg.data}, étape {self.ur_phase}.')
-        if msg.data and not self.failed and not self.ur_done and self.play_requested():
+        if (msg.data and not self.failed and not self.ur_aborted
+                and not self.ur_done and self.play_requested()):
             self.ur_done = True
+            self.ur_done_at = self.rtde_sample_at
             self.get_logger().info('DONE=True reçu sur RTDE 64.')
+
+    def fail_register_cb(self, register, msg):
+        self.rtde_fail_values[register] = bool(msg.data)
+        self.rtde_fail_sample_at[register] = time.monotonic()
+
+    def finish_ur_cycle(self, now):
+        # Contrat UR : écrire le résultat final (65 ou 66) AVANT DONE=1,
+        # puis le conserver jusqu'au prochain cycle. DONE doit être envoyé
+        # aussi en cas d'échec, une fois le cycle terminé et MINOS libre de partir.
+        # Le pont RTDE doit publier ces bits en continu, même sans changement.
+        if not self.ur_done or self.ur_done_at is None:
+            return
+
+        register = FAIL_REGISTERS[self.programme_idx]
+        sample_at = self.rtde_fail_sample_at[register]
+        failed = self.rtde_fail_values[register]
+        if (
+            failed is None
+            or sample_at is None
+            or sample_at < self.ur_done_at + RTDE_RESULT_DELAY
+            or not 0.0 <= now - sample_at <= RTDE_MAX_AGE
+        ):
+            self.get_logger().warning(
+                f'Après DONE, attente du résultat récent sur RTDE {register}.',
+                throttle_duration_sec=5.0,
+            )
+            return
+
+        programme = self.programmes[self.programme_idx]
+        if failed:
+            # Ne pas alterner : réessayer ce programme après B -> A -> B.
+            self.get_logger().warning(
+                f'ÉCHEC de {programme} (RTDE {register}=1). '
+                f'Trajet B -> A -> B, puis nouvelle tentative de {programme}.'
+            )
+        else:
+            self.programme_idx = 1 - self.programme_idx
+            self.get_logger().info(
+                f'SUCCÈS de {programme} (RTDE {register}=0). '
+                f'Trajet B -> A -> B, puis {self.programmes[self.programme_idx]}.'
+            )
+        self.target = 'A'
+        self.ur_phase = None
 
     # --- Gestion des buts Nav2 ---
     def make_pose(self, p):
@@ -225,6 +283,7 @@ class AllerRetourNode(Node):
         self.ur_phase = 'STOP'
         self.ur_aborted = False
         self.ur_done = False
+        self.ur_done_at = None
         self.ur_deadline = now + self.timeout_ur
         self.ur_next_call = now
         self.get_logger().info(f'Arrivé à B, cycle UR : {self.programmes[self.programme_idx]}.')
@@ -242,7 +301,14 @@ class AllerRetourNode(Node):
             if self.ur_aborted:
                 self.ur_phase = None
                 return
-            response = future.result()
+            try:
+                response = future.result()
+            except Exception as exc:
+                self.fail(f'Erreur Dashboard à l’étape {self.ur_phase} : {exc}')
+                return
+            if response is None:
+                self.fail(f'Réponse Dashboard vide à l’étape {self.ur_phase}.')
+                return
             if self.ur_phase == 'VERIFY_PLAY':
                 expected = PurePosixPath(self.programmes[self.programme_idx]).name
                 if (
@@ -277,13 +343,7 @@ class AllerRetourNode(Node):
             self.ur_phase = None
             return
         if self.ur_phase == 'DONE':
-            if self.ur_done:
-                self.get_logger().info(
-                    f'DONE reçu pour {self.programmes[self.programme_idx]}, prochaine cible A.'
-                )
-                self.programme_idx = 1 - self.programme_idx
-                self.target = 'A'
-                self.ur_phase = None
+            self.finish_ur_cycle(now)
             return
         if self.ur_phase == 'VERIFY_PLAY':
             if self.program_state_ur.service_is_ready():
@@ -306,7 +366,7 @@ class AllerRetourNode(Node):
             if (
                 self.rtde_done_value is not False
                 or self.rtde_sample_at is None
-                or not 0.0 <= now - self.rtde_sample_at <= 0.5
+                or not 0.0 <= now - self.rtde_sample_at <= RTDE_MAX_AGE
             ):
                 self.get_logger().warning(
                     'Avant PLAY, attente du registre 64 au repos (False récent).',
@@ -322,6 +382,41 @@ class AllerRetourNode(Node):
                 f'Attente du service Dashboard pour {self.ur_phase}.',
                 throttle_duration_sec=5.0,
             )
+
+    # --- Boucle principale : navigation A/B et séquence UR ---
+    def tick(self):
+        if self.failed:
+            return
+        now = time.monotonic()
+        if self.ur_phase is not None:
+            # Si PLAY a déjà été demandé, suivre sa fin même si le mode change.
+            # Aucun nouveau déplacement ne part tant que le mode est inactif.
+            self.advance_ur(now)
+            return
+        if not self.active or self.goal_pending or self.goal_handle is not None:
+            return
+        if not self.nav.server_is_ready():
+            self.get_logger().warning(
+                'Attente du serveur Nav2 navigate_to_pose.',
+                throttle_duration_sec=5.0,
+            )
+            return
+
+        point = self.get_parameter(f'point_{self.target.lower()}').value
+        if not valid_point(point):
+            self.fail(f'Point {self.target} invalide : {point}.')
+            return
+        goal = NavigateToPose.Goal()
+        goal.pose = self.make_pose(point)
+        self.goal_pending = True
+        self.cancel_requested = False
+        self.get_logger().info(f'Départ vers {self.target}.')
+        try:
+            future = self.nav.send_goal_async(goal)
+            future.add_done_callback(self.goal_response_cb)
+        except Exception as exc:
+            self.goal_pending = False
+            self.fail(f'Envoi du but Nav2 impossible : {exc}')
 
     def fail(self, message):
         self.failed = True
