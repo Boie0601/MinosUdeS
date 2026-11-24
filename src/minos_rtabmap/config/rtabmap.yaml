@@ -47,6 +47,7 @@
     RGBD/ProximityPathMaxNeighbors: "10"      # CHANGED: default 0 = scan-merged proximity OFF; 10 is typical for 2D lidar
     RGBD/ProximityMaxGraphDepth: "0"          # CHANGED: 0 = no graph-depth limit (needed in localization mode)
     RGBD/ProximityAngle: "90"                 # CHANGED: default 45 deg; a 2D lidar tolerates bigger heading differences
+    # RGBD/MaxOdomCacheSize: "0"
 
     # 1) Visual candidate + check
     Rtabmap/LoopThr: "0.11"                   # CHANGED: default; 0.15 discarded good candidates before verification ran
