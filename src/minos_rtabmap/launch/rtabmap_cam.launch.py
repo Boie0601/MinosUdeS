@@ -57,6 +57,12 @@ def launch_setup(context, *args, **kwargs):
             "Kp/MaxFeatures": "-1",              # no camera bag-of-words loop closures
             "RGBD/ProximityBySpace": "false",    # no lidar proximity links
             "Marker/VarianceAngular": LaunchConfiguration('tags_only_angular_variance').perform(context),  # use tag orientation so one tag also fixes heading
+            # Apply each tag localization immediately. With MaxOdomCacheSize>0 a
+            # localization is held back ("waiting for another one to be more
+            # accurate") until a 2nd one arrives within the cache; with one tag
+            # per goal the 2nd never comes in time, so no tag was ever applied.
+            # The cache guards against look-alike places; tag IDs are unique.
+            # "RGBD/MaxOdomCacheSize": "0",
         }
 
     return [

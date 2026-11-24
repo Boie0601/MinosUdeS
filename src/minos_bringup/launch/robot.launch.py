@@ -36,6 +36,7 @@ def generate_launch_description():
     rviz = LaunchConfiguration('rviz')
     twist_mux = LaunchConfiguration('twist_mux')
     rtabmap_viz = LaunchConfiguration('rtabmap_viz')
+    rtabmap_log_level = LaunchConfiguration('rtabmap_log_level')
     localization = LaunchConfiguration('localization')
     localization_tags_only = LaunchConfiguration('localization_tags_only')
     grid_from_depth = LaunchConfiguration('grid_from_depth')
@@ -50,6 +51,12 @@ def generate_launch_description():
         DeclareLaunchArgument('camera', default_value='true'),
         DeclareLaunchArgument('imu', default_value='true'),
         DeclareLaunchArgument('rtabmap_viz', default_value='false', description='Launch the RTAB-Map GUI (rtabmap_viz).'),
+        DeclareLaunchArgument(
+            'rtabmap_log_level',
+            default_value='warn',
+            description='rtabmap node log level. warn = quiet; info = one stats line per '
+                        'update plus localization/loop-closure messages; debug = very verbose.'
+        ),
         DeclareLaunchArgument('rviz', default_value='false'),
         DeclareLaunchArgument('twist_mux', default_value='true'),
         DeclareLaunchArgument(
@@ -189,7 +196,7 @@ def generate_launch_description():
                 'rviz': 'false',
                 'rtabmap_viz': rtabmap_viz,
 
-                'log_level': 'warn',   # hides the rtabmap INFO stats line
+                'log_level': rtabmap_log_level,   # warn hides the rtabmap INFO stats line OR info
             },
             IfCondition(rtabmap)
         ),
