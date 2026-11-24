@@ -32,9 +32,12 @@ FAIL_REGISTERS = (65, 66)
 RTDE_MAX_AGE = 0.5
 # Les bits arrivent sur des topics séparés : laisser le résultat se propager.
 RTDE_RESULT_DELAY = 0.2
+<<<<<<< HEAD
 PAUSE_AT_A = 3.0
 DEFAULT_EMERGENCY_STATE = 'ARRET_URGENCE_A_REMPLACER'
 STOP_RETRY_DELAY = 1.0
+=======
+>>>>>>> parent of 76c9b12 (added pause between A and B)
 
 
 def valid_point(value):
@@ -105,12 +108,6 @@ class AllerRetourNode(Node):
         self.goal_pending = False
         self.goal_handle = None
         self.cancel_requested = False
-        self.nav_resume_at = 0.0
-        self.emergency_latched = False
-        self.emergency_stop_future = None
-        self.emergency_stop_required = False
-        self.emergency_stop_confirmed = False
-        self.emergency_stop_retry_at = 0.0
 
         self.ur_phase = None
         self.ur_future = None
@@ -372,10 +369,7 @@ class AllerRetourNode(Node):
             return
 
         if self.target == 'A':
-            self.nav_resume_at = time.monotonic() + PAUSE_AT_A
-            self.get_logger().info(
-                f'Arrivé à A, attente de {PAUSE_AT_A:g} secondes avant le retour vers B.'
-            )
+            self.get_logger().info('Arrivé à A, retour vers B.')
             self.target = 'B'
             return
 
@@ -498,9 +492,6 @@ class AllerRetourNode(Node):
             self.advance_ur(now)
             return
         if not self.active or self.goal_pending or self.goal_handle is not None:
-            return
-        # Attente non bloquante : les callbacks ROS restent disponibles.
-        if now < self.nav_resume_at:
             return
         if not self.nav.server_is_ready():
             self.get_logger().warning(
