@@ -33,6 +33,8 @@ RTDE_MAX_AGE = 0.5
 # Les bits arrivent sur des topics séparés : laisser le résultat se propager.
 RTDE_RESULT_DELAY = 0.2
 PAUSE_AT_A = 3.0
+DEFAULT_EMERGENCY_STATE = 'ARRET_URGENCE_A_REMPLACER'
+STOP_RETRY_DELAY = 1.0
 
 
 def valid_point(value):
@@ -68,6 +70,11 @@ class AllerRetourNode(Node):
         self.timeout_ur = self.declare_parameter('timeout_ur', 180.0).value
         self.pause_dashboard = self.declare_parameter('pause_dashboard', 1.0).value
         state_topic = self.declare_parameter('state_topic', '/robot_state').value
+        # Remplacer ce placeholder par le texte exact publié sur /robot_state,
+        # ou fournir le paramètre emergency_state au lancement.
+        self.emergency_state = self.declare_parameter(
+            'emergency_state', DEFAULT_EMERGENCY_STATE
+        ).value.strip()
 
         self.nav = ActionClient(self, NavigateToPose, 'navigate_to_pose')
         self.stop_ur = self.create_client(Trigger, '/dashboard_client/stop')
@@ -99,6 +106,11 @@ class AllerRetourNode(Node):
         self.goal_handle = None
         self.cancel_requested = False
         self.nav_resume_at = 0.0
+        self.emergency_latched = False
+        self.emergency_stop_future = None
+        self.emergency_stop_required = False
+        self.emergency_stop_confirmed = False
+        self.emergency_stop_retry_at = 0.0
 
         self.ur_phase = None
         self.ur_future = None
@@ -163,7 +175,14 @@ class AllerRetourNode(Node):
 
     # --- Réaction à la machine à états ---
     def state_cb(self, msg):
-        active = msg.data.strip() == 'Autonome'
+        state = msg.data.strip()
+        # Prioritaire, même si la démo est déjà inactive ou en erreur.
+        if state == self.emergency_state:
+            self.request_emergency_stop()
+            return
+        if self.emergency_latched:
+            return
+        active = state == 'Autonome'
         if self.failed or active == self.active:
             return
         self.active = active
@@ -174,6 +193,82 @@ class AllerRetourNode(Node):
                     self.goal_handle.cancel_goal_async()
             if self.ur_phase is not None and not self.play_requested():
                 self.ur_aborted = True
+
+    def request_emergency_stop(self):
+        if self.emergency_latched:
+            return
+        self.emergency_latched = True
+        self.active = False
+        self.ur_aborted = True
+        self.ur_done = False
+        self.ur_done_at = None
+        self.ur_phase = None
+        self.emergency_stop_required = True
+        self.get_logger().error(
+            f'État {self.emergency_state} reçu : demande STOP UR. '
+            'Démo verrouillée, aucune reprise automatique. '
+            'Vérifier les robots avant de redémarrer ce nœud.'
+        )
+        # Demander le STOP sans attendre une éventuelle réponse LOAD/PLAY.
+        self.advance_emergency_stop(time.monotonic())
+        if self.goal_pending or self.goal_handle is not None:
+            self.cancel_requested = True
+            if self.goal_handle is not None:
+                try:
+                    self.goal_handle.cancel_goal_async()
+                except Exception as exc:
+                    self.get_logger().error(f'Annulation Nav2 impossible : {exc}')
+
+    def advance_emergency_stop(self, now):
+        # Une ancienne requête PLAY peut encore être en vol. Ne jamais
+        # continuer sa séquence; redemander STOP après sa réponse pour couvrir
+        # le cas où elle aurait été exécutée après le premier STOP.
+        if self.ur_future is not None and self.ur_future.done():
+            self.ur_future = None
+            self.emergency_stop_required = True
+            self.emergency_stop_confirmed = False
+
+        if self.emergency_stop_future is not None:
+            if not self.emergency_stop_future.done():
+                self.get_logger().warning(
+                    'STOP UR demandé, attente de la réponse Dashboard.',
+                    throttle_duration_sec=5.0,
+                )
+                return
+            future = self.emergency_stop_future
+            self.emergency_stop_future = None
+            try:
+                response = future.result()
+                if response is None or not response.success:
+                    raise RuntimeError(f'STOP refusé : {response}')
+            except Exception as exc:
+                self.emergency_stop_required = True
+                self.emergency_stop_retry_at = now + STOP_RETRY_DELAY
+                self.get_logger().error(f'STOP UR non confirmé : {exc}')
+            else:
+                self.emergency_stop_confirmed = (
+                    not self.emergency_stop_required and self.ur_future is None
+                )
+                self.get_logger().info(
+                    'STOP accepté par le Dashboard UR. Démo verrouillée.'
+                )
+
+        if not self.emergency_stop_required or now < self.emergency_stop_retry_at:
+            return
+        if not self.stop_ur.service_is_ready():
+            self.get_logger().error(
+                'STOP UR non envoyé : service Dashboard indisponible. Nouvelle tentative en attente.',
+                throttle_duration_sec=5.0,
+            )
+            return
+        try:
+            self.emergency_stop_future = self.stop_ur.call_async(Trigger.Request())
+        except Exception as exc:
+            self.emergency_stop_retry_at = now + STOP_RETRY_DELAY
+            self.get_logger().error(f'Envoi du STOP UR impossible : {exc}')
+        else:
+            self.emergency_stop_required = False
+            self.emergency_stop_confirmed = False
 
     def play_requested(self):
         return self.ur_phase in ('VERIFY_PLAY', 'DONE') or (
@@ -390,6 +485,10 @@ class AllerRetourNode(Node):
 
     # --- Boucle principale : navigation A/B et séquence UR ---
     def tick(self):
+        # Le STOP doit continuer d'être traité même si failed=True.
+        if self.emergency_latched:
+            self.advance_emergency_stop(time.monotonic())
+            return
         if self.failed:
             return
         now = time.monotonic()
