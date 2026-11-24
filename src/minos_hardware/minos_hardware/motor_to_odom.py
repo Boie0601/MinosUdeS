@@ -238,7 +238,7 @@ class MotorStateToOdom(Node):
         odom.twist.covariance[14] = BIG  # vz (unmeasured)
         odom.twist.covariance[21] = BIG  # vroll (unmeasured)
         odom.twist.covariance[28] = BIG  # vpitch (unmeasured)
-        odom.twist.covariance[35] = 1.0  # wz
+        odom.twist.covariance[35] = 10.0  # wz
 
         self.odom_pub.publish(odom)
 
