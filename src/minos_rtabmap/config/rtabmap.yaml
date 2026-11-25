@@ -52,7 +52,7 @@
     # held back ("waiting for another one to be more accurate"). Default 10 nodes
     # (~10 s of motion at 1 Hz) was shorter than the gap between our localizations,
     # so every one got held back and expired. Keep > 0: OptimizeMaxError uses this cache.
-    # RGBD/MaxOdomCacheSize: "30"               # CHANGED: default 10
+    RGBD/MaxOdomCacheSize: "50"               # CHANGED: default 10
 
     # 1) Visual candidate + check
     Rtabmap/LoopThr: "0.11"                   # CHANGED: default; 0.15 discarded good candidates before verification ran
