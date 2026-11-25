@@ -189,14 +189,8 @@ local_costmap:
       # Sees what the lidar plane misses (table tops, overhangs, low objects).
       # The D415 is blind below ~0.3-0.45 m, so the lidar stays the close-range sensor.
       camera_layer:
-        plugin: "nav2_costmap_2d::VoxelLayer"
+        plugin: "nav2_costmap_2d::ObstacleLayer"  # own 2D layer: scan rays never touch it
         enabled: True
-        publish_voxel_map: False
-        origin_z: 0.0
-        z_resolution: 0.05
-        z_voxels: 16
-        max_obstacle_height: 0.8
-        mark_threshold: 0
         observation_sources: camera
         camera:
           topic: /camera/obstacle_cloud
@@ -204,7 +198,7 @@ local_costmap:
           clearing: True
           marking: True
           min_obstacle_height: 0.08   # m above base_footprint, drops floor points (raise if the floor shows up)
-          max_obstacle_height: 0.8    # m, top of the voxel grid (origin_z + z_voxels * z_resolution)
+          max_obstacle_height: 0.8    # m, drops ceiling / high points
           obstacle_max_range: 2.5
           obstacle_min_range: 0.0
           raytrace_max_range: 3.0
@@ -232,15 +226,8 @@ global_costmap:
       # camera_layer: so the global planner routes around obstacles only the D415 sees
       # (otherwise the path goes through them, RPP stops, and the BT falls into spin recovery)
       camera_layer:
-        # 3D, otherwise a camera ray passing UNDER a table top (to the wall behind) clears it
-        plugin: "nav2_costmap_2d::VoxelLayer"
+        plugin: "nav2_costmap_2d::ObstacleLayer"  # own 2D layer: scan rays never touch it
         enabled: True
-        publish_voxel_map: False  # full 3D grid of the whole map, very costly to publish
-        origin_z: 0.0
-        z_resolution: 0.05        # keep in sync with local_costmap camera_layer
-        z_voxels: 16
-        max_obstacle_height: 0.8  # top of the voxel grid (origin_z + z_voxels * z_resolution)
-        mark_threshold: 0
         observation_sources: camera
         camera:
           topic: /camera/obstacle_cloud
