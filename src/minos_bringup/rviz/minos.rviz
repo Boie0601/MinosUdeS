@@ -48,7 +48,7 @@ Visualization Manager:
       Description File: ""
       Description Source: Topic
       Description Topic:
-        Depth: 5
+        Depth: 1
         Durability Policy: Transient Local
         History Policy: Keep Last
         Reliability Policy: Reliable
@@ -206,7 +206,7 @@ Visualization Manager:
       Size (m): 0.009999999776482582
       Style: Points
       Topic:
-        Depth: 5
+        Depth: 1
         Durability Policy: Volatile
         Filter size: 10
         History Policy: Keep Last
@@ -280,7 +280,7 @@ Visualization Manager:
       Name: Amcl Particle Swarm
       Shape: Arrow (Flat)
       Topic:
-        Depth: 5
+        Depth: 1
         Durability Policy: Volatile
         Filter size: 10
         History Policy: Keep Last
@@ -388,7 +388,7 @@ Visualization Manager:
           Size (m): 0.05000000074505806
           Style: Boxes
           Topic:
-            Depth: 5
+            Depth: 1
             Durability Policy: Volatile
             History Policy: Keep Last
             Reliability Policy: Reliable
@@ -457,7 +457,7 @@ Visualization Manager:
           Shaft Diameter: 0.10000000149011612
           Shaft Length: 0.10000000149011612
           Topic:
-            Depth: 5
+            Depth: 1
             Durability Policy: Volatile
             Filter size: 10
             History Policy: Keep Last
@@ -514,7 +514,7 @@ Visualization Manager:
           Size (m): 0.009999999776482582
           Style: Flat Squares
           Topic:
-            Depth: 5
+            Depth: 1
             Durability Policy: Volatile
             History Policy: Keep Last
             Reliability Policy: Reliable
@@ -534,7 +534,7 @@ Visualization Manager:
           Name: RealsenseCamera
           Normalize Range: true
           Topic:
-            Depth: 5
+            Depth: 1
             Durability Policy: Volatile
             History Policy: Keep Last
             Reliability Policy: Reliable
@@ -565,7 +565,7 @@ Visualization Manager:
           Size (m): 0.009999999776482582
           Style: Flat Squares
           Topic:
-            Depth: 5
+            Depth: 1
             Durability Policy: Volatile
             History Policy: Keep Last
             Reliability Policy: Reliable
