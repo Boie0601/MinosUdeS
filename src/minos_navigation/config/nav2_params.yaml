@@ -158,7 +158,9 @@ local_costmap:
       resolution: 0.05
       # robot_radius: 0.22  # <<< A VOIR YYOOOOOO CHANGED: removed, footprint below is used instead
       # footprint / footprint_padding: generated from 'robot_footprint' above by navigation.launch.py
-      plugins: ["voxel_layer", "inflation_layer"]
+      # Lidar (voxel_layer) and camera (camera_layer) in SEPARATE layers so lidar rays
+      # never erase camera obstacles. Same split as global_costmap.
+      plugins: ["voxel_layer", "camera_layer", "inflation_layer"]
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 5.0
@@ -172,7 +174,7 @@ local_costmap:
         z_voxels: 16
         max_obstacle_height: 2.0
         mark_threshold: 0
-        observation_sources: scan camera
+        observation_sources: scan
         scan:
           topic: /scan
           max_obstacle_height: 2.0
@@ -183,9 +185,19 @@ local_costmap:
           raytrace_min_range: 0.0
           obstacle_max_range: 2.5
           obstacle_min_range: 0.0
-        # RealSense D415 depth, downsampled by the camera_obstacle_cloud node (navigation.launch.py).
-        # Sees what the lidar plane misses (table tops, overhangs, low objects).
-        # The D415 is blind below ~0.3-0.45 m, so the lidar stays the close-range sensor.
+      # RealSense D415 depth, downsampled by the camera_obstacle_cloud node (navigation.launch.py).
+      # Sees what the lidar plane misses (table tops, overhangs, low objects).
+      # The D415 is blind below ~0.3-0.45 m, so the lidar stays the close-range sensor.
+      camera_layer:
+        plugin: "nav2_costmap_2d::VoxelLayer"
+        enabled: True
+        publish_voxel_map: False
+        origin_z: 0.0
+        z_resolution: 0.05
+        z_voxels: 16
+        max_obstacle_height: 0.8
+        mark_threshold: 0
+        observation_sources: camera
         camera:
           topic: /camera/obstacle_cloud
           data_type: "PointCloud2"
@@ -213,22 +225,23 @@ global_costmap:
       # footprint / footprint_padding: generated from 'robot_footprint' above by navigation.launch.py
       resolution: 0.05
       track_unknown_space: true
-      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
-      obstacle_layer:
-        # VoxelLayer (3D), not ObstacleLayer (2D): with a 2D layer the lidar rays passing
-        # under/over a camera-only obstacle (table top, low box) clear it as soon as the
-        # camera stops seeing it. In 3D the lidar only clears voxels at its own height.
+      # Lidar and camera live in SEPARATE layers: each layer has its own grid, so lidar rays
+      # can never erase what the camera marked (they used to, as soon as the camera stopped
+      # seeing it). Only the camera's own rays clear camera_layer.
+      plugins: ["static_layer", "obstacle_layer", "camera_layer", "inflation_layer"]
+      # camera_layer: so the global planner routes around obstacles only the D415 sees
+      # (otherwise the path goes through them, RPP stops, and the BT falls into spin recovery)
+      camera_layer:
+        # 3D, otherwise a camera ray passing UNDER a table top (to the wall behind) clears it
         plugin: "nav2_costmap_2d::VoxelLayer"
         enabled: True
         publish_voxel_map: False  # full 3D grid of the whole map, very costly to publish
         origin_z: 0.0
-        z_resolution: 0.05        # keep in sync with local_costmap voxel_layer
+        z_resolution: 0.05        # keep in sync with local_costmap camera_layer
         z_voxels: 16
         max_obstacle_height: 0.8  # top of the voxel grid (origin_z + z_voxels * z_resolution)
         mark_threshold: 0
-        # camera added so the global planner routes around obstacles only the D415 sees
-        # (otherwise the path goes through them, RPP stops, and the BT falls into spin recovery)
-        observation_sources: scan camera
+        observation_sources: camera
         camera:
           topic: /camera/obstacle_cloud
           data_type: "PointCloud2"
@@ -240,6 +253,10 @@ global_costmap:
           obstacle_min_range: 0.0
           raytrace_max_range: 3.0
           raytrace_min_range: 0.0
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"  # lidar only, 2D is enough
+        enabled: True
+        observation_sources: scan
         scan:
           topic: /scan
           max_obstacle_height: 2.0

@@ -187,7 +187,7 @@ def generate_launch_description():
         'camera_obstacles',
         default_value='true',
         description='Publish /camera/obstacle_cloud (downsampled D415 depth) for the local costmap. '
-                    'If false, also drop "camera" from voxel_layer observation_sources.',
+                    'If false, also drop "camera_layer" from both costmaps plugins.',
     )
     declare_depth_topic_cmd = DeclareLaunchArgument(
         'depth_topic',
