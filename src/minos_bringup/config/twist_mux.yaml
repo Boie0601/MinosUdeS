@@ -1,3 +1,4 @@
+# Config of twist_mux.
 twist_mux:
   ros__parameters:
     use_stamped: False
@@ -27,8 +28,7 @@ twist_mux:
         topic: /block_stop
         timeout: 0.0
         priority: 190
-      block_autonome: 
+      block_autonome:
         topic: /block_autonome
         timeout: 0.0
         priority: 85
-    
