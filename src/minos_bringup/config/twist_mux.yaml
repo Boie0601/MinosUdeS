@@ -20,7 +20,7 @@ twist_mux:
         priority: 20
     locks:
       emergency_stop:
-        topic: /emergency_stop
+        topic: /emergency_stop_lock
         timeout: 0.0
         priority: 200
       block_stop:

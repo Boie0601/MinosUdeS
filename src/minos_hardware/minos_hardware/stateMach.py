@@ -86,12 +86,6 @@ class RobotStateMachine(Node): # Hérite de Node
             self.check_system_health
         )
 
-        self.subscription_emergency = self.create_subscription(
-            Bool,
-            'emergency_stop',
-            self.emergency_callback,
-            10)
-
         self.plc_state_str = None  # inconnu tant que le PLC n'a rien envoyé
 
         plc_qos = QoSProfile(depth=1)
@@ -163,8 +157,7 @@ class RobotStateMachine(Node): # Hérite de Node
             self.manuel_active_callback,
             qos_profile)
 
-        self.get_logger().info("Machine d'État en attente de commandes sur /robot_command...")
-        self.get_logger().info("Machine d'État en attente de commandes sur /emergency_stop...")
+        self.get_logger().info("Machine à état en attente de commandes")
 
     
     def _publish_info(self, kind: int, text: str, requested: str = ""):
@@ -253,10 +246,6 @@ class RobotStateMachine(Node): # Hérite de Node
         text = reason or f"Transition impossible: {self.current_state} -> {to_state}"
         self.get_logger().error(text)
         self._publish_info(StateInfo.KIND_REFUSED, text, requested=to_state)
-
-    def emergency_callback(self, msg):
-        if msg.data:
-            self.Urgence("Signal arret d'urgence reçu du plc")
 
     def plc_state_callback(self, msg):
         new_state = msg.data

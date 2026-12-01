@@ -78,7 +78,6 @@ class PlcCommunication(Node):
             durability=DurabilityPolicy.VOLATILE,
         )
 
-        self.pub_emergency = self.create_publisher(Bool, 'emergency_stop', 10)
         self.pub_left_motor = self.create_publisher(MotorState, 'motor_left_state', 10)
         self.pub_right_motor = self.create_publisher(MotorState, 'motor_right_state', 10)
 
