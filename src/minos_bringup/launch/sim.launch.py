@@ -266,7 +266,7 @@ def generate_launch_description():
         # ------------------------------------------------------------------
         include_launch(
             'minos_rtabmap',
-            'rtabmap_cam.launch.py',
+            'rtabmap.launch.py',
             {
                 'use_sim_time': 'true',
                 'frame_id': 'base_footprint',

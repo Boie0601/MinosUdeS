@@ -238,7 +238,7 @@ def generate_launch_description():
         # RTAB-Map owns map -> odom
         inc(
             'minos_rtabmap',
-            'rtabmap_cam.launch.py',
+            'rtabmap.launch.py',
             {
                 'use_sim_time': 'false',
                 'frame_id': 'base_footprint',

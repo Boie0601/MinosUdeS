@@ -1,4 +1,4 @@
-# RTAB-Map tuning parameters, loaded by launch/rtabmap_cam.launch.py (rtabmap node).
+# RTAB-Map tuning parameters, loaded by launch/rtabmap.launch.py (rtabmap node).
 #
 # Edit here instead of in the launch file. Values are quoted on purpose:
 # rtabmap declares its core parameters (Group/Name) as strings.

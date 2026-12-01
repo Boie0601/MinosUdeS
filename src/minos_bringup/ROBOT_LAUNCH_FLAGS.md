@@ -16,7 +16,7 @@ ros2 launch minos_bringup robot.launch.py [flag:=value ...]
 | `twist_mux` | `true` | Merges `/cmd_vel_teleop` and `/cmd_vel_nav_safe` into `/cmd_vel` for the PLC. |
 | `navigation` | `false` | Starts Nav2. Enable it only after checking the sensors and TF. |
 | **RTAB-Map** | | |
-| `rtabmap` | `true` | Starts RTAB-Map (`rtabmap_cam.launch.py`), which publishes `map -> odom` and `/map`. |
+| `rtabmap` | `true` | Starts RTAB-Map (`rtabmap.launch.py`), which publishes `map -> odom` and `/map`. |
 | `localization` | `false` | `false` = mapping (adds to the database). `true` = loads the saved map and localizes in it without changing it. |
 | `localization_tags_only` | `false` | Only works with `localization:=true`. Relocalizes from AprilTags only (no camera image matching, no lidar proximity, tag orientation used). Ignored when mapping. The map must contain tags. |
 | `grid_from_depth` | `false` | Occupancy grid source: `false` = lidar only (like main), `true` = lidar + camera depth (also sees tables, shelves, overhangs). |
