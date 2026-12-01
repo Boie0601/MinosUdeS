@@ -1,12 +1,16 @@
-"""Simplified state machine for the Gazebo simulation (no PLC).
+"""Machine à états simplifiée pour la simulation Gazebo (sans PLC).
 
-Speaks the same topics as stateMach.py so the RViz panel works unchanged:
-  /minos/state_request (panel buttons) -> /robot_state + /minos/state_info
-  /minos/linear_speed_limit/request    -> /minos/linear_speed_limit + /speed_limit (Nav2)
+Utilise les mêmes topics que stateMach.py pour que le panneau RViz fonctionne sans changement :
+  /minos/state_request (boutons du panneau) -> /robot_state + /minos/state_info
+  /minos/linear_speed_limit/request         -> /minos/linear_speed_limit + /speed_limit (Nav2)
 
-There is no PLC to cut the motors, so the state is enforced with the twist_mux locks:
-  /block_stop     = True in Start, Stop and Arret_Urgence (blocks every source)
-  /block_autonome = True in Manuel (blocks Nav2 / student code)
+Il n'y a pas de PLC pour couper les moteurs : l'état est donc imposé avec les verrous du twist_mux :
+  /block_stop     = True en Start, Stop et Arret_Urgence (bloque toutes les sources)
+  /block_autonome = True en Manuel (bloque Nav2 / le code étudiant)
+
+Différences avec stateMach.py : pas de manette ni de clavier (/joy, /key_state),
+pas de surveillance des capteurs, et la limite de vitesse est appliquée ici
+directement (pas de plc_com).
 """
 import math
 
@@ -21,6 +25,7 @@ from minos_interfaces.msg import StateInfo
 from minos_hardware.config.constants import MIN_LINEAR_SPEED_LIMIT, MAX_LINEAR_SPEED_LIMIT
 
 
+# Noms des états (identiques à stateMach.py)
 START = "Start"
 ARRET_URGENCE = "Arret_Urgence"
 AUTONOME = "Autonome"
@@ -32,7 +37,11 @@ class SimStateMachine(Node):
     def __init__(self):
         super().__init__('robot_state_machine')
         self.state = START
+        # Limite de vitesse appliquée (m/s), au max. au démarrage
         self.speed_limit = MAX_LINEAR_SPEED_LIMIT
+
+        # /minos/state_info en TRANSIENT_LOCAL : un panneau ouvert plus tard
+        # reçoit le dernier événement.
 
         info_qos = QoSProfile(depth=1)
         info_qos.durability = DurabilityPolicy.TRANSIENT_LOCAL
@@ -43,6 +52,8 @@ class SimStateMachine(Node):
         self.block_stop_pub = self.create_publisher(Bool, '/block_stop', 10)
         self.block_autonome_pub = self.create_publisher(Bool, '/block_autonome', 10)
 
+        # Limite de vitesse : confirmation (clavier / panneau), refus, et limite pour Nav2
+
         self.speed_limit_pub = self.create_publisher(Float64, '/minos/linear_speed_limit', 10)
         self.speed_limit_info_pub = self.create_publisher(
             StateInfo, '/minos/linear_speed_limit/info', 10)
@@ -52,16 +63,19 @@ class SimStateMachine(Node):
         self.create_subscription(
             Float64, '/minos/linear_speed_limit/request', self.speed_limit_request_callback, 10)
 
+        # Republie tout chaque seconde (pour les nœuds qui démarrent plus tard)
         self.create_timer(1.0, self.publish_all)
         self.get_logger().info("Machine d'état SIMULÉE (sans PLC) prête, état: Start")
 
     # ---------------- publication ----------------
+    # Publie l'état, les verrous du twist_mux et la limite de vitesse
     def publish_all(self):
         self.state_pub.publish(String(data=self.state))
         self.block_stop_pub.publish(Bool(data=self.state in (START, STOP, ARRET_URGENCE)))
         self.block_autonome_pub.publish(Bool(data=self.state == MANUEL))
         self.publish_speed_limit()
 
+    # Limite absolue (en m/s, pas en %) pour Nav2
     def publish_speed_limit(self):
         self.speed_limit_pub.publish(Float64(data=self.speed_limit))
         nav_limit = SpeedLimit()
@@ -70,6 +84,7 @@ class SimStateMachine(Node):
         nav_limit.speed_limit = self.speed_limit
         self.nav2_speed_limit_pub.publish(nav_limit)
 
+    # Publie un événement (StateInfo) sur le topic donné
     def _info(self, pub, kind, reason, requested=""):
         msg = StateInfo()
         msg.stamp = self.get_clock().now().to_msg()
@@ -89,6 +104,9 @@ class SimStateMachine(Node):
         self.publish_all()
 
     # ---------------- panneau RViz ----------------
+    # Mêmes règles que stateMach.py, sans attente du PLC : Autonome / Manuel
+    # refusés en urgence et en Stop, Start sort aussi de l'urgence, Stop
+    # refusé pendant l'urgence.
     def panel_request_callback(self, msg):
         requested = msg.data.strip()
         self.get_logger().info(f"Interface : demande -> {requested}")
@@ -119,7 +137,10 @@ class SimStateMachine(Node):
             self._refuse("UNKNOWN", f"Demande panneau inconnue: '{requested}'")
 
     # ---------------- limite de vitesse ----------------
+    # Appliquée tout de suite, sauf si invalide ou si c'est une augmentation
+    # pendant l'urgence (refus publié sur /minos/linear_speed_limit/info).
     def speed_limit_request_callback(self, msg):
+        # Format "speed_limit:<valeur>" pour que le demandeur reconnaisse sa demande
         requested = f"speed_limit:{msg.data:.17g}"
         if not math.isfinite(msg.data) or not MIN_LINEAR_SPEED_LIMIT <= msg.data <= MAX_LINEAR_SPEED_LIMIT:
             reason = f"Limite de vitesse invalide: {msg.data}"

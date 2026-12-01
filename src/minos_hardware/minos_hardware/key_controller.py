@@ -17,14 +17,28 @@ from minos_interfaces.msg import StateInfo
 
 from minos_hardware.config.constants import MIN_LINEAR_SPEED_LIMIT, MAX_LINEAR_SPEED_LIMIT
 
+# ------------------------------------------------------------------
+# Téléopération au clavier (à lancer dans un terminal) :
+#   W/S/A/D -> /cmd_vel_teleop (vrai robot, via twist_mux)
+#              ou /cmd_vel (simulation Gazebo)
+#   P/O/U/Y/T/R -> /key_state (changements d'état pour la machine à états)
+#   +/-        -> /minos/linear_speed_limit/request (limite de vitesse)
+# ------------------------------------------------------------------
+
+# Incrément de vitesse à chaque appui sur W/S (m/s)
 LINEAR_SPEED = 0.2  # m/s
 MAX_LINEAR_SPEED = MAX_LINEAR_SPEED_LIMIT  # m/s
+# Pas de changement de la limite de vitesse avec +/- (m/s)
 SPEED_LIMIT_STEP = 0.05  # m/s
-SPEED_LIMIT_TIMEOUT = 3.0  # seconds
-# À CONFIRMER ON VEUT QUOI
+# Délai max. pour recevoir la confirmation d'une limite demandée, et âge max.
+# de la dernière limite reçue avant de la considérer indisponible.
+SPEED_LIMIT_TIMEOUT = 3.0  # secondes
+# Incrément de vitesse angulaire à chaque appui sur A/D, et vitesse angulaire max.
+# À confirmer : valeur souhaitée.
 ANGULAR_SPEED = 0.3  # rad/s
 
 DT = 0.1  # s, période du timer de publication
+# Accélérations max. de la rampe (commande publiée -> consigne)
 ACC_MAX_LIN = 0.2  # m/s²
 ACC_MAX_ANG = 0.2  # rad/s²
 
@@ -52,6 +66,8 @@ def _restore_terminal():
         _saved_term_settings = None
 
 
+# Met le terminal en mode « cbreak » : chaque touche est lue tout de suite,
+# sans attendre Entrée.
 def _setup_terminal(logger):
     global _saved_term_settings
     if not sys.stdin.isatty():
@@ -76,28 +92,37 @@ class KeyController(Node):
         super().__init__("keyboard_controller")
         KeyController.node_instance = self
 
+        # Commandes de vitesse : /cmd_vel_teleop (vrai robot) ou /cmd_vel (simulation),
+        # voir cmd_publisher().
         self.publisher = self.create_publisher(Twist, "/cmd_vel_teleop", 1)
         self.publisher_sim = self.create_publisher(Twist, "/cmd_vel", 1)
+        # Changements d'état demandés au clavier (lus par la machine à états)
         self.publisher_state = self.create_publisher(String, "/key_state", 1)
+
+        # Limite de vitesse :
+        #   demande -> /minos/linear_speed_limit/request (machine à états)
+        #   confirmation <- /minos/linear_speed_limit (limite réellement appliquée)
         self.speed_limit_request_pub = self.create_publisher(
             Float64, "/minos/linear_speed_limit/request", 10)
         self.speed_limit_sub = self.create_subscription(
             Float64, "/minos/linear_speed_limit", self.speed_limit_callback, 10)
-        self.speed_limit = None
+        self.speed_limit = None  # dernière limite confirmée
         self.speed_limit_received_at = None
-        self.speed_limit_requested = None
+        self.speed_limit_requested = None  # limite demandée, en attente de confirmation
         self.speed_limit_requested_at = None
 
         # QoS pour que le message soit conservé (Transient Local)
         latch_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        # Refus éventuel d'une limite demandée (envoyé par la machine à états)
         self.speed_info_sub = self.create_subscription(
             StateInfo, "/minos/linear_speed_limit/info", self.speed_info_callback, 10)
 
-        # Publisher pour notifier la State Machine
+        # Publisher pour notifier la machine à états que le contrôle manuel est actif
+        # (elle passe en Manuel si elle est en Start)
         self.status_pub = self.create_publisher(Bool, "/manuel_active", latch_qos)
         self.status_pub.publish(Bool(data=True))
 
-        # Abonnement pour l'urgence venant du PLC
+        # État de la machine à états (pour bloquer les commandes en arrêt d'urgence)
         self.subscription_robot_state = self.create_subscription(
             String, "robot_state", self.robot_state_callback, 10
         )
@@ -123,6 +148,7 @@ class KeyController(Node):
             "P: Manuel, O: Automatique, U: Urgence, Y: Fin urgence, T: Stop, R: Start"
         )
 
+    # Borne la consigne à ±MAX_LINEAR_SPEED et ±ANGULAR_SPEED
     def clip_speed(self, cmd: Twist) -> Twist:
         cmd.linear.x = min(max(cmd.linear.x, -MAX_LINEAR_SPEED), MAX_LINEAR_SPEED)
         cmd.angular.z = min(max(cmd.angular.z, -ANGULAR_SPEED), ANGULAR_SPEED)
@@ -131,6 +157,7 @@ class KeyController(Node):
     def robot_state_callback(self, msg):
         self.robot_state = msg.data
 
+    # Limite réellement appliquée (publiée par plc_com, ou sim_state_machine en simulation)
     def speed_limit_callback(self, msg):
         if not math.isfinite(msg.data) or not MIN_LINEAR_SPEED_LIMIT <= msg.data <= MAX_LINEAR_SPEED_LIMIT:
             self.get_logger().error(f"Limite de vitesse reçue invalide: {msg.data}")
@@ -138,6 +165,7 @@ class KeyController(Node):
         previous = self.speed_limit
         self.speed_limit = msg.data
         self.speed_limit_received_at = time.monotonic()
+        # Si c'est la limite qu'on avait demandée, la demande est confirmée
         if self.speed_limit_requested is not None and math.isclose(
             msg.data, self.speed_limit_requested, abs_tol=0.0001
         ):
@@ -147,6 +175,7 @@ class KeyController(Node):
         elif previous != msg.data:
             self.get_logger().info(f"Limite de vitesse actuelle: {msg.data:.2f} m/s")
 
+    # Abandonne la demande en attente si elle n'est pas confirmée à temps
     def check_speed_limit_timeout(self):
         if self.speed_limit_requested_at is not None and (
             time.monotonic() - self.speed_limit_requested_at > SPEED_LIMIT_TIMEOUT
@@ -155,6 +184,8 @@ class KeyController(Node):
             self.speed_limit_requested_at = None
             self.get_logger().warning("Limite de vitesse non confirmée par le PLC.")
 
+    # Refus d'une limite par la machine à états (ex. : augmentation pendant
+    # l'arrêt d'urgence). Le champ requested vaut "speed_limit:<valeur>".
     def speed_info_callback(self, msg):
         if msg.kind != StateInfo.KIND_REFUSED or not msg.requested.startswith("speed_limit:"):
             return
@@ -170,15 +201,21 @@ class KeyController(Node):
             self.speed_limit_requested_at = None
             self.get_logger().warning(f"Limite de vitesse refusée: {msg.reason}")
 
+    # Demande d'augmenter (direction = +1) ou de diminuer (direction = -1) la
+    # limite de SPEED_LIMIT_STEP. La limite n'est appliquée qu'une fois
+    # confirmée sur /minos/linear_speed_limit.
     def request_speed_limit_change(self, direction):
+        # Pas de limite reçue récemment : la chaîne de limite ne répond pas
         if self.speed_limit_received_at is None or (
             time.monotonic() - self.speed_limit_received_at > SPEED_LIMIT_TIMEOUT
         ):
             self.get_logger().warning("Limite indisponible: PLC hors ligne ou non disponible.")
             return
+        # Une seule augmentation à la fois (une diminution reste toujours permise)
         if self.speed_limit_requested is not None and direction > 0:
             self.get_logger().warning("Attendez la confirmation de la limite demandée.")
             return
+        # Part de la plus petite valeur entre la limite actuelle et celle demandée
         base = self.speed_limit
         if self.speed_limit_requested is not None:
             base = min(base, self.speed_limit_requested)
@@ -210,6 +247,8 @@ class KeyController(Node):
             return self.publisher_sim
         return self.publisher
 
+    # Boucle principale (timer à DT) : lit la touche, met à jour la consigne,
+    # applique la rampe et publie la commande.
     def publish_command(self):
         last_key_pressed = self._read_key()
         self.check_speed_limit_timeout()
@@ -217,6 +256,7 @@ class KeyController(Node):
         if last_key_pressed in ("+", "=", "-"):
             self.request_speed_limit_change(-1 if last_key_pressed == "-" else 1)
 
+        # Touches de changement d'état -> message envoyé sur /key_state
         if last_key_pressed in ("p", "o", "u", "y", "t", "r"):
             mapping = {
                 "p": "Manuel",
@@ -227,6 +267,7 @@ class KeyController(Node):
                 "r": "Start",
             }
 
+            # R (retour en Start) : on remet aussi la commande à zéro
             if last_key_pressed == "r":
                 self.target = Twist()
                 self.command_message = Twist()
@@ -252,6 +293,7 @@ class KeyController(Node):
             target.angular.z += ANGULAR_SPEED
         elif last_key_pressed == "d":
             target.angular.z += -ANGULAR_SPEED
+        # Touche X désactivée (encore annoncée dans le message d'aide) :
         # elif last_key_pressed == "x":
         #     target.angular.z = 0.0  # arrête de tourner, garde la vitesse linéaire
         elif last_key_pressed == " ":
@@ -273,7 +315,7 @@ class KeyController(Node):
         # 1. Toujours restaurer le terminal EN PREMIER, séparément du reste
         _restore_terminal()
 
-        # 2. Ensuite, tenter de notifier la state machine (peut échouer si le
+        # 2. Ensuite, tenter de notifier la machine à états (peut échouer si le
         #    contexte ROS est déjà fermé par Ctrl+C — ce n'est pas grave)
         if rclpy.ok():
             try:

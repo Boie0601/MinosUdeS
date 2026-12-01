@@ -34,40 +34,60 @@ from minos_hardware.config.constants import (
 )
 
 
-HOST_recv = "192.168.0.2"  # Mets l'IP exacte de ton bridge br0
-#HOST = "0.0.0.0"  # Mets l'IP exacte de ton bridge br0
+# ------------------------------------------------------------------
+# Connexion TCP avec le PLC
+# ------------------------------------------------------------------
+# Le PC est SERVEUR, le PLC se connecte comme client sur deux ports :
+#   PORT_recv (2005) : le PLC envoie le retour des moteurs et son état.
+#   PORT_send (2000) : on envoie au PLC les consignes des roues et l'état.
+# HOST_* = adresse IP du PC sur le réseau du PLC (le pont br0).
+HOST_recv = "192.168.0.2"
+#HOST = "0.0.0.0"  # écoute sur toutes les interfaces
 PORT_recv = 2005
 
-HOST_send = "192.168.0.2"  # Mets l'IP exacte de ton bridge br0
-#HOST = "0.0.0.0"  # Mets l'IP exacte de ton bridge br0
+HOST_send = "192.168.0.2"
+#HOST = "0.0.0.0"  # écoute sur toutes les interfaces
 PORT_send = 2000
 
-ACC_MAX = 1.5  # <<< CHANGED (was 0.5): m/s² par roue, filet de sécurité seulement, au-dessus des limites de Nav2
-CMD_TIMEOUT = 0.5  # <<< CHANGED (nouveau): arrêt si aucune commande reçue depuis 0.5 s
-MOTOR_STATE_TIMEOUT = 0.2  # s, si le PLC n'envoie plus de retour moteur, on publie une vitesse nulle
+# Accélération max. par roue (m/s²). Filet de sécurité seulement : volontairement
+# au-dessus des limites d'accélération de Nav2 pour ne pas les fausser.
+ACC_MAX = 1.5
+# Watchdog des commandes : si aucune commande n'est reçue depuis CMD_TIMEOUT (s),
+# la consigne est ramenée à zéro (le robot s'arrête en suivant la rampe).
+CMD_TIMEOUT = 0.5
+# Watchdog du retour moteur : si le PLC n'envoie plus de retour moteur depuis
+# MOTOR_STATE_TIMEOUT (s), on publie une vitesse nulle.
+MOTOR_STATE_TIMEOUT = 0.2
 
 
 class PlcCommunication(Node):
     """
-    Subscribes to a cmd_vel topic publishing geometry_msgs/TwistStamped.
+    Pont entre ROS et le PLC.
+
+    ROS -> PLC : s'abonne à /cmd_vel_state_mach (geometry_msgs/Twist, publié
+                 par la machine à états), convertit en ERPM pour chaque roue
+                 (avec rampe d'accélération et limite de vitesse) et envoie au
+                 PLC à 20 Hz, avec le code de l'état de /robot_state.
+    PLC -> ROS : publie /motor_left_state, /motor_right_state et /plc_state.
     """
 
     def __init__(self):
         super().__init__("cmd_vel_twiststamped_subscriber")
 
         # 1. État de la connexion et synchronisation
-        # Dans le __init__
-        self.conn_rx = None  # Client connecté sur 2005
-        self.conn_tx = None  # Client connecté sur 2000 (C'est lui qu'on veut)
-        self.lock = threading.Lock()
-        self.rx_buffer = bytearray()
+        self.conn_rx = None  # Client PLC connecté sur PORT_recv (2005), on y lit le retour moteur
+        self.conn_tx = None  # Client PLC connecté sur PORT_send (2000), on y envoie les consignes
+        self.lock = threading.Lock()  # protège conn_rx / conn_tx (partagés avec le thread TCP)
+        self.rx_buffer = bytearray()  # octets reçus pas encore décodés (trame incomplète)
         self.stop_thread = False
 
-        self.previous_cmd_time = time.monotonic()
-        self.last_cmd_rx_time = time.monotonic()  # <<< CHANGED (nouveau): pour le watchdog
+        self.previous_cmd_time = time.monotonic()  # pour le dt de la rampe d'accélération
+        self.last_cmd_rx_time = time.monotonic()  # heure de la dernière commande reçue (watchdog)
 
+        # Vitesses actuelles des roues après la rampe (m/s)
         self.v_left_ms = 0.0
         self.v_right_ms = 0.0
+        # Limite de vitesse linéaire appliquée (m/s), au max. au démarrage
         self.linear_speed_limit = MAX_LINEAR_SPEED_LIMIT
 
         # 2. QoS et Publishers / Subscribers
@@ -78,10 +98,11 @@ class PlcCommunication(Node):
             durability=DurabilityPolicy.VOLATILE,
         )
 
+        # Retour des moteurs (lu par motor_to_odom et la machine à états)
         self.pub_left_motor = self.create_publisher(MotorState, 'motor_left_state', 10)
         self.pub_right_motor = self.create_publisher(MotorState, 'motor_right_state', 10)
 
-        # Watchdog retour moteur: si le PLC n'envoie plus de trames (Stop, arrêt d'urgence,
+        # Watchdog retour moteur : si le PLC n'envoie plus de trames (Stop, arrêt d'urgence,
         # déconnexion), on republie le dernier état connu avec une vitesse nulle pour que
         # l'odométrie n'intègre pas la dernière vitesse reçue à l'infini.
         self.motor_lock = threading.Lock()
@@ -89,6 +110,9 @@ class PlcCommunication(Node):
         self.last_msg_l = None
         self.last_msg_r = None
         self.motor_watchdog_timer = self.create_timer(0.05, self.motor_state_watchdog)
+
+        # /plc_state en TRANSIENT_LOCAL (« latched ») : un nœud qui démarre plus
+        # tard reçoit quand même le dernier état du PLC.
         latched_qos = QoSProfile(
             history=HistoryPolicy.KEEP_LAST,
             depth=1,
@@ -96,9 +120,14 @@ class PlcCommunication(Node):
             durability=DurabilityPolicy.TRANSIENT_LOCAL,
         )
         self.pub_plc_state = self.create_publisher(String, 'plc_state', latched_qos)
-        # Subscribe to robot state machine state published on /robot_state
+
+        # État de la machine à états (reçu sur /robot_state), envoyé au PLC
         self.robot_state = "Start"
-        self.last_plc_state = None  # dernier état PLC publié
+        self.last_plc_state = None  # dernier état PLC publié (on ne republie que s'il change)
+
+        # État de la machine à états -> code envoyé au PLC.
+        # Manuel et Autonome donnent le même code (3) : pour le PLC, les deux
+        # veulent dire « les moteurs peuvent bouger ».
         self.state_map = {
             "Arret_Urgence": 0,
             "Stop": 1,
@@ -107,6 +136,7 @@ class PlcCommunication(Node):
             "Manuel": 3,
         }
 
+        # Code reçu du PLC -> nom de l'état publié sur /plc_state
         self.state_reverse_map = {
             0: "Arret_Urgence",
             1: "Stop",
@@ -116,26 +146,37 @@ class PlcCommunication(Node):
 
         self.sub_state = self.create_subscription(String, 'robot_state', self.robot_state_callback, qos)
 
+        # Commande de vitesse filtrée par la machine à états (seulement en Manuel / Autonome)
         self.sub = self.create_subscription(Twist, "/cmd_vel_state_mach", self.twist_callback, qos)
+
+        # Limite de vitesse :
+        #   /minos/linear_speed_limit/approved (machine à états) -> appliquée ici
+        #   -> confirmée sur /minos/linear_speed_limit et transmise à Nav2 sur /speed_limit.
+        # Republiée chaque seconde pour les nœuds qui démarrent plus tard.
         self.speed_limit_sub = self.create_subscription(
             Float64, "/minos/linear_speed_limit/approved", self.speed_limit_callback, 10)
         self.speed_limit_pub = self.create_publisher(
             Float64, "/minos/linear_speed_limit", 10)
         self.nav2_speed_limit_pub = self.create_publisher(SpeedLimit, "/speed_limit", 10)
         self.speed_limit_timer = self.create_timer(1.0, self.publish_speed_limit)
+
+        # Dernière commande reçue (None tant qu'aucune commande n'est arrivée)
         self.lin = None
         self.ang = None
 
+        # Envoi des consignes au PLC à fréquence fixe
         freq_send = 20.0  # Hz
         self.send_freq = 1.0 / freq_send  # Intervalle en secondes
         self.send_timer = self.create_timer(self.send_freq, self.send_to_plc)
 
-        # inside __init__ (replace the whole TCP setup block)
-        # 3. Configuration Serveurs TCP (réception + envoi PLC)
+        # 3. Configuration des serveurs TCP (réception + envoi PLC)
+        # Sockets non bloquants : le thread de réception les surveille avec select().
         self.serv_sock_recv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.serv_sock_send = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.comm_thread = None
         try:
+            # SO_REUSEADDR : permet de relancer le nœud tout de suite sans
+            # attendre que l'OS libère les ports.
             for s in (self.serv_sock_recv, self.serv_sock_send):
                 s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 
@@ -152,13 +193,15 @@ class PlcCommunication(Node):
             self.serv_sock_send.close()
             raise
 
-        # 4. Lancement du Thread (Remplace le timer)
+        # 4. Lancement du thread TCP (accepte les connexions du PLC et lit ses trames).
+        # L'envoi, lui, se fait dans le timer send_to_plc.
         self.comm_thread = threading.Thread(target=self.tcp_receiver_loop, daemon=True)
         self.comm_thread.start()
 
         self.get_logger().info(f"Serveur PLC prêt sur {HOST_recv}:{PORT_recv}. Thread de réception lancé.")
         self.get_logger().info(f"Serveur PLC prêt sur {HOST_send}:{PORT_send}. Thread d'envoi lancé.")
 
+        # Ancienne version de l'envoi (gardée pour référence, n'est pas exécutée) :
         """# Variable pour stocker la dernière commande reçue de ROS
         self.last_payload = struct.pack(">ii", 0, 0)
 
@@ -168,6 +211,8 @@ class PlcCommunication(Node):
 
         self.get_logger().info(f"Envoi au PLC configuré à {1/self.send_freq} Hz")"""
 
+    # Essaie de lier le socket au port, jusqu'à `tries` fois (le port peut être
+    # encore occupé quelques secondes après l'arrêt d'une instance précédente).
     def _bind_with_retry(self, sock, host, port, tries=5, delay=1.0):
         for i in range(tries):
             try:
@@ -181,25 +226,29 @@ class PlcCommunication(Node):
 
     def mech_rpm_to_erpm(self, mech_rpm: float) -> int:
         """
-        ERPM = mechanical_rpm * pole_pairs
+        Convertit une vitesse mécanique du moteur (RPM) en vitesse électrique (ERPM).
+        ERPM = RPM mécanique * POLE_PAIRS, bornée à ±100 000.
         """
-        # Assure-toi que POLE_PAIRS est défini (ex: self.pole_pairs ou une constante globale)
         erpm = int(round(mech_rpm * POLE_PAIRS))
         return max(-100_000, min(100_000, erpm))
 
     def twist_callback(self, msg: Twist):
-        """ Envoie des données au PLC dès qu'un message ROS arrive """
+        """Mémorise la dernière commande reçue. L'envoi au PLC se fait dans send_to_plc (20 Hz)."""
         self.lin = msg.linear
         self.ang = msg.angular
-        self.last_cmd_rx_time = time.monotonic()  # <<< CHANGED (nouveau): pour le watchdog
+        self.last_cmd_rx_time = time.monotonic()  # pour le watchdog CMD_TIMEOUT
 
+    # Nouvelle limite approuvée par la machine à états : on la vérifie, on
+    # l'applique, puis on confirme sur /minos/linear_speed_limit.
     def speed_limit_callback(self, msg: Float64):
         if not math.isfinite(msg.data) or not MIN_LINEAR_SPEED_LIMIT <= msg.data <= MAX_LINEAR_SPEED_LIMIT:
             self.get_logger().error(
                 f"Limite de vitesse invalide: {msg.data}; "
                 f"valeurs permises: {MIN_LINEAR_SPEED_LIMIT} à {MAX_LINEAR_SPEED_LIMIT} m/s")
             return
-        # State and approval arrive on separate topics; a pre-emergency approval may arrive late.
+        # L'état et l'approbation arrivent sur des topics séparés : une approbation
+        # faite avant l'arrêt d'urgence peut arriver en retard. Pendant l'urgence,
+        # on refuse donc toute augmentation de la limite.
         if self.robot_state == "Arret_Urgence" and msg.data > self.linear_speed_limit:
             self.get_logger().warn(
                 "Limite approuvée ignorée pendant l'arrêt d'urgence; "
@@ -210,6 +259,8 @@ class PlcCommunication(Node):
         self.linear_speed_limit = msg.data
         self.publish_speed_limit()
 
+    # Publie la limite appliquée : confirmation pour la machine à états / le
+    # clavier, et limite absolue (en m/s, pas en %) pour Nav2.
     def publish_speed_limit(self):
         self.speed_limit_pub.publish(Float64(data=self.linear_speed_limit))
         nav_limit = SpeedLimit()
@@ -224,53 +275,65 @@ class PlcCommunication(Node):
         except Exception:
             self.get_logger().error(f"Invalid robot_state message: {msg}")
 
+    # ------------------------------------------------------------------
+    # Envoi au PLC (timer à 20 Hz)
+    # ------------------------------------------------------------------
+    # Trame envoyée : ">iii" (big-endian, 3 entiers 32 bits signés) =
+    #   ERPM roue gauche, ERPM roue droite, code d'état (voir state_map).
+    # La trame est envoyée même sans commande (vitesses à 0) pour que le PLC
+    # reçoive toujours le code d'état.
     def send_to_plc(self):
         connection = self.conn_tx
         if connection is None:
-            return
-        
+            return  # PLC pas encore connecté sur le port d'envoi
+
+        # État inconnu -> 0 (Arret_Urgence) par sécurité
         state_code = self.state_map.get(self.robot_state, 0)
 
         state_code = self.state_map.get(self.robot_state, 0)
 
         if self.lin is None or self.ang is None:
+            # Aucune commande reçue depuis le démarrage : vitesses nulles
             v_left_erpm = 0
             v_right_erpm = 0
             #return  # On n'a pas encore reçu de commande, on ne fait rien
         else:
-            # Temps écoulé depuis le dernier appel du callback
+            # Temps écoulé depuis le dernier envoi
             current_time = time.monotonic()
             delta_time = current_time - self.previous_cmd_time
             self.previous_cmd_time = current_time
             # Évite un saut important après une pause de communication
             delta_time = max(0.0, min(delta_time, 0.1))
 
-            # 2. EXTRACTION CORRECTE : accéder à .twist
+            # Dernière commande reçue (Twist)
             lin = self.lin
             ang = self.ang
 
-            # <<< CHANGED: watchdog, consigne à zéro si plus de commande reçue
+            # Watchdog : consigne à zéro si plus de commande reçue depuis CMD_TIMEOUT
             if current_time - self.last_cmd_rx_time > CMD_TIMEOUT:
                 v_left_ms_des = 0.0
                 v_right_ms_des = 0.0
                 #self.get_logger().warn("Aucune commande reçue, arrêt du robot.", throttle_duration_sec=1.0)
             else:
+                # Limite de vitesse : on réduit linéaire ET angulaire du même
+                # facteur pour garder la même courbure de trajectoire.
                 scale = min(1.0, self.linear_speed_limit / abs(lin.x)) if lin.x else 1.0
                 linear = lin.x * scale
                 angular = ang.z * scale
+                # Cinématique différentielle : (v, w) -> vitesse de chaque roue (m/s)
                 v_left_ms_des = linear - angular * DISTANCE_ENTRE_ROUES / 2
                 v_right_ms_des = linear + angular * DISTANCE_ENTRE_ROUES / 2
-            # <<< FIN CHANGED
 
-            # +++++++++++++++++++ RAMPE acceleration +++++++++++++++++++
+            # +++++++++++++++++++ RAMPE d'accélération +++++++++++++++++++
+            # Variation de vitesse max. permise pendant ce cycle
             max_delta_v = ACC_MAX * delta_time
 
             left_error = v_left_ms_des - self.v_left_ms
             right_error = v_right_ms_des - self.v_right_ms
 
-            # <<< CHANGED: les deux roues sont mises à l'échelle ensemble pour préserver la courbure
-            # (avant: chaque roue était limitée séparément, ce qui faisait aller le robot tout droit
-            # au début d'un virage puis tourner brusquement)
+            # Les deux roues sont mises à l'échelle ensemble pour préserver la courbure
+            # (si chaque roue était limitée séparément, le robot irait tout droit
+            # au début d'un virage puis tournerait brusquement).
             largest_error = max(abs(left_error), abs(right_error))
             if largest_error <= max_delta_v:
                 scale = 1.0
@@ -279,20 +342,21 @@ class PlcCommunication(Node):
 
             self.v_left_ms += left_error * scale
             self.v_right_ms += right_error * scale
-            # <<< FIN CHANGED
 
-            # +++++++++++++++++++ RAMPE acceleration +++++++++++++++++++
+            # +++++++++++++++++++ FIN RAMPE d'accélération +++++++++++++++++++
 
-            # rad/s -> RPM
+            # m/s (roue) -> rad/s (roue) -> RPM (roue) -> RPM mécanique du moteur
+            # (x GEAR_RATIO), avec le sens de rotation de chaque moteur.
             v_left_rpm = (self.v_left_ms / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION * GEAR_RATIO
             v_right_rpm = (self.v_right_ms / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION * GEAR_RATIO
 
 
+            # Version sans rampe (consigne appliquée directement) :
             # v_left_rpm = (v_left_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * LEFT_MOTOR_DIRECTION * GEAR_RATIO
             # v_right_rpm = (v_right_ms_des / RAYON_ROUE) * RAD_S_TO_RPM * RIGHT_MOTOR_DIRECTION * GEAR_RATIO
 
 
-            # Conversion en ERPM
+            # RPM mécanique -> ERPM (unité attendue par le PLC / les variateurs)
             v_left_erpm = self.mech_rpm_to_erpm(v_left_rpm)
             v_right_erpm = self.mech_rpm_to_erpm(v_right_rpm)
         payload = struct.pack(">iii", int(v_left_erpm), int(v_right_erpm), int(state_code))
@@ -300,15 +364,20 @@ class PlcCommunication(Node):
         try:
             #with self.lock: # On sécurise l'accès à la socket
             connection.sendall(payload)
-            # Ou pour re-décoder et vérifier les valeurs
+            # Re-décodage de la trame (debug seulement, pour vérifier les valeurs)
             verif = struct.unpack(">iii", payload)
             # self.get_logger().info(f"Valeurs re-décodées: L={verif[0]}, R={verif[1]}")
         except Exception as e:
+            # Envoi impossible (PLC déconnecté) : on ferme la connexion et on
+            # attend que le PLC se reconnecte.
             # self.get_logger().error(f"Erreur envoi PLC : {e}")
             self._drop_conn("conn_tx")
 
 
 
+    # ------------------------------------------------------------------
+    # Thread TCP : accepte les connexions du PLC et lit ses trames
+    # ------------------------------------------------------------------
     def tcp_receiver_loop(self):
         MSG_SIZE = 21  # 21 octets pour le format '>hhhhbBhhhhbBB'
 
@@ -316,74 +385,86 @@ class PlcCommunication(Node):
             # --- 1. GESTION DES CONNEXIONS (Accept) ---
             # On vérifie si l'un des deux serveurs a un client qui attend
             try:
-                # On surveille les deux serveurs en même temps
+                # On surveille les deux serveurs en même temps (attente max. 50 ms)
                 readable, _, _ = select.select([self.serv_sock_recv, self.serv_sock_send], [], [], 0.05)
 
                 for sock in readable:
                     if sock is self.serv_sock_recv and self.conn_rx is None:
-                        # Client se connecte sur 2000 (RÉCEPTION)
+                        # Le PLC se connecte sur PORT_recv = 2005 (RÉCEPTION)
                         new_conn, addr = self.serv_sock_recv.accept()
+                        # Timeout court : recv() ne bloque pas la boucle
                         new_conn.settimeout(0.01)
                         with self.lock:
                             self.conn_rx = new_conn
                         self.get_logger().info(f"--- PLC CONNECTÉ RÉCEPTION (2000) : {addr} ---")
 
                     elif sock is self.serv_sock_send and self.conn_tx is None:
-                        # Client se connecte sur 2005 (ENVOI)
+                        # Le PLC se connecte sur PORT_send = 2000 (ENVOI)
                         new_conn, addr = self.serv_sock_send.accept()
                         # Pas besoin de timeout court ici, on ne fait que du sendall
                         with self.lock:
                             self.conn_tx = new_conn
                         self.get_logger().info(f"--- PLC CONNECTÉ ENVOI (2005) : {addr} ---")
             except (ValueError, OSError) as e:
+                # Sockets fermés pendant l'arrêt du nœud : on sort normalement
                 if self.stop_thread:
                     break
                 self.get_logger().error(f"Erreur select/accept : {e}")
             except Exception as e:
                 self.get_logger().error(f"Erreur select/accept : {e}")
 
-            # --- 2. LECTURE DES DONNÉES (Port 2000 uniquement) ---
+            # --- 2. LECTURE DES DONNÉES (PORT_recv = 2005 uniquement) ---
             if self.conn_rx:
                 try:
                     chunk = self.conn_rx.recv(4096)
                     if not chunk:
+                        # recv() vide = le PLC a fermé la connexion
                         self.get_logger().warn("Le PLC (Réception) s'est déconnecté.")
                         self._drop_conn("conn_rx")
                     else:
+                        # TCP est un flux : on accumule et on découpe en trames
+                        # de MSG_SIZE octets (une trame peut arriver en morceaux).
                         self.rx_buffer.extend(chunk)
                         while len(self.rx_buffer) >= MSG_SIZE:
                             msg = bytes(self.rx_buffer[:MSG_SIZE])
                             del self.rx_buffer[:MSG_SIZE]
                             self.process_plc_data(msg)
                 except socket.timeout:
-                    pass
+                    pass  # rien reçu pendant le timeout, normal
                 except Exception as e:
                     self.get_logger().error(f"Erreur lecture port 2000 : {e}")
                     self._drop_conn("conn_rx")
 
 
     def process_plc_data(self, msg):
-        """Décodage et publication des données du PLC (Thread-safe)"""
+        """Décode une trame du PLC et publie l'état des moteurs et du PLC (appelé depuis le thread TCP)."""
         try:
-            # 1. Décodage des 40 octets
-            # Format: > (Big Endian), I (Unsigned Int), i (Int), h (Short), H (Unsigned Short)
+            # 1. Décodage des 21 octets
+            # Format : > (big-endian), h (short, 2 octets), b (int8), B (uint8)
+            #   Moteur gauche (index 0 à 5)  : can_id, pos_deg, cur_a, spd, temp_c, err
+            #   Moteur droit  (index 6 à 11) : can_id, pos_deg, cur_a, spd, temp_c, err
+            #   Index 12 : code d'état du PLC (voir state_reverse_map)
+            # Anciens formats (gardés pour référence) :
             #Va falloir mettre ca pour car_a data = struct.unpack(">IiiihhHIiiihhH", msg)
             #data = struct.unpack(">IiiihHIiiihH", msg)
             data = struct.unpack(">hhhhbBhhhhbBB", msg)
 
-            # 4. Détails Moteur Gauche (Index 0 à 5)
+            # 2. Détails Moteur Gauche (Index 0 à 5)
             msg_l = MotorState()
             msg_l.stamp = self.get_clock().now().to_msg()
             msg_l.can_id = data[0]
             msg_l.pos_deg = data[1]
+            # Attention : int() tronque les radians (pos_rad est un int16 dans MotorState)
             msg_l.pos_rad = int(math.radians(msg_l.pos_deg))
             msg_l.cur_a = data[2]
+            # Le PLC envoie la vitesse en ERPM / 10 (pour tenir dans un short) :
+            # on remet en ERPM et on corrige le sens du moteur.
             msg_l.spd_erpm = data[3] * LEFT_MOTOR_DIRECTION * 10
             msg_l.temp_c = data[4]
             msg_l.err = data[5]
             self.pub_left_motor.publish(msg_l)
 
-            # 5. Détails Moteur Droit (Index 6 à 11)
+            # 3. Détails Moteur Droit (Index 6 à 11)
             msg_r = MotorState()
             msg_r.stamp = self.get_clock().now().to_msg()
             msg_r.can_id = data[6]
@@ -395,11 +476,13 @@ class PlcCommunication(Node):
             msg_r.err = data[11]
             self.pub_right_motor.publish(msg_r)
 
+            # Mémorise le dernier retour pour le watchdog moteur
             with self.motor_lock:
                 self.last_msg_l = msg_l
                 self.last_msg_r = msg_r
                 self.last_motor_rx_time = time.monotonic()
 
+            # 4. État du PLC : publié seulement quand il change
             state_code = data[12]
             state_str = self.state_reverse_map.get(state_code, "Inconnu")
             if state_str != self.last_plc_state:
@@ -429,6 +512,7 @@ class PlcCommunication(Node):
             "Aucun retour moteur du PLC, publication d'une vitesse nulle.",
             throttle_duration_sec=1.0,
         )
+        # Dernier état connu, mais avec vitesse et courant à zéro
         now = self.get_clock().now().to_msg()
         for last, pub in ((last_l, self.pub_left_motor), (last_r, self.pub_right_motor)):
             msg = MotorState()
@@ -457,9 +541,13 @@ class PlcCommunication(Node):
             except OSError:
                 pass
         if name == "conn_rx":
+            # Jette la trame partielle et force la republication de l'état
+            # du PLC à la prochaine connexion.
             self.rx_buffer = bytearray()
             self.last_plc_state = None
 
+    # Arrêt propre : arrête le thread TCP, ferme les connexions et les serveurs
+    # (libère les ports pour la prochaine instance).
     def close_all(self):
         self.stop_thread = True
         if self.comm_thread is not None and self.comm_thread.is_alive() \
@@ -479,6 +567,8 @@ class PlcCommunication(Node):
 def main(args=None):
     rclpy.init(args=args)
 
+    # SIGTERM (envoyé par ros2 launch à l'arrêt) traité comme Ctrl+C, pour
+    # passer par le finally et fermer les sockets.
     def _sigterm(signum, frame):
         raise KeyboardInterrupt
 

@@ -22,7 +22,15 @@ from minos_hardware.config.constants import (
 )
 from minos_interfaces.msg import MotorState
 
-# s, if no motor feedback is received within this delay, assume the wheels are stopped
+# ------------------------------------------------------------------
+# Odométrie des roues :
+#   /motor_left_state + /motor_right_state (plc_com) -> /odom + /joint_states
+# La TF odom -> base_footprint n'est PAS publiée ici : c'est l'EKF
+# (minos_localization) qui la publie à partir de /odom et /imu/data.
+# ------------------------------------------------------------------
+
+# s, si aucun retour moteur n'est reçu pendant ce délai, on considère que les
+# roues sont arrêtées.
 MOTOR_TIMEOUT = 0.2
 
 
@@ -30,7 +38,8 @@ class MotorStateToOdom(Node):
     def __init__(self):
         super().__init__("motor_state_to_odom")
 
-        # ---- Parameters ----
+        # ---- Paramètres ----
+        # Frames de l'odométrie (header.frame_id et child_frame_id de /odom)
         self.declare_parameter("odom_frame", "odom")
         self.declare_parameter("base_frame", "base_footprint")
 
@@ -44,31 +53,40 @@ class MotorStateToOdom(Node):
         self.base_frame = self.get_parameter("base_frame").value
 
         publish_rate_hz = 100.0
+        # Âge max. d'un message moteur (utilisé seulement par state_is_fresh,
+        # qui n'est pas appelé actuellement)
         self.stale_timeout_sec = 0.5
 
-        # ---- State ----
+        # ---- État ----
+        # Dernier retour reçu pour chaque moteur et heure de réception (watchdog)
         self.left_state: Optional[MotorState] = None
         self.right_state: Optional[MotorState] = None
         self.last_left_rx_time = 0.0
         self.last_right_rx_time = 0.0
 
+        # Pose intégrée du robot dans le repère odom (m, m, rad)
         self.x = 0.0
         self.y = 0.0
         self.yaw = 0.0
 
         self.last_time = self.get_clock().now()
 
-        # ---- Joint State ----
+        # ---- Joint States (rotation des roues dans RViz) ----
+        # motor_position_is_motor_side : pas utilisé actuellement.
         self.motor_position_is_motor_side = True
+        # Noms des joints des roues dans l'URDF (minos_description) :
+        # roue_2 = roue gauche, roue_1 = roue droite.
         self.left_wheel_joint_name = "roue_2_joint"
         self.right_wheel_joint_name = "roue_1_joint"
 
+        # Signe à inverser si une roue tourne à l'envers dans RViz
         self.left_joint_sign = 1.0
         self.right_joint_sign = 1.0
 
+        # Angle cumulé de chaque roue (rad)
         self.left_joint_pos = 0.0
         self.right_joint_pos = 0.0
-        # ---- ROS interfaces ----
+        # ---- Interfaces ROS ----
         self.sub_left_wheel = self.create_subscription(
             MotorState, left_motor_state_topic, self.left_motor_state_callback, 20
         )
@@ -78,9 +96,12 @@ class MotorStateToOdom(Node):
         )
 
         self.odom_pub = self.create_publisher(Odometry, odom_topic, 20)
+        # Pas de TF odom -> base_footprint ici : c'est l'EKF qui la publie.
         # self.tf_broadcaster = TransformBroadcaster(self)
         self.joint_state_pub = self.create_publisher(JointState, joint_topic, 20)
 
+        # L'odométrie est calculée et publiée à fréquence fixe (100 Hz),
+        # indépendamment de la fréquence des retours moteur.
         self.timer = self.create_timer(1.0 / publish_rate_hz, self.publish_odom)
 
         self.get_logger().info(
@@ -102,13 +123,16 @@ class MotorStateToOdom(Node):
 
     def erpm_to_wheel_linear_speed(self, spd_erpm: float) -> float:
         """
-        Convert CubeMars electrical RPM -> wheel linear speed (m/s).
+        Convertit la vitesse électrique du moteur CubeMars (ERPM) en vitesse
+        linéaire de la roue (m/s). Pas utilisé actuellement.
         """
         rpm_mech = spd_erpm / POLE_PAIRS / GEAR_RATIO
         omega = rpm_mech * 2.0 * math.pi / 60.0
         v = omega * RAYON_ROUE
         return v
 
+    # True si le message moteur a moins de stale_timeout_sec secondes.
+    # Pas utilisé actuellement (le watchdog de publish_odom le remplace).
     def state_is_fresh(self, msg: MotorState) -> bool:
         msg_time = Time.from_msg(msg.stamp)
         age = (self.get_clock().now() - msg_time).nanoseconds * 1e-9
@@ -116,14 +140,17 @@ class MotorStateToOdom(Node):
 
     def erpm_to_wheel_angular_speed(self, spd_erpm: float) -> float:
         """
-        Convert electrical RPM -> wheel angular speed (rad/s).
+        Convertit la vitesse électrique du moteur (ERPM) en vitesse angulaire
+        de la roue (rad/s) : ERPM -> RPM moteur (/ POLE_PAIRS) -> RPM roue
+        (/ GEAR_RATIO) -> rad/s.
         """
         rpm_mech = spd_erpm / POLE_PAIRS / GEAR_RATIO
         omega = rpm_mech * 2.0 * math.pi / 60.0
         return omega
 
     def publish_joint_states(self, now, dt: float, left_vel: float, right_vel: float):
-        # left_vel / right_vel: wheel angular velocities in rad/s
+        # left_vel / right_vel : vitesses angulaires des roues en rad/s.
+        # La position des joints est obtenue en intégrant la vitesse.
 
         self.left_joint_pos += left_vel * dt
         self.right_joint_pos += right_vel * dt
@@ -150,22 +177,15 @@ class MotorStateToOdom(Node):
             return
         self.last_time = now
 
-        # Need both wheels
+        # Il faut le retour des deux roues
         if self.left_state is None or self.right_state is None:
             return
 
-        # Reject stale states
-        # if not self.state_is_fresh(self.left_state) or not self.state_is_fresh(
-        #     self.right_state
-        # ):
-        #     self.get_logger().warn(
-        #         "Motor state stale, skipping odom update", throttle_duration_sec=1.0
-        #     )
-        #     return
-
-        # Watchdog: if motor feedback stopped arriving (PLC stop, e-stop, lost connection),
-        # assume zero velocity instead of integrating the last received speed forever.
-        # Keep publishing /odom (with zero twist) so the EKF does not coast on its last velocity.
+        # Watchdog : si le retour moteur n'arrive plus (Stop du PLC, arrêt d'urgence,
+        # connexion perdue), on considère une vitesse nulle au lieu d'intégrer la
+        # dernière vitesse reçue à l'infini.
+        # On continue de publier /odom (vitesse nulle) pour que l'EKF ne continue
+        # pas sur sa dernière vitesse.
         t = time.monotonic()
         if (
             t - self.last_left_rx_time > MOTOR_TIMEOUT
@@ -180,27 +200,27 @@ class MotorStateToOdom(Node):
             left_w = self.erpm_to_wheel_angular_speed(self.left_state.spd_erpm)
             right_w = self.erpm_to_wheel_angular_speed(self.right_state.spd_erpm)
 
-        # Wheel linear velocities (m/s)
+        # Vitesses linéaires des roues (m/s)
         v_left = left_w * RAYON_ROUE
         v_right = right_w * RAYON_ROUE
 
-        # Publish joint states for RViz / robot_state_publisher
+        # Publie les joint states pour RViz / robot_state_publisher
         self.publish_joint_states(now, dt, left_w, right_w)
 
-        # Differential-drive kinematics
+        # Cinématique différentielle : vitesse des roues -> (v, w) du robot
         v = 0.5 * (v_left + v_right)
         w = (v_right - v_left) / DISTANCE_ENTRE_ROUES
 
-        # Integrate pose
+        # Intégration de la pose
         self.yaw += w * dt
         self.x += v * math.cos(self.yaw) * dt
         self.y += v * math.sin(self.yaw) * dt
 
-        # yaw -> quaternion
+        # yaw -> quaternion (rotation autour de z seulement)
         qz = math.sin(self.yaw * 0.5)
         qw = math.cos(self.yaw * 0.5)
 
-        # ---- Publish Odometry ----
+        # ---- Publication de l'odométrie ----
         odom = Odometry()
         odom.header.stamp = now.to_msg()
         odom.header.frame_id = self.odom_frame
@@ -212,53 +232,39 @@ class MotorStateToOdom(Node):
         odom.pose.pose.orientation.z = qz
         odom.pose.pose.orientation.w = qw
 
-        # Twist is in child_frame_id (base_link)
+        # La vitesse est exprimée dans child_frame_id (base_footprint par défaut)
         odom.twist.twist.linear.x = v
         odom.twist.twist.linear.y = 0.0
         odom.twist.twist.angular.z = w
 
-        # Pour ajuster: That is the right mental model: measure the typical error, then square it.
-        # Very basic covariance placeholders (tune later!)
+        # Covariances : valeurs de départ simples, à ajuster.
+        # Méthode : mesurer l'erreur typique de chaque valeur, puis la mettre
+        # au carré (covariance = écart-type²).
+        # Note : l'EKF (minos_localization/config/ekf.yaml) n'utilise que vx et
+        # vy de /odom ; la pose sert seulement à l'affichage / au debug.
+        # BIG = valeur non mesurée (on dit à l'EKF de ne pas s'y fier).
 
         BIG = 1e3
 
-        # Pose covariance (x, y, z, roll, pitch, yaw)
+        # Covariance de la pose (x, y, z, roll, pitch, yaw)
         odom.pose.covariance = [0.0] * 36
         odom.pose.covariance[0] = 0.03**2  # x
         odom.pose.covariance[7] = 0.03**2  # y
-        odom.pose.covariance[14] = BIG  # z (unmeasured)
-        odom.pose.covariance[21] = BIG  # roll (unmeasured)
-        odom.pose.covariance[28] = BIG  # pitch (unmeasured)
-        odom.pose.covariance[35] = BIG  # yaw
+        odom.pose.covariance[14] = BIG  # z (non mesuré)
+        odom.pose.covariance[21] = BIG  # roll (non mesuré)
+        odom.pose.covariance[28] = BIG  # pitch (non mesuré)
+        odom.pose.covariance[35] = BIG  # yaw (dérive vite, l'IMU est plus fiable)
 
-        # Twist covariance (vx, vy, vz, vroll, vpitch, vyaw)
+        # Covariance de la vitesse (vx, vy, vz, vroll, vpitch, vyaw)
         odom.twist.covariance = [0.0] * 36
         odom.twist.covariance[0] = 0.02**2  # vx
-        odom.twist.covariance[7] = 0.01**2  # vy = 0 constraint for diff-drive
-        odom.twist.covariance[14] = BIG  # vz (unmeasured)
-        odom.twist.covariance[21] = BIG  # vroll (unmeasured)
-        odom.twist.covariance[28] = BIG  # vpitch (unmeasured)
-        odom.twist.covariance[35] = 10.0  # wz
+        odom.twist.covariance[7] = 0.01**2  # vy = 0 (contrainte d'un robot différentiel, il ne glisse pas de côté)
+        odom.twist.covariance[14] = BIG  # vz (non mesuré)
+        odom.twist.covariance[21] = BIG  # vroll (non mesuré)
+        odom.twist.covariance[28] = BIG  # vpitch (non mesuré)
+        odom.twist.covariance[35] = 10.0  # wz (peu fiable : glissement des roues en rotation)
 
         self.odom_pub.publish(odom)
-
-        # y000000000000000000000000000000000000000000000 NE PAS LE FAIRE SI ON UTILISE EKF y000000000000000000000000000000000000000000000
-        # ---- Publish TF odom -> base_link ----
-        # tf_msg = TransformStamped()
-        # tf_msg.header.stamp = odom.header.stamp
-        # tf_msg.header.frame_id = self.odom_frame
-        # tf_msg.child_frame_id = self.base_frame
-        # tf_msg.transform.translation.x = self.x
-        # tf_msg.transform.translation.y = self.y
-        # tf_msg.transform.translation.z = 0.0
-        # tf_msg.transform.rotation.z = qz
-        # tf_msg.transform.rotation.w = qw
-
-        # self.tf_broadcaster.sendTransform(tf_msg)
-
-        # TF odom -> base_footprint is intentionally NOT published here.
-        # robot_localization EKF is the single owner of that transform.
-
 
 def main(args=None):
     rclpy.init(args=args)
