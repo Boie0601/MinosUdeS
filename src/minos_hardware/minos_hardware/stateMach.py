@@ -28,7 +28,7 @@ class RobotStateMachine(Node): # Hérite de Node
 
         self.publisher_ = self.create_publisher(String, 'robot_state', 10)
         self.cmd_vel_publisher = self.create_publisher(Twist, 'cmd_vel_state_mach', 10)
-        self.lock_emergency_stop = self.create_publisher(Bool, '/emergency_stop_2', 10)
+        self.lock_emergency_stop = self.create_publisher(Bool, '/emergency_stop_lock', 10)
         self.lock_block_stop = self.create_publisher(Bool, '/block_stop', 10)
         self.lock_autonome = self.create_publisher(Bool, '/block_autonome', 10)
 
