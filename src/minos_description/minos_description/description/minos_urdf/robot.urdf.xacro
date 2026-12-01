@@ -1,20 +1,22 @@
 <?xml version="1.0"?>
-<!-- Generated using onshape-to-robot, then corrected for ROS frame conventions -->
+<!-- Généré avec onshape-to-robot, puis corrigé pour respecter les conventions de repères ROS -->
 
 <robot name="minos_urdf"
        xmlns:xacro="http://ros.org/wiki/xacro">
 
   <!-- ================================================================ -->
-  <!-- Sensor configuration                                             -->
+  <!-- Configuration des capteurs                                       -->
   <!-- ================================================================ -->
 
   <!--
-    Sensor poses are loaded from a YAML file so they can match the real
-    robot without editing this file. Select another config with:
-      xacro robot.urdf.xacro sensor_config:=/path/to/sensors_real.yaml
+    Les poses des capteurs sont lues dans un fichier YAML
+    (config/sensors_pose.yaml par défaut), pour pouvoir les ajuster sans
+    modifier ce fichier. Il sert à la simulation et au vrai robot.
+    Pour en utiliser un autre :
+      xacro robot.urdf.xacro sensor_config:=/chemin/vers/autre.yaml
   -->
   <xacro:arg name="sensor_config"
-             default="$(find minos_description)/config/sensors_sim.yaml"/>
+             default="$(find minos_description)/config/sensors_pose.yaml"/>
 
   <xacro:property name="sensors"
                   value="${xacro.load_yaml('$(arg sensor_config)')}"/>
@@ -25,21 +27,18 @@
 
 
   <!-- ================================================================ -->
-  <!-- Robot constants                                                  -->
+  <!-- Dimensions du robot                                              -->
   <!-- ================================================================ -->
 
   <xacro:property name="base_width" value="0.465"/>
   <xacro:property name="base_length" value="0.634175"/>
   <xacro:property name="base_height" value="0.153175"/>
 
-  <xacro:property name="wheel_radius" value="0.04931"/>  <!-- matches minos_hardware/config/constants.py RAYON_ROUE -->
+  <xacro:property name="wheel_radius" value="0.04931"/>  <!-- doit correspondre à RAYON_ROUE (minos_hardware/minos_hardware/config/constants.py) -->
   <xacro:property name="wheel_width" value="0.04"/>
-  <xacro:property name="wheel_separation" value="0.334"/>  <!-- matches minos_hardware/config/constants.py DISTANCE_ENTRE_ROUES -->
+  <xacro:property name="wheel_separation" value="0.334"/>  <!-- doit correspondre à DISTANCE_ENTRE_ROUES (même fichier) -->
 
-  <!--
-    Wheel axle height below chassis_link (Onshape root frame).
-    The wheels now hang below the body instead of sitting at its mid-height.
-  -->
+  <!-- Distance verticale entre chassis_link et l'axe des roues motrices. -->
   <xacro:property name="wheel_zoff" value="0.187564"/>
 
   <xacro:property name="roue_folle_xoff" value="0.18019"/>
@@ -48,21 +47,19 @@
 
 
   <!-- ================================================================ -->
-  <!-- ROS standard base frames                                         -->
+  <!-- Repères de base standards ROS                                    -->
   <!-- ================================================================ -->
 
   <!--
-    base_footprint:
-      Located at floor level.
-      X forward, Y left, Z upward.
+    base_footprint : au niveau du sol, sous le centre du robot.
+    X vers l'avant, Y vers la gauche, Z vers le haut.
   -->
   <link name="base_footprint"/>
 
   <!--
-    base_link:
-      Standard ROS body frame.
-      It has the same orientation as base_footprint.
-      All sensors are attached here (or to the parent set in the YAML).
+    base_link : repère du corps du robot, même orientation que
+    base_footprint. Les capteurs y sont attachés (ou au parent choisi
+    dans le YAML).
   -->
   <link name="base_link"/>
 
@@ -71,7 +68,7 @@
     <child link="base_link"/>
 
     <!--
-      base_link is 0.236874 m above the floor:
+      base_link est à 0.236874 m du sol :
       wheel_zoff + wheel_radius = 0.187564 + 0.04931
     -->
     <origin
@@ -82,23 +79,24 @@
 
 
   <!-- ================================================================ -->
-  <!-- Onshape CAD frame                                                -->
+  <!-- Repère CAO Onshape                                               -->
   <!-- ================================================================ -->
 
   <!--
-    The Onshape model was created with its forward direction along its
-    Y-axis. chassis_link keeps the original Onshape coordinate system.
+    Dans Onshape, l'avant du robot est sur l'axe Y. chassis_link garde
+    ce repère d'origine.
 
-    chassis_link only holds CAD-derived content (body mesh, collisions,
-    inertia, wheels, casters) so it can be regenerated from Onshape
-    without any frame conversion. Sensors do NOT attach here.
+    chassis_link ne contient que ce qui vient de la CAO (maillage du
+    corps, collisions, inertie, roues, roues folles), pour pouvoir le
+    regénérer depuis Onshape sans conversion de repère. Les capteurs ne
+    sont PAS attachés ici.
   -->
 
   <link name="chassis_link">
 
     <!--
-      Merged inertia of every rigid part (body, 4 casters, lidar, camera),
-      expressed in chassis_link (Onshape) axes.
+      Inertie combinée de toutes les pièces rigides (corps, 4 roues folles,
+      lidar, caméra), exprimée dans les axes de chassis_link (Onshape).
     -->
     <inertial>
       <origin
@@ -118,7 +116,7 @@
       />
     </inertial>
 
-    <!-- Chassis collisions -->
+    <!-- Collisions du châssis (une plaque par face) -->
 
     <collision>
       <origin
@@ -186,7 +184,7 @@
       </geometry>
     </collision>
 
-    <!-- Chassis visual -->
+    <!-- Visuel du châssis -->
 
     <visual>
       <origin
@@ -208,8 +206,8 @@
   </link>
 
   <!--
-    Keep the original -90 degree correction here instead of between
-    base_footprint and base_link.
+    Rotation de -90° autour de Z : passe des axes Onshape (avant = Y)
+    aux axes ROS (avant = X).
   -->
   <joint name="chassis_joint" type="fixed">
     <parent link="base_link"/>
@@ -219,7 +217,7 @@
 
 
   <!-- ================================================================ -->
-  <!-- Right wheel                                                      -->
+  <!-- Roue motrice droite                                              -->
   <!-- ================================================================ -->
 
   <link name="roue">
@@ -286,7 +284,7 @@
 
 
   <!-- ================================================================ -->
-  <!-- Left wheel                                                       -->
+  <!-- Roue motrice gauche                                              -->
   <!-- ================================================================ -->
 
   <link name="roue_2">
@@ -353,7 +351,7 @@
 
 
   <!-- ================================================================ -->
-  <!-- First caster (front left)                                        -->
+  <!-- Roue folle 1 (avant gauche)                                      -->
   <!-- ================================================================ -->
 
   <link name="roue_folles">
@@ -411,7 +409,7 @@
 
 
   <!-- ================================================================ -->
-  <!-- Second caster (front right)                                      -->
+  <!-- Roue folle 2 (avant droite)                                      -->
   <!-- ================================================================ -->
 
   <link name="roue_folles_2">
@@ -460,7 +458,7 @@
 
 
   <!-- ================================================================ -->
-  <!-- Third caster (rear right)                                        -->
+  <!-- Roue folle 3 (arrière droite)                                    -->
   <!-- ================================================================ -->
 
   <link name="roue_folles_3">
@@ -509,7 +507,7 @@
 
 
   <!-- ================================================================ -->
-  <!-- Fourth caster (rear left)                                        -->
+  <!-- Roue folle 4 (arrière gauche)                                    -->
   <!-- ================================================================ -->
 
   <link name="roue_folles_4">
@@ -558,7 +556,7 @@
 
 
   <!-- ================================================================ -->
-  <!-- Lidar (pose from sensor config)                                  -->
+  <!-- Lidar RPLIDAR A2M12 (pose lue dans le YAML des capteurs)         -->
   <!-- ================================================================ -->
 
   <xacro:if value="${lidar_cfg['enabled']}">
@@ -605,11 +603,6 @@
       <parent link="${lidar_cfg['parent']}"/>
       <child link="lidar_link"/>
 
-      <!--
-        Pose comes from the sensor YAML. The previous hard-coded pose was
-        xyz="0 0 0.13" rpy="0 0 -1.5708"; put those values in the YAML if
-        that is still the intended mounting.
-      -->
       <origin
         xyz="${lidar_cfg['x']} ${lidar_cfg['y']} ${lidar_cfg['z']}"
         rpy="${lidar_cfg['roll']} ${lidar_cfg['pitch']} ${lidar_cfg['yaw']}"
@@ -662,7 +655,8 @@
 
 
   <!-- ================================================================ -->
-  <!-- Intel RealSense D455 camera (pose from sensor config)            -->
+  <!-- Caméra Intel RealSense (pose lue dans le YAML des capteurs)      -->
+  <!-- Le maillage est celui d'une D455; la caméra réelle est une D415. -->
   <!-- ================================================================ -->
 
   <xacro:if value="${camera_cfg['enabled']}">
@@ -721,7 +715,7 @@
       <parent link="camera_link"/>
       <child link="camera_optical_frame"/>
 
-      <!-- Optical frame: X right, Y down, Z forward -->
+      <!-- Repère optique : X vers la droite, Y vers le bas, Z vers l'avant -->
       <origin
         xyz="0 0 0"
         rpy="-1.5708 0 -1.5708"
@@ -785,7 +779,7 @@
 
 
   <!-- ================================================================ -->
-  <!-- IMU (pose from sensor config)                                    -->
+  <!-- Centrale inertielle TM151 (pose lue dans le YAML des capteurs)   -->
   <!-- ================================================================ -->
 
   <xacro:if value="${imu_cfg['enabled']}">
@@ -829,14 +823,14 @@
       />
     </joint>
 
-    <!-- Keep imu_link as its own frame instead of lumping it into its parent -->
+    <!-- Garde imu_link comme repère distinct au lieu de le fusionner avec son parent -->
     <gazebo reference="imu_joint">
       <preserveFixedJoint>true</preserveFixedJoint>
     </gazebo>
 
     <gazebo reference="imu_link">
 
-      <!-- Sensor frame = imu_link frame (orientation set by imu_joint) -->
+      <!-- Repère du capteur = imu_link (orientation donnée par imu_joint). Topic Gazebo demo/imu, ponté vers /imu/data. -->
       <sensor name="imu_sensor" type="imu">
 
         <always_on>true</always_on>
@@ -924,7 +918,7 @@
 
 
   <!-- ================================================================ -->
-  <!-- Gazebo differential-drive controller                             -->
+  <!-- Contrôleur différentiel Gazebo (/cmd_vel -> roues, -> /odom)     -->
   <!-- ================================================================ -->
 
   <gazebo>
@@ -944,10 +938,9 @@
       <odom_topic>/odom</odom_topic>
 
       <!--
-        Do not bridge Gazebo's TF if robot_localization publishes
-        odom -> base_footprint.
+        Pas de <tf_topic>/tf</tf_topic> : la TF odom -> base_footprint est
+        publiée par l'EKF (minos_localization), pas par Gazebo.
       -->
-      <!-- <tf_topic>/tf</tf_topic> -->
 
       <frame_id>odom</frame_id>
       <child_frame_id>base_footprint</child_frame_id>
@@ -961,7 +954,7 @@
 
 
   <!-- ================================================================ -->
-  <!-- Gazebo joint-state publisher                                     -->
+  <!-- Publication de l'état des roues (/joint_states)                  -->
   <!-- ================================================================ -->
 
   <gazebo>

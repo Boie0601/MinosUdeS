@@ -15,16 +15,10 @@ setup(
     description="Robot description and Gazebo simulation assets for Minos",
     license="Apache-2.0",
     tests_require=["pytest"],
-    entry_points={
-        "console_scripts": [
-            "key_controller = minos_description.controller.key_controller:main",
-        ],
-    },
     data_files=[
         ("share/ament_index/resource_index/packages", [f"resource/{package_name}"]),
         (f"share/{package_name}", ["package.xml"]),
         (os.path.join("share", package_name, "launch"), glob("launch/*.launch.py")),
-        (os.path.join("share", package_name, "rviz"), glob("rviz/*.rviz")),
         (os.path.join("share", package_name, "world"), glob("world/*.sdf")),
         (os.path.join("share", package_name, "config"), glob("config/*.yaml")),
         *[
@@ -34,12 +28,11 @@ setup(
             )
             for root, _, files in os.walk("meshes")
         ],
-        # URDF + config.json
+        # Modèle du robot (xacro) et ses maillages STL
         (
             os.path.join("share", package_name, "description", "minos_urdf"),
             [
                 os.path.join(package_name, "description", "minos_urdf", "robot.urdf.xacro"),
-                os.path.join(package_name, "description", "minos_urdf", "config.json"),
             ],
         ),
         (

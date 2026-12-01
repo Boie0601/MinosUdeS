@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='ASCII' ?>
+<?xml version='1.0' encoding='UTF-8' ?>
 <sdf version='1.4'>
   <world name='office'>
     <physics type='ode'>
@@ -57,7 +57,7 @@
       <direction>-0.5 0.5 -1.0</direction>
     </light>
 
-    <!-- Origin placed somewhere near Clearpath's office in Waterloo, ON, Canada -->
+    <!-- Origine géographique du monde : près des bureaux de Clearpath à Waterloo (Ontario) -->
     <spherical_coordinates>
       <surface_model>EARTH_WGS84</surface_model>
       <latitude_deg>43.500720</latitude_deg>

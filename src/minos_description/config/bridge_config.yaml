@@ -1,31 +1,35 @@
+# Pont ROS <-> Gazebo, chargé par display.launch.py.
+# Les topics Gazebo sont définis dans robot.urdf.xacro (capteurs et plugins).
 ---
+# Horloge de simulation (use_sim_time)
 - ros_topic_name: "/clock"
   gz_topic_name: "/clock"
   ros_type_name: "rosgraph_msgs/msg/Clock"
   gz_type_name: "gz.msgs.Clock"
   direction: GZ_TO_ROS
 
+# IMU : topic Gazebo demo/imu renommé en /imu/data comme sur le vrai robot
 - ros_topic_name: "/imu/data"
   gz_topic_name: "/demo/imu"
   ros_type_name: "sensor_msgs/msg/Imu"
   gz_type_name: "gz.msgs.IMU"
   direction: GZ_TO_ROS
 
-# Odometry publiée par le plugin DiffDrive (GZ -> ROS)
+# Odométrie publiée par le plugin DiffDrive (GZ -> ROS)
 - ros_topic_name: "/odom"
   gz_topic_name: "/odom"
   ros_type_name: "nav_msgs/msg/Odometry"
   gz_type_name: "gz.msgs.Odometry"
   direction: GZ_TO_ROS
 
-# Etats d'articulations publiés par le plugin JointStatePublisher (GZ -> ROS)
+# États des roues publiés par le plugin JointStatePublisher (GZ -> ROS)
 - ros_topic_name: "/joint_states"
   gz_topic_name: "/joint_states"
   ros_type_name: "sensor_msgs/msg/JointState"
   gz_type_name: "gz.msgs.Model"
   direction: GZ_TO_ROS
 
-# Commandes vitesse : passer en Twist (ROS -> GZ)
+# Commandes de vitesse vers le plugin DiffDrive (ROS -> GZ)
 - ros_topic_name: "/cmd_vel"
   gz_topic_name: "/cmd_vel"
   ros_type_name: "geometry_msgs/msg/Twist"
@@ -45,7 +49,7 @@
   gz_type_name: "gz.msgs.PointCloudPacked"
   direction: GZ_TO_ROS
 
-# Caméra de profondeur
+# Caméra RGB-D (topic Gazebo depth_camera)
 - ros_topic_name: "/depth_camera/camera_info"
   gz_topic_name: "/depth_camera/camera_info"
   ros_type_name: "sensor_msgs/msg/CameraInfo"
@@ -63,7 +67,7 @@
   ros_type_name: "sensor_msgs/msg/Image"
   gz_type_name: "gz.msgs.Image"
   direction: GZ_TO_ROS
-# Depth image from the simulated RGB-D camera
+
 - ros_topic_name: "/depth_camera/depth_image"
   gz_topic_name: "/depth_camera/depth_image"
   ros_type_name: "sensor_msgs/msg/Image"

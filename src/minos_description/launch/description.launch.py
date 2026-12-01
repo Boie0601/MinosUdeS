@@ -6,6 +6,11 @@ from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
+
+# Modèle du robot pour le vrai robot : robot_state_publisher publie
+# /robot_description et les TF fixes (base_footprint -> base_link -> capteurs).
+# Appelé par minos_bringup/robot.launch.py.
+
 def generate_launch_description():
     pkg = get_package_share_directory('minos_description')
     model = LaunchConfiguration('model')
