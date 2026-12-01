@@ -47,6 +47,12 @@
     RGBD/ProximityPathMaxNeighbors: "10"      # CHANGED: default 0 = scan-merged proximity OFF; 10 is typical for 2D lidar
     RGBD/ProximityMaxGraphDepth: "0"          # CHANGED: 0 = no graph-depth limit (needed in localization mode)
     RGBD/ProximityAngle: "90"                 # CHANGED: default 45 deg; a 2D lidar tolerates bigger heading differences
+    # Localization mode: a localization is only applied if another localization
+    # link is already in the odometry cache (last N moving nodes); otherwise it is
+    # held back ("waiting for another one to be more accurate"). Default 10 nodes
+    # (~10 s of motion at 1 Hz) was shorter than the gap between our localizations,
+    # so every one got held back and expired. Keep > 0: OptimizeMaxError uses this cache.
+    RGBD/MaxOdomCacheSize: "50"               # CHANGED: default 10
 
     # 1) Visual candidate + check
     Rtabmap/LoopThr: "0.11"                   # CHANGED: default; 0.15 discarded good candidates before verification ran
