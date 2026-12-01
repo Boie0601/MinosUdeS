@@ -1,6 +1,10 @@
+# Pour les paramètres de navigation, voir https://navigation.ros.org/configuration/index.html
+# Pour l'évitement d'obstacles, la caméra a été désactivée pour l'instant, (difficultés avec les surfaces réfléchissantes et les obstacles bas). 
+# Le lidar est le capteur principal pour l'instant. (voir les commentaires dans local_costmap et global_costmap pour plus de détails).
+
 amcl:
   ros__parameters:
-    alpha1: 0.4  # <<< A VOIR YYOOOOOO CHANGED (was 0.2): more rotation noise, robot slides when turning
+    alpha1: 0.4
     alpha2: 0.2
     alpha3: 0.2
     alpha4: 0.2
@@ -52,14 +56,6 @@ bt_navigator:
       plugin: "nav2_bt_navigator::NavigateToPoseNavigator"
     navigate_through_poses:
       plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator"
-    # 'default_nav_through_poses_bt_xml' and 'default_nav_to_pose_bt_xml' are use defaults:
-    # nav2_bt_navigator/navigate_to_pose_w_replanning_and_recovery.xml
-    # nav2_bt_navigator/navigate_through_poses_w_replanning_and_recovery.xml
-    # They can be set here or via a RewrittenYaml remap from a parent launch file to Nav2.
-
-    # plugin_lib_names is used to add custom BT plugins to the executor (vector of strings).
-    # Built-in plugins are added automatically
-    # plugin_lib_names: []
 
     error_code_names:
       - compute_path_error_code
@@ -68,14 +64,14 @@ bt_navigator:
 controller_server:
   ros__parameters:
     odom_topic: /odometry/filtered
-    controller_frequency: 20.0  # was 50.0 (and 10.0 before that): 20 Hz = a command every 2.5 cm at 0.5 m/s, saves CPU on the Atom
+    controller_frequency: 20.0
     costmap_update_timeout: 0.30
     min_x_velocity_threshold: 0.001
     min_y_velocity_threshold: 0.5
     min_theta_velocity_threshold: 0.001
     failure_tolerance: 0.3
     progress_checker_plugins: ["progress_checker"]
-    goal_checker_plugins: ["general_goal_checker"] # "precise_goal_checker"
+    goal_checker_plugins: ["general_goal_checker"]
     controller_plugins: ["FollowPath"]
     use_realtime_priority: false
     speed_limit_topic: "/speed_limit"
@@ -88,27 +84,18 @@ controller_server:
       required_movement_radius: 0.5
       movement_time_allowance: 10.0
     # Goal checker parameters
-    #precise_goal_checker:
-    #  plugin: "nav2_controller::SimpleGoalChecker"
-    #  xy_goal_tolerance: 0.25
-    #  yaw_goal_tolerance: 0.25
-    #  stateful: True
     general_goal_checker:
       stateful: True
       plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.05  # <<< A VOIR YYOOOOOO CHANGED (was 0.5)
-      yaw_goal_tolerance: 0.07  # <<< A VOIR YYOOOOOO CHANGED (was 0.05): 3 deg was too strict for a sliding pivot
+      xy_goal_tolerance: 0.05
+      yaw_goal_tolerance: 0.07
 
     FollowPath:
       plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
 
-      desired_linear_vel: 0.2  # Keep MAX_LINEAR_SPEED_LIMIT in plc_com.py in sync.
-      # desired_angular_vel: 0.5  # <<< A VOIR YYOOOOOO CHANGED: not an RPP parameter, had no effect
+      desired_linear_vel: 0.2  # Garder MAX_LINEAR_SPEED_LIMIT dans plc_com.py en sync.
 
       lookahead_dist: 0.6
-      # min_lookahead_dist: 0.3
-      # max_lookahead_dist: 0.9
-      # # lookahead_time: 1.5
       use_velocity_scaled_lookahead_dist: false
 
       rotate_to_heading_angular_vel: 1.0
@@ -156,8 +143,6 @@ local_costmap:
       width: 3
       height: 3
       resolution: 0.05
-      # robot_radius: 0.22  # <<< A VOIR YYOOOOOO CHANGED: removed, footprint below is used instead
-      # footprint / footprint_padding: generated from 'robot_footprint' above by navigation.launch.py
       # Lidar (voxel_layer) and camera (camera_layer) in SEPARATE layers so lidar rays
       # never erase camera obstacles. Same split as global_costmap.
       plugins: ["voxel_layer", "inflation_layer"]
@@ -169,7 +154,7 @@ local_costmap:
       voxel_layer:
         plugin: "nav2_costmap_2d::VoxelLayer"
         enabled: True
-        publish_voxel_map: False  # RViz-only 3D grid, costly to publish every update
+        publish_voxel_map: False 
         origin_z: 0.0
         z_resolution: 0.05
         z_voxels: 16
@@ -207,7 +192,7 @@ local_costmap:
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
         map_subscribe_transient_local: True
-      always_send_full_costmap: False  # send only the updated area
+      always_send_full_costmap: False
 
 global_costmap:
   global_costmap:
@@ -216,8 +201,6 @@ global_costmap:
       publish_frequency: 1.0
       global_frame: map
       robot_base_frame: base_footprint
-      # robot_radius: 0.22  # <<< A VOIR YYOOOOOO CHANGED: was smaller than the real 0.6 x 0.4 m robot
-      # footprint / footprint_padding: generated from 'robot_footprint' above by navigation.launch.py
       resolution: 0.05
       track_unknown_space: true
       # Lidar and camera live in SEPARATE layers: each layer has its own grid, so lidar rays
@@ -263,14 +246,7 @@ global_costmap:
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 5.0
         inflation_radius: 0.65
-      always_send_full_costmap: False  # send only the updated area (global map can be large)
-
-# The yaml_filename does not need to be specified since it going to be set by defaults in launch.
-# If you'd rather set it in the yaml, remove the default "map" value in the tb3_simulation_launch.py
-# file & provide full path to map below. If CLI map configuration or launch default is provided, that will be used.
-# map_server:
-#   ros__parameters:
-#     yaml_filename: ""
+      always_send_full_costmap: False
 
 map_saver:
   ros__parameters:
@@ -326,9 +302,9 @@ behavior_server:
     robot_base_frame: base_footprint
     transform_tolerance: 0.1
     simulate_ahead_time: 2.0
-    max_rotational_vel: 0.8  # <<< A VOIR YYOOOOOO CHANGED (was 1.0): gentler recovery spin
+    max_rotational_vel: 0.8
     min_rotational_vel: 0.6
-    rotational_acc_lim: 1.0  # <<< A VOIR YYOOOOOO CHANGED (was 3.2)
+    rotational_acc_lim: 1.0
 
 waypoint_follower:
   ros__parameters:
@@ -343,10 +319,6 @@ waypoint_follower:
 
 route_server:
   ros__parameters:
-    # The graph_filepath does not need to be specified since it going to be set by defaults in launch.
-    # If you'd rather set it in the yaml, remove the default "graph" value in the launch file(s).
-    # file & provide full path to map below. If graph config or launch default is provided, it is used
-    # graph_filepath: $(find-pkg-share nav2_route)/graphs/aws_graph.geojson
     boundary_radius_to_achieve_node: 1.0
     radius_to_achieve_node: 2.0
     smooth_corners: true
@@ -369,10 +341,10 @@ velocity_smoother:
     smoothing_frequency: 20.0
     scale_velocities: False
     feedback: "OPEN_LOOP"
-    max_velocity: [0.5, 0.0, 1.0]  # <<< A VOIR YYOOOOOO CHANGED (was [0.5, 0.0, 2.0])
-    min_velocity: [-0.5, 0.0, -1.0]  # <<< A VOIR YYOOOOOO CHANGED (was [-0.5, 0.0, -2.0])
-    max_accel: [0.5, 0.0, 1.0]  # <<< A VOIR YYOOOOOO CHANGED (was [2.5, 0.0, 3.2]): main anti-slip change
-    max_decel: [-0.5, 0.0, -1.0]  # <<< A VOIR YYOOOOOO CHANGED (was [-2.5, 0.0, -3.2])
+    max_velocity: [0.5, 0.0, 1.0]
+    min_velocity: [-0.5, 0.0, -1.0]
+    max_accel: [0.5, 0.0, 1.0]
+    max_decel: [-0.5, 0.0, -1.0]
     odom_topic: "/odometry/filtered"
     odom_duration: 0.1
     deadband_velocity: [0.0, 0.0, 0.0]
@@ -385,17 +357,14 @@ collision_monitor:
     base_frame_id: "base_footprint"
     odom_frame_id: "odom"
     cmd_vel_in_topic: "cmd_vel_smoothed"
-    cmd_vel_out_topic: "cmd_vel_nav_safe"  # must differ from cmd_vel_nav (velocity_smoother input), otherwise feedback loop
+    cmd_vel_out_topic: "cmd_vel_nav_safe"
     state_topic: "collision_monitor_state"
     transform_tolerance: 0.2
     source_timeout: 1.0
     base_shift_correction: True
     stop_pub_timeout: 2.0
-
     enable_stamped_cmd_vel: false
 
-    # Polygons represent zone around the robot for "stop", "slowdown" and "limit" action types,
-    # and robot footprint for "approach" action type.
     polygons: ["FootprintApproach"]
     FootprintApproach:
       type: "polygon"
@@ -430,7 +399,6 @@ docking_server:
 
     enable_stamped_cmd_vel: false
 
-    # Types of docks
     dock_plugins: ["simple_charging_dock"]
     simple_charging_dock:
       plugin: "opennav_docking::SimpleChargingDock"
@@ -474,7 +442,7 @@ loopback_simulator:
     base_frame_id: "base_footprint"
     odom_frame_id: "odom"
     map_frame_id: "map"
-    scan_frame_id: "base_scan" # tb4_loopback_simulator.launch.py remaps to 'rplidar_link'
+    scan_frame_id: "base_scan"
     update_duration: 0.02
     scan_range_min: 0.05
     scan_range_max: 30.0
