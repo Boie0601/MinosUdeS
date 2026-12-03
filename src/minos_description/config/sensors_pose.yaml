@@ -1,0 +1,45 @@
+# Poses des capteurs, lues par robot.urdf.xacro.
+# Sert à la simulation (display.launch.py) et au vrai robot
+# (description.launch.py).
+#
+# Chaque pose est exprimée dans le repère `parent`, en axes ROS :
+#   X vers l'avant, Y vers la gauche, Z vers le haut (mètres, radians).
+#
+# Le parent par défaut est base_link, à 0.236874 m du sol.
+# Avec parent: base_footprint, les hauteurs se mesurent directement depuis
+# le sol (ajouter alors 0.236874 aux valeurs z ci-dessous).
+#
+# enabled: false retire le capteur du modèle (lien, joint et capteur Gazebo).
+
+# RPLIDAR A2M12 -> /scan
+lidar:
+  enabled: true
+  parent: base_link
+  x: -4.66978e-05
+  y: 0.0
+  z: 0.133175
+  roll: 0.0
+  pitch: 0.0
+  yaw: -3.14159
+
+# Caméra Intel RealSense D415. Pose de camera_link, pas du repère optique.
+camera:
+  enabled: true
+  parent: base_link
+  x: 0.2997
+  y: 0.0
+  z: 0.07402024
+  roll: 0.0
+  pitch: 0.0
+  yaw: 0.0
+
+# Centrale inertielle TM151 -> /imu/data
+imu:
+  enabled: true
+  parent: base_link
+  x: 0.0
+  y: 0.0
+  z: 0.01
+  roll: 3.14159   # IMU montée à l'envers : à vérifier sur le vrai robot
+  pitch: 0.0
+  yaw: 0.0

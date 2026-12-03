@@ -1,0 +1,7 @@
+<library path="minos_rviz_panel">
+  <class name="minos_rviz_panel/Minos interface"
+         type="minos_rviz_panel::MyPanel"
+         base_class_type="rviz_common::Panel">
+    <description>My custom control panel.</description>
+  </class>
+</library>
