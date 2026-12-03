@@ -11,8 +11,6 @@
 
 **Temps estimé** : À compléter. **Niveau** : À compléter.
 
-<!-- ASSY:DEBUT (zone générée par wiki/scripts/maj_assemblage.py, ne modifier à la main que les titres) -->
-
 **Ordre d'assemblage**
 
 1. [7.1 Suspension gauche](#71-suspension-gauche)
@@ -30,7 +28,7 @@ Cahier d'assemblage complet : [CAHIER D'ASSY.pdf](https://github.com/MinosUdeS/M
 
 [![Suspension gauche](images/assy/page-01.png)](images/assy/page-01.png)
 
-*Page 1 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf). Clique sur l'image pour l'agrandir.*
+*Page 1 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf).*
 
 ---
 
@@ -38,7 +36,7 @@ Cahier d'assemblage complet : [CAHIER D'ASSY.pdf](https://github.com/MinosUdeS/M
 
 [![Suspensions et blocs arrière sur le boîtier](images/assy/page-02.png)](images/assy/page-02.png)
 
-*Page 2 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf). Clique sur l'image pour l'agrandir.*
+*Page 2 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf).*
 
 ---
 
@@ -46,7 +44,7 @@ Cahier d'assemblage complet : [CAHIER D'ASSY.pdf](https://github.com/MinosUdeS/M
 
 [![Batterie et blocs avant](images/assy/page-03.png)](images/assy/page-03.png)
 
-*Page 3 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf). Clique sur l'image pour l'agrandir.*
+*Page 3 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf).*
 
 ---
 
@@ -54,7 +52,7 @@ Cahier d'assemblage complet : [CAHIER D'ASSY.pdf](https://github.com/MinosUdeS/M
 
 [![Panneau électrique et panneau arrière](images/assy/page-04.png)](images/assy/page-04.png)
 
-*Page 4 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf). Clique sur l'image pour l'agrandir.*
+*Page 4 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf).*
 
 ---
 
@@ -62,7 +60,7 @@ Cahier d'assemblage complet : [CAHIER D'ASSY.pdf](https://github.com/MinosUdeS/M
 
 [![Capot](images/assy/page-05.png)](images/assy/page-05.png)
 
-*Page 5 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf). Clique sur l'image pour l'agrandir.*
+*Page 5 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf).*
 
 ---
 
@@ -70,9 +68,7 @@ Cahier d'assemblage complet : [CAHIER D'ASSY.pdf](https://github.com/MinosUdeS/M
 
 [![Assemblage final](images/assy/page-06.png)](images/assy/page-06.png)
 
-*Page 6 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf). Clique sur l'image pour l'agrandir.*
-
-<!-- ASSY:FIN -->
+*Page 6 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf).*
 
 ---
 
