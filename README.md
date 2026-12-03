@@ -14,14 +14,15 @@ Une plateforme AMR (**A**utonomous **M**obile **R**obot) éducative conçue pour
 
 # L'équipe
 
-- Loïc Legault
 - Émile Bois
+- Xavier Bourget
+- Simon Gariépy
 - Thomas Giroux
-- Thomas Maher
 - Simon Lamontagne
 - Samuel Langevin
-- Simon Gariépy
-- Xavier Bourget
+- Loïc Legault
+- Thomas Maher
+
 
 # Nos partenaires
 
