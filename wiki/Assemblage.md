@@ -11,10 +11,7 @@
 
 **Temps estimé** : À compléter. **Niveau** : À compléter.
 
-> [!NOTE]
-> Les sous-sections ci-dessous suivent le cahier d'assemblage, une par page. Elles se régénèrent avec `scripts/maj_assemblage.py` quand le PDF change.
-
-<!-- ASSY:DEBUT (zone générée par scripts/maj_assemblage.py, ne modifier à la main que les titres et les notes) -->
+<!-- ASSY:DEBUT (zone générée par wiki/scripts/maj_assemblage.py, ne modifier à la main que les titres) -->
 
 **Ordre d'assemblage**
 
@@ -25,7 +22,7 @@
 5. [7.5 Capot](#75-capot)
 6. [7.6 Assemblage final](#76-assemblage-final)
 
-Cahier d'assemblage complet : [CAHIER-ASSY.pdf](fichiers/CAHIER-ASSY.pdf) (6 pages).
+Cahier d'assemblage complet : [CAHIER D'ASSY.pdf](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf) (6 pages).
 
 ---
 
@@ -33,13 +30,7 @@ Cahier d'assemblage complet : [CAHIER-ASSY.pdf](fichiers/CAHIER-ASSY.pdf) (6 pag
 
 [![Suspension gauche](images/assy/page-01.png)](images/assy/page-01.png)
 
-*Page 1 du [cahier d'assemblage](fichiers/CAHIER-ASSY.pdf). Clique sur l'image pour l'agrandir.*
-
-**Notes**
-
-<!-- NOTES:1 -->
-À compléter : remarques pour cette page (optionnel).
-<!-- /NOTES:1 -->
+*Page 1 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf). Clique sur l'image pour l'agrandir.*
 
 ---
 
@@ -47,13 +38,7 @@ Cahier d'assemblage complet : [CAHIER-ASSY.pdf](fichiers/CAHIER-ASSY.pdf) (6 pag
 
 [![Suspensions et blocs arrière sur le boîtier](images/assy/page-02.png)](images/assy/page-02.png)
 
-*Page 2 du [cahier d'assemblage](fichiers/CAHIER-ASSY.pdf). Clique sur l'image pour l'agrandir.*
-
-**Notes**
-
-<!-- NOTES:2 -->
-À compléter : remarques pour cette page (optionnel).
-<!-- /NOTES:2 -->
+*Page 2 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf). Clique sur l'image pour l'agrandir.*
 
 ---
 
@@ -61,13 +46,7 @@ Cahier d'assemblage complet : [CAHIER-ASSY.pdf](fichiers/CAHIER-ASSY.pdf) (6 pag
 
 [![Batterie et blocs avant](images/assy/page-03.png)](images/assy/page-03.png)
 
-*Page 3 du [cahier d'assemblage](fichiers/CAHIER-ASSY.pdf). Clique sur l'image pour l'agrandir.*
-
-**Notes**
-
-<!-- NOTES:3 -->
-À compléter : remarques pour cette page (optionnel).
-<!-- /NOTES:3 -->
+*Page 3 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf). Clique sur l'image pour l'agrandir.*
 
 ---
 
@@ -75,13 +54,7 @@ Cahier d'assemblage complet : [CAHIER-ASSY.pdf](fichiers/CAHIER-ASSY.pdf) (6 pag
 
 [![Panneau électrique et panneau arrière](images/assy/page-04.png)](images/assy/page-04.png)
 
-*Page 4 du [cahier d'assemblage](fichiers/CAHIER-ASSY.pdf). Clique sur l'image pour l'agrandir.*
-
-**Notes**
-
-<!-- NOTES:4 -->
-À compléter : remarques pour cette page (optionnel).
-<!-- /NOTES:4 -->
+*Page 4 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf). Clique sur l'image pour l'agrandir.*
 
 ---
 
@@ -89,13 +62,7 @@ Cahier d'assemblage complet : [CAHIER-ASSY.pdf](fichiers/CAHIER-ASSY.pdf) (6 pag
 
 [![Capot](images/assy/page-05.png)](images/assy/page-05.png)
 
-*Page 5 du [cahier d'assemblage](fichiers/CAHIER-ASSY.pdf). Clique sur l'image pour l'agrandir.*
-
-**Notes**
-
-<!-- NOTES:5 -->
-À compléter : remarques pour cette page (optionnel).
-<!-- /NOTES:5 -->
+*Page 5 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf). Clique sur l'image pour l'agrandir.*
 
 ---
 
@@ -103,13 +70,7 @@ Cahier d'assemblage complet : [CAHIER-ASSY.pdf](fichiers/CAHIER-ASSY.pdf) (6 pag
 
 [![Assemblage final](images/assy/page-06.png)](images/assy/page-06.png)
 
-*Page 6 du [cahier d'assemblage](fichiers/CAHIER-ASSY.pdf). Clique sur l'image pour l'agrandir.*
-
-**Notes**
-
-<!-- NOTES:6 -->
-À compléter : remarques pour cette page (optionnel).
-<!-- /NOTES:6 -->
+*Page 6 du [cahier d'assemblage](https://github.com/MinosUdeS/MinosUdeS/blob/main/Hardware/M%C3%A9canique/Guide%20d%27assemblage/CAHIER%20D%27ASSY.pdf). Clique sur l'image pour l'agrandir.*
 
 <!-- ASSY:FIN -->
 
