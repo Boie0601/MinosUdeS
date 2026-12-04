@@ -47,5 +47,5 @@ Pour le détail des packages et de leurs responsabilités, consulter l'[index de
 # Nos partenaires
 
 <p align="center">
-  <img src="media/Commandite.PNG" alt="GitHub centered image" />
+  <img src="media/Commandite.png" alt="GitHub centered image" />
 </p>
