@@ -7,16 +7,9 @@ Une plateforme AMR (**A**utonomous **M**obile **R**obot) éducative conçue pour
 </p>
 
 # Structure du répertoire
-
-```text
-.
-├── Hardware/             # Documentation et fichiers du matériel (mécanique et électrique)
-├── Plan Électrique/      # Plans électriques (DWG et fichiers associés)
-├── media/                # Images utilisées dans la documentation
-├── src/                  # Packages ROS 2 et dépendances du logiciel
-├── wiki/                 # Documentation du projet et guides
-└── README.md
-```
+- **Hardware :** Documentation et fichiers du matériel (mécanique et électrique).
+- **Media :** Images utilisées dans la documentation.
+- **src :** Fichier source du logiciel de Minos.
 
 ## Code source (`src/`)
 
