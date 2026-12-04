@@ -47,6 +47,5 @@ Pour le détail des packages et de leurs responsabilités, consulter l'[index de
 # Nos partenaires
 
 <p align="center">
-  <img width="1798" height="381" alt="image" src="https://github.com/user-attachments/assets/18e956fc-6677-4663-b5ad-21740950615a" />
-
+  <img src="media/Commandite.png" alt="Commanditaires" width="700">
 </p>
